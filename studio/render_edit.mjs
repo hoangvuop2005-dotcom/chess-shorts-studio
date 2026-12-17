@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/**
+ * Universal Parallel Frame-Exact Renderer for Chess Edit Studio.
+ * Uses N headless Chrome SwiftShader WebGL2 workers over ephemeral localhost HTTP,
+ * captures frame-exact JPEGs via CDP Page.captureScreenshot piped directly into
+ * FFmpeg, concats chunks cleanly, and muxes AAC 192k WAV audio (<20MB H.264 MP4).
+ *
+ * Usage: node studio/render_edit.mjs <edit_script.json> <out.mp4> [audio.wav]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { startStaticServer, launchStudioBrowser } from './engine/browser_launch.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+async function renderRangeChunk(workerId, browser, baseUrl, script, startIdx, endIdx, fps, chunkOutPath, width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  page.on('pageerror', (err) => console.error(`[worker ${workerId} pageerror]`, err));
+  await page.goto(`${baseUrl}/studio/templates/unified_chess_edit.html`, { waitUntil: 'networkidle' });
+  await page.evaluate(async (s) => await window.__initEdit(s), script);
+
+  const client = await context.newCDPSession(page);
+  const ff = spawn('ffmpeg', [
+    '-y', '-v', 'error',
+    '-f', 'image2pipe',
+    '-vcodec', 'mjpeg',
+    '-framerate', String(fps),
+    '-i', 'pipe:0',
+    '-c:v', 'libx264',
+    '-preset', 'fast',
+    '-crf', '21',
+    '-maxrate', '2300k',
+    '-bufsize', '4600k',
+    '-pix_fmt', 'yuv420p',
+    chunkOutPath,
+  ], { stdio: ['pipe', 'inherit', 'inherit'] });
+
+  const ffDone = new Promise((resolve, reject) => {
+    ff.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`FFmpeg worker ${workerId} exited ${code}`))));
+    ff.on('error', reject);
+  });
+
+  const total = endIdx - startIdx;
+  for (let f = startIdx; f < endIdx; f++) {
+    await page.evaluate((idx) => window.__seekTo(idx), f);
+    const { data } = await client.send('Page.captureScreenshot', {
+      format: 'jpeg',
+      quality: 92,
+      fromSurface: true,
+    });
+    const buf = Buffer.from(data, 'base64');
+    if (!ff.stdin.write(buf)) {
+      await new Promise((r) => ff.stdin.once('drain', r));
+    }
+    const done = f - startIdx + 1;
+    if (done % 90 === 0 || done === total) {
+      console.log(`  [worker ${workerId}] ${done}/${total} frames (${Math.round((done / total) * 100)}%)`);
+    }
+  }
+
+  ff.stdin.end();
+  await ffDone;
+  await context.close();
+}
+
+async function main() {
+  const scriptArg = process.argv[2];
+  const outArg = process.argv[3];
+  const audioArg = process.argv[4] || null;
+  if (!scriptArg || !outArg) {
+    console.error('Usage: node studio/render_edit.mjs <edit_script.json> <out.mp4> [audio.wav]');
+    process.exit(1);
+  }
+
+  const scriptPath = path.isAbsolute(scriptArg) ? scriptArg : path.join(REPO_ROOT, scriptArg);
+  const outPath = path.isAbsolute(outArg) ? outArg : path.join(REPO_ROOT, outArg);
+  const audioPath = audioArg ? (path.isAbsolute(audioArg) ? audioArg : path.join(REPO_ROOT, audioArg)) : null;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+
+  const script = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
+  const fps = script.meta?.fps || 30;
+  const duration = script.meta?.duration || 24;
+  const totalFrames = Math.max(1, Math.round(duration * fps));
+  const width = script.meta?.width || 1080;
+  const height = script.meta?.height || 1920;
+  const workers = totalFrames >= 60 ? 2 : 1;
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chess-edit-render-'));
+  const { server, baseUrl } = await startStaticServer(REPO_ROOT);
+  const browser = await launchStudioBrowser();
+
+  let cleaned = false;
+  const cleanup = async () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { await browser.close(); } catch {}
+    try { server.close(); } catch {}
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  };
+  const onSignal = async (sig) => {
+    await cleanup();
+    process.exit(sig === 'SIGINT' ? 130 : 143);
+  };
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+
+  console.log(`[render_edit] Rendering ${totalFrames} frames (${duration}s @ ${fps}fps, ${workers} CDP-piped workers)...`);
+  const t0 = Date.now();
+  try {
+    const chunkSize = Math.ceil(totalFrames / workers);
+    const chunkPaths = [];
+    const jobs = [];
+    for (let w = 0; w < workers; w++) {
+      const s = w * chunkSize;
+      const e = Math.min(totalFrames, (w + 1) * chunkSize);
+      if (s < e) {
+        const chunkOut = path.join(tmpDir, `chunk_${w}.mp4`);
+        chunkPaths.push(chunkOut);
+        jobs.push(renderRangeChunk(w, browser, baseUrl, script, s, e, fps, chunkOut, width, height));
+      }
+    }
+    await Promise.all(jobs);
+
+    const concatList = path.join(tmpDir, 'chunks.txt');
+    fs.writeFileSync(concatList, chunkPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
+
+    const ffArgs = ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', concatList];
+    if (audioPath && fs.existsSync(audioPath)) {
+      ffArgs.push('-i', audioPath, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath);
+    } else {
+      ffArgs.push('-c:v', 'copy', '-an', '-movflags', '+faststart', outPath);
+    }
+
+    execFileSync('ffmpeg', ffArgs, { stdio: 'inherit' });
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    const sizeMb = (fs.statSync(outPath).size / (1024 * 1024)).toFixed(2);
+    console.log(`[render_edit] Complete in ${elapsed}s -> ${outPath} (${sizeMb} MB)`);
+  } finally {
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+    await cleanup();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

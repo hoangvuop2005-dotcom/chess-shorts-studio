@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>Chess Edit Studio — Unified Renderer</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js"
+  }
+}
+</script>
+<style>
+  @font-face { font-family: 'Anton'; src: url('/assets/fonts/Anton-Regular.ttf') format('truetype'); font-weight: 400 900; }
+  @font-face { font-family: 'Oswald'; src: url('/assets/fonts/Oswald.ttf') format('truetype'); font-weight: 400 800; }
+  @font-face { font-family: 'Inter'; src: url('/assets/fonts/Inter.ttf') format('truetype'); font-weight: 400 900; }
+  @font-face { font-family: 'JetBrainsMono'; src: url('/assets/fonts/JetBrainsMono.ttf') format('truetype'); font-weight: 400 800; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #06080E; color: #FFFFFF; font-family: 'Inter', sans-serif;
+  }
+  #studio-root {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #161C2B 0%, #05070B 78%);
+  }
+
+  /* 3D Layer */
+  #scene-3d-canvas {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2;
+    pointer-events: none; opacity: 0;
+  }
+
+  /* Manga Intro Layer */
+  #manga-intro-layer {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 14;
+    background: #F4F1EA; display: none; align-items: center; justify-content: center;
+  }
+  #manga-speed-canvas {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 1; pointer-events: none;
+  }
+  #manga-intro-content {
+    position: relative; z-index: 2; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 46px;
+  }
+
+  /* 2.5D Board Viewport */
+  #scene-25d-viewport {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+    transform-style: preserve-3d;
+  }
+  #board-25d-wrap {
+    position: relative; width: 920px; height: 920px;
+    transform-origin: center center;
+    border-radius: 14px;
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78), 0 0 0 10px #1C222D;
+    overflow: visible;
+  }
+  #board-grid {
+    position: absolute; inset: 0; display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    border-radius: 10px; overflow: hidden;
+  }
+  .sq-tile {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sq-coord-file {
+    position: absolute; bottom: 4px; right: 6px;
+    font-family: 'JetBrainsMono', monospace; font-weight: 800; font-size: 16px; opacity: 0.68;
+  }
+  .sq-coord-rank {
+    position: absolute; top: 4px; left: 6px;
+    font-family: 'JetBrainsMono', monospace; font-weight: 800; font-size: 16px; opacity: 0.68;
+  }
+  #board-highlights {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    border-radius: 10px; overflow: hidden;
+  }
+  #pieces-25d-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  }
+  .piece-25d {
+    position: absolute; width: 115px; height: 115px;
+    transform-origin: center bottom;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,0.48));
+    will-change: transform;
+  }
+  .piece-25d img { width: 100%; height: 100%; display: block; }
+  #piece-overlays-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  }
+
+  /* Tribute Outro Layer */
+  #tribute-outro-layer {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 5;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 38%, #2E251B 0%, #090807 76%);
+  }
+
+  /* Viewport Canvas VFX Layer */
+  #vfx-canvas {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 12;
+    pointer-events: none;
+  }
+
+  /* HUD Layer */
+  #hud-layer {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 20;
+    pointer-events: none;
+  }
+  #top-hud-slot {
+    position: absolute; top: 96px; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 0 36px;
+  }
+  #matchup-pill {
+    display: none; align-items: center; gap: 18px;
+    background: rgba(8, 12, 20, 0.86); border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 999px; padding: 10px 30px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.62);
+  }
+  #story-banner-slot {
+    position: absolute; left: 44px; right: 44px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  #story-banner-slot.top { top: 215px; }
+  #story-banner-slot.bottom { bottom: 185px; }
+  #story-banner-slot.center { top: 50%; transform: translateY(-50%); }
+
+  #bottom-cta-slot {
+    position: absolute; bottom: 105px; left: 0; right: 0;
+    display: flex; justify-content: center;
+  }
+  #speech-bubble-slot {
+    position: absolute; z-index: 25; pointer-events: none; display: none;
+  }
+  #badges-3d-overlay {
+    position: absolute; inset: 0; z-index: 22; pointer-events: none;
+  }
+  /* Top Foreground Canvas VFX Layer (above HUD for Katana Slash & Glass Shatter) */
+  #vfx-top-canvas {
+    position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 26;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="studio-root">
+  <canvas id="scene-3d-canvas" width="1080" height="1920"></canvas>
+
+  <div id="manga-intro-layer">
+    <canvas id="manga-speed-canvas" width="1080" height="1920"></canvas>
+    <div id="manga-intro-content"></div>
+  </div>
+
+  <div id="scene-25d-viewport">
+    <div id="board-25d-wrap">
+      <div id="board-grid"></div>
+      <div id="board-highlights"></div>
+      <div id="pieces-25d-layer"></div>
+      <div id="piece-overlays-layer"></div>
+    </div>
+  </div>
+
+  <div id="tribute-outro-layer"></div>
+
+  <canvas id="vfx-canvas" width="1080" height="1920"></canvas>
+
+  <div id="hud-layer">
+    <div id="top-hud-slot">
+      <div id="matchup-pill"></div>
+      <div id="dynamic-top-hud"></div>
+    </div>
+    <div id="badges-3d-overlay"></div>
+    <div id="story-banner-slot" class="bottom"></div>
+    <div id="bottom-cta-slot"></div>
+    <div id="speech-bubble-slot"></div>
+  </div>
+
+  <canvas id="vfx-top-canvas" width="1080" height="1920"></canvas>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { evalCamera25D, buildCameraCssTransform, sqToStageXY, EASINGS } from '/studio/engine/camera25d.mjs';
+import {
+  drawMangaSpeedLines, drawGlassShatter, drawKatanaSlash, drawLightningBolt,
+  drawStarburstRays, drawMotionTrail, drawRippleRing, drawPinLaser, drawElectricAura
+} from '/studio/engine/vfx2d.mjs';
+import {
+  BOARD_THEMES, getBadgeSvg, getComicPieceOverlaySvg,
+  renderTargetHuntHud, renderBossHpHud, renderComboHud, renderOrganicCta
+} from '/studio/engine/hud_overlays.mjs';
+import { Scene3DStage, sqToWorldXZ } from '/studio/engine/scene3d.mjs';
+
+const BOARD_PX = 920;
+const SQ_PX = BOARD_PX / 8;
+
+const rootEl = document.getElementById('studio-root');
+const canvas3d = document.getElementById('scene-3d-canvas');
+const mangaIntroEl = document.getElementById('manga-intro-layer');
+const mangaSpeedCanvas = document.getElementById('manga-speed-canvas');
+const mangaSpeedCtx = mangaSpeedCanvas.getContext('2d');
+const mangaIntroContentEl = document.getElementById('manga-intro-content');
+const viewport25dEl = document.getElementById('scene-25d-viewport');
+const boardWrapEl = document.getElementById('board-25d-wrap');
+const boardGridEl = document.getElementById('board-grid');
+const boardHighlightsEl = document.getElementById('board-highlights');
+const pieces25dEl = document.getElementById('pieces-25d-layer');
+const overlaysLayerEl = document.getElementById('piece-overlays-layer');
+const tributeEl = document.getElementById('tribute-outro-layer');
+const vfxCanvas = document.getElementById('vfx-canvas');
+const vfxCtx = vfxCanvas.getContext('2d');
+const vfxTopCanvas = document.getElementById('vfx-top-canvas');
+const vfxTopCtx = vfxTopCanvas.getContext('2d');
+const matchupPillEl = document.getElementById('matchup-pill');
+const dynamicTopHudEl = document.getElementById('dynamic-top-hud');
+const badges3dOverlayEl = document.getElementById('badges-3d-overlay');
+const storyBannerEl = document.getElementById('story-banner-slot');
+const bottomCtaEl = document.getElementById('bottom-cta-slot');
+const speechEl = document.getElementById('speech-bubble-slot');
+
+let scene3d = null;
+let currentScript = null;
+const tileEls = {};
+const piece25dPool = [];
+for (let i = 0; i < 32; i++) {
+  const el = document.createElement('div');
+  el.className = 'piece-25d';
+  el.style.display = 'none';
+  const img = document.createElement('img');
+  el.appendChild(img);
+  pieces25dEl.appendChild(el);
+  piece25dPool.push({ el, img });
+}
+
+function ensureBoardGrid(flipped) {
+  boardGridEl.innerHTML = '';
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const f = flipped ? 7 - col : col;
+      const r = flipped ? row : 7 - row;
+      const sq = String.fromCharCode(97 + f) + String(r + 1);
+      const isLight = (f + r) % 2 === 1;
+      const el = document.createElement('div');
+      el.className = 'sq-tile';
+      el.dataset.sq = sq;
+      el.dataset.light = isLight ? '1' : '0';
+      if (row === 7) {
+        const fc = document.createElement('span');
+        fc.className = 'sq-coord-file';
+        fc.textContent = sq[0];
+        el.appendChild(fc);
+      }
+      if (col === 0) {
+        const rc = document.createElement('span');
+        rc.className = 'sq-coord-rank';
+        rc.textContent = sq[1];
+        el.appendChild(rc);
+      }
+      boardGridEl.appendChild(el);
+      tileEls[sq] = el;
+    }
+  }
+}
+
+function parseFenPieces(fen) {
+  const boardPart = (fen || '8/8/8/8/8/8/8/8').split(' ')[0];
+  const ranks = boardPart.split('/');
+  const out = [];
+  for (let r = 0; r < 8; r++) {
+    let f = 0;
+    for (const ch of ranks[r] || '') {
+      if (ch >= '1' && ch <= '8') {
+        f += parseInt(ch, 10);
+      } else {
+        const color = ch === ch.toUpperCase() ? 'w' : 'b';
+        const type = ch.toLowerCase();
+        const sq = String.fromCharCode(97 + f) + String(8 - r);
+        out.push({ sq, type, color });
+        f += 1;
+      }
+    }
+  }
+  return out;
+}
+
+function blendHex(hexA, hexB, amt) {
+  const parse = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const a = parse(hexA);
+  const b = parse(hexB);
+  const r = Math.round(a[0] + (b[0] - a[0]) * amt);
+  const g = Math.round(a[1] + (b[1] - a[1]) * amt);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * amt);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
+function buildPieceStates(seg, t) {
+  // Base pieces come from fenBefore if move is in flight, or fen/fenAfter
+  const mv = seg.move || null;
+  let pieces = parseFenPieces(mv && seg.fenBefore ? seg.fenBefore : (seg.fen || seg.fenAfter));
+  let moveTrailInfo = null;
+
+  if (mv && mv.from && mv.to) {
+    const t0 = mv.tStart ?? seg.tStart;
+    const t1 = mv.tEnd ?? (t0 + 0.24);
+    const rawP = (t - t0) / Math.max(0.001, t1 - t0);
+    const p = Math.max(0, Math.min(1, rawP));
+    const easedP = EASINGS.cubicInOut(p);
+
+    if (p >= 1 && seg.fenAfter) {
+      pieces = parseFenPieces(seg.fenAfter);
+    } else if (p > 0 && p < 1) {
+      // Remove any captured piece only once mover exceeds 0.85, animate mover in flight
+      pieces = pieces.filter((pc) => !(pc.sq === mv.to && p > 0.82 && pc.color !== mv.color));
+      const mover = pieces.find((pc) => pc.sq === mv.from);
+      if (mover) {
+        mover.fromSq = mv.from;
+        mover.toSq = mv.to;
+        mover.moveProgress = easedP;
+        if (p > 0.9 && mv.promotion) mover.type = mv.promotion;
+      }
+      moveTrailInfo = { fromSq: mv.from, toSq: mv.to, progress: easedP, color: mv.trailColor || '#00F0FF' };
+    } else if (p >= 1) {
+      // Move finished without fenAfter explicitly passed: relocate manually
+      pieces = pieces.filter((pc) => pc.sq !== mv.to);
+      const mover = pieces.find((pc) => pc.sq === mv.from);
+      if (mover) {
+        mover.sq = mv.to;
+        if (mv.promotion) mover.type = mv.promotion;
+      }
+    }
+  }
+
+  // Apply topples
+  const topples = seg.topples || [];
+  for (const tp of topples) {
+    const pc = pieces.find((x) => x.sq === tp.sq);
+    if (pc) {
+      const u = (t - (tp.tStart ?? seg.tStart)) / Math.max(0.001, (tp.tEnd ?? (seg.tStart + 0.5)) - (tp.tStart ?? seg.tStart));
+      pc.toppleProgress = Math.max(0, Math.min(1, u));
+      pc.toppleDir = tp.dir ?? 0.35;
+    }
+  }
+
+  return { pieces, moveTrailInfo };
+}
+
+function findActiveSegment(script, t) {
+  const segs = script.timeline || [];
+  for (let i = 0; i < segs.length; i++) {
+    if (t >= segs[i].tStart && t < segs[i].tEnd) return segs[i];
+  }
+  return segs[segs.length - 1] || null;
+}
+
+function projectSqToViewport25D(sq) {
+  const el = tileEls[sq];
+  if (!el) return { x: 540, y: 960, size: SQ_PX };
+  const r = el.getBoundingClientRect();
+  return { x: (r.left + r.right) * 0.5, y: (r.top + r.bottom) * 0.5, size: Math.max(30, r.width) };
+}
+
+function projectSqToViewport3D(sq) {
+  if (!scene3d) return { x: 540, y: 960, size: 110 };
+  const { x, z } = sqToWorldXZ(sq, Boolean(currentScript?.meta?.flipped));
+  const v = new THREE.Vector3(x, 0.55, z).project(scene3d.camera);
+  return {
+    x: (v.x * 0.5 + 0.5) * 1080,
+    y: (-v.y * 0.5 + 0.5) * 1920,
+    size: 135,
+  };
+}
+
+function renderMangaIntroDOM(seg, t) {
+  mangaIntroEl.style.display = 'flex';
+  mangaSpeedCtx.clearRect(0, 0, 1080, 1920);
+  drawMangaSpeedLines(mangaSpeedCtx, 1080, 1920, t, { cx: 540, cy: 960, innerR: 320, alpha: 0.88 });
+  const pulse = 1 + 0.025 * Math.sin(t * 8);
+  const title = seg.title || '1 ROOK VS 5 PAWNS';
+  const sub = seg.subtitle || 'CAN ONE ROOK STOP THEM ALL?';
+  mangaIntroContentEl.innerHTML = `
+      <div style="background:#111;color:#FFF;padding:16px 42px;border:5px solid #111;box-shadow:10px 10px 0 #00E5FF;transform:skewX(-6deg);">
+        <span style="font-family:Anton,sans-serif;font-size:68px;letter-spacing:3px;color:#FFFFFF;">${title}</span>
+      </div>
+      <div style="position:relative;width:780px;height:660px;background:rgba(255,255,255,0.96);border:8px solid #111;box-shadow:18px 18px 0 #111;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 36px;transform:scale(${pulse.toFixed(3)});">
+        <div style="display:flex;gap:36px;align-items:center;">
+          ${[0,1,2,3].map(() => `<img src="../../assets/pieces/bP.svg" style="width:118px;height:118px;filter:contrast(1.6) grayscale(1) drop-shadow(0 8px 0 #111);"/>`).join('')}
+        </div>
+        <div style="width:86%;height:6px;background:repeating-linear-gradient(90deg,#111 0 18px,transparent 18px 30px);"></div>
+        <div style="display:flex;align-items:center;justify-content:center;">
+          <img src="../../assets/pieces/wR.svg" style="width:210px;height:210px;filter:contrast(1.35) drop-shadow(0 12px 0 #111);"/>
+        </div>
+      </div>
+      <div style="font-family:Oswald,sans-serif;font-weight:800;font-size:38px;letter-spacing:3px;color:#111;background:#FFE066;border:5px solid #111;padding:12px 34px;box-shadow:8px 8px 0 #111;">${sub}</div>
+  `;
+}
+
+function renderTributeOutroDOM(seg, script, t) {
+  tributeEl.style.display = 'flex';
+  const outro = { ...(script.outro || {}), ...(seg.outro || {}) };
+  const name = outro.name || 'MIKHAIL TAL';
+  const quote = outro.quote || 'SACRIFICE EVERYTHING FOR CHECKMATE.';
+  const portraitHtml = outro.portraitUrl
+    ? `<img src="${outro.portraitUrl}" style="width:450px;height:450px;object-fit:cover;border-radius:50%;filter:sepia(0.55) contrast(1.25) brightness(0.95);border:5px solid #FFE066;box-shadow:0 0 65px rgba(255,212,59,0.55);"/>`
+    : `<svg width="450" height="450" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 46px rgba(255,210,120,0.52));">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="45%" r="50%">
+            <stop offset="0%" stop-color="#FFE066" stop-opacity="0.62"/>
+            <stop offset="70%" stop-color="#B87333" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="120" cy="115" r="110" fill="url(#halo)" stroke="rgba(255,224,102,0.65)" stroke-width="2.5"/>
+        <path d="M52 212 C56 164, 86 150, 120 150 C154 150, 184 164, 188 212 Z" fill="#1D1916" stroke="#D9B382" stroke-width="2.5"/>
+        <ellipse cx="120" cy="100" rx="38" ry="46" fill="#2A231E" stroke="#E6C69C" stroke-width="2.5"/>
+        <path d="M84 82 C88 46, 152 44, 158 84 C146 66, 98 64, 84 82 Z" fill="#151210"/>
+        <path d="M104 96 q8 -4 14 0 M126 96 q8 -4 14 0" stroke="#FFE066" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </svg>`;
+
+  const chessRow = ['wR','wN','wB','wQ','wK','wB','wN','wR'].map(
+    (p) => `<img src="../../assets/pieces/${p}.svg" style="width:98px;height:98px;opacity:0.34;filter:brightness(1.5) drop-shadow(0 6px 14px rgba(255,212,59,0.28));"/>`
+  ).join('');
+
+  tributeEl.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:34px;padding:0 72px;text-align:center;">
+      <div style="font-family:Oswald,sans-serif;font-weight:800;font-size:28px;letter-spacing:5px;color:#FFD43B;">CHECKMATE IMMORTAL</div>
+      ${portraitHtml}
+      <div style="font-family:Anton,sans-serif;font-size:70px;letter-spacing:3px;color:#FFFFFF;text-shadow:0 6px 24px rgba(0,0,0,0.9);">${name}</div>
+      <div style="font-family:Inter,sans-serif;font-weight:600;font-style:italic;font-size:32px;line-height:1.4;color:#E6D5B8;max-width:860px;">"${quote}"</div>
+      <div style="display:flex;gap:14px;margin-top:24px;">${chessRow}</div>
+    </div>
+  `;
+}
+
+function renderHudAndBanners(seg, t, getSqScreen) {
+  const hud = seg.hud || {};
+
+  if (hud.matchup) {
+    matchupPillEl.style.display = 'inline-flex';
+    matchupPillEl.innerHTML = `
+      <span style="font-family:Anton,sans-serif;font-size:40px;color:#00F0FF;letter-spacing:1.5px;">${hud.matchup.white}</span>
+      <span style="font-family:Oswald,sans-serif;font-weight:700;font-size:24px;color:#9CA3AF;">VS</span>
+      <span style="font-family:Anton,sans-serif;font-size:40px;color:#FFB020;letter-spacing:1.5px;">${hud.matchup.black}</span>
+      ${hud.matchup.event ? `<span style="margin-left:8px;padding:5px 14px;border-radius:10px;background:rgba(255,255,255,0.14);font-family:JetBrainsMono,monospace;font-weight:800;font-size:20px;color:#E5E7EB;">${hud.matchup.event}</span>` : ''}
+    `;
+  } else {
+    matchupPillEl.style.display = 'none';
+  }
+
+  let topHtml = '';
+  if (hud.targetHunt) topHtml += renderTargetHuntHud(hud.targetHunt);
+  if (hud.bossHp) topHtml += renderBossHpHud(hud.bossHp);
+  if (hud.combo) topHtml += renderComboHud(hud.combo);
+  dynamicTopHudEl.innerHTML = topHtml;
+
+  if (hud.banner && hud.banner.text) {
+    const pos = hud.banner.pos || 'bottom';
+    storyBannerEl.className = pos;
+    const accent = hud.banner.accent || '#00F0FF';
+    storyBannerEl.innerHTML = `
+      ${hud.banner.sub ? `<div style="display:inline-block;padding:6px 22px;border-radius:10px;background:${accent};color:#05080D;font-family:JetBrainsMono,monospace;font-weight:900;font-size:30px;margin-bottom:10px;box-shadow:0 8px 24px ${accent}66;">${hud.banner.sub}</div>` : ''}
+      <div style="display:inline-block;padding:10px 28px;border-radius:18px;background:rgba(5,8,14,0.88);font-family:Anton,sans-serif;font-size:64px;line-height:1.06;letter-spacing:1.8px;color:${hud.banner.color || '#FFFFFF'};text-shadow:0 6px 24px rgba(0,0,0,0.95), 0 0 18px ${accent}44;">${hud.banner.text}</div>
+    `;
+  } else {
+    storyBannerEl.innerHTML = '';
+  }
+
+  bottomCtaEl.innerHTML = hud.organicCta ? renderOrganicCta(hud.organicCta) : '';
+
+  if (hud.speech && hud.speech.sq && hud.speech.text) {
+    const pt = getSqScreen(hud.speech.sq);
+    speechEl.style.display = 'block';
+    speechEl.style.left = `${Math.min(820, Math.max(40, pt.x - 10))}px`;
+    speechEl.style.top = `${Math.max(120, pt.y - 125)}px`;
+    speechEl.innerHTML = `
+      <div style="background:#FFFFFF;color:#111111;border:4px solid #111111;border-radius:18px;padding:10px 20px;font-family:JetBrainsMono,monospace;font-weight:900;font-size:26px;box-shadow:6px 6px 0 #111;">
+        ${hud.speech.text}
+      </div>
+    `;
+  } else {
+    speechEl.style.display = 'none';
+  }
+}
+
+window.__initEdit = async function(script) {
+  currentScript = script;
+  if (!scene3d) {
+    scene3d = new Scene3DStage(canvas3d, 540, 960);
+  }
+  ensureBoardGrid(Boolean(script?.meta?.flipped));
+  await document.fonts.ready;
+  return { ok: true, fps: script?.meta?.fps || 30, duration: script?.meta?.duration || 10 };
+};
+
+window.__seekTo = function(frameIdx) {
+  if (!currentScript) return { ok: false };
+  const fps = currentScript.meta?.fps || 30;
+  const t = frameIdx / fps;
+  const seg = findActiveSegment(currentScript, t);
+  if (!seg) return { ok: false };
+
+  const flipped = Boolean(currentScript.meta?.flipped);
+  const mode = seg.mode || '25d';
+  const theme = seg.theme || 'classic_wood';
+  const pal = BOARD_THEMES[theme] || BOARD_THEMES.classic_wood;
+  rootEl.style.background = `radial-gradient(circle at 50% 44%, ${blendHex(pal.bg, '#FFFFFF', 0.08)} 0%, ${pal.bg} 78%)`;
+
+  mangaIntroEl.style.display = 'none';
+  tributeEl.style.display = 'none';
+  canvas3d.style.display = 'none';
+  canvas3d.style.opacity = '0';
+  viewport25dEl.style.display = 'none';
+
+  const { pieces, moveTrailInfo } = buildPieceStates(seg, t);
+  let getSqScreen = (sq) => ({ x: 540, y: 960, size: SQ_PX });
+
+  if (mode === 'manga_intro') {
+    renderMangaIntroDOM(seg, t);
+  } else if (mode === 'tribute_outro') {
+    renderTributeOutroDOM(seg, currentScript, t);
+  } else if (mode === '3d') {
+    canvas3d.style.display = 'block';
+    canvas3d.style.opacity = '1';
+    const cam3dKfs = seg.camera3d || currentScript.camera3d || [];
+    scene3d.renderState({
+      t,
+      theme,
+      boardWash: seg.boardWash || null,
+      boardDissolve: seg.boardDissolve ?? 0,
+      flipped,
+      pieces,
+      highlights: seg.highlights || [],
+      threatBeam: seg.threatBeam || null,
+      spotlightSq: seg.spotlightSq || null,
+      spotlightVisible: Boolean(seg.spotlightSq),
+      camera3d: cam3dKfs,
+      background: pal.bg,
+    });
+    getSqScreen = projectSqToViewport3D;
+
+    // Project 3D badges cleanly into overlaysLayer if needed in 2D space via HUD
+    overlaysLayerEl.innerHTML = '';
+  } else {
+    // 25d mode
+    viewport25dEl.style.display = 'flex';
+    const washColor = seg.boardWash?.color || null;
+    const washAmt = seg.boardWash?.amount ?? 0;
+
+    for (const sq of Object.keys(tileEls)) {
+      const el = tileEls[sq];
+      const baseHex = el.dataset.light === '1' ? pal.light : pal.dark;
+      el.style.background = washColor ? blendHex(baseHex, washColor, washAmt) : baseHex;
+      el.style.color = el.dataset.light === '1' ? pal.dark : pal.light;
+    }
+
+    // Square highlights
+    boardHighlightsEl.innerHTML = '';
+    for (const hl of (seg.highlights || [])) {
+      const pos = sqToStageXY(hl.sq, BOARD_PX, flipped);
+      const div = document.createElement('div');
+      div.style.cssText = `position:absolute;left:${pos.x - SQ_PX/2}px;top:${pos.y - SQ_PX/2}px;width:${SQ_PX}px;height:${SQ_PX}px;background:${hl.color};opacity:${hl.opacity ?? 0.6};box-shadow:inset 0 0 22px rgba(255,255,255,0.45);`;
+      boardHighlightsEl.appendChild(div);
+    }
+
+    // Pieces (pooled 32-node reuse without SVG re-decoding)
+    for (let i = 0; i < piece25dPool.length; i++) {
+      if (i < pieces.length) {
+        const p = pieces[i];
+        const slot = piece25dPool[i];
+        const code = `${p.color}${p.type.toUpperCase()}`;
+        if (slot.el.dataset.code !== code) {
+          slot.el.dataset.code = code;
+          slot.img.src = `../../assets/pieces/${code}.svg`;
+        }
+        let cx, cy, scale = p.scale || 1;
+        if (p.fromSq && p.toSq && p.moveProgress !== undefined) {
+          const a = sqToStageXY(p.fromSq, BOARD_PX, flipped);
+          const b = sqToStageXY(p.toSq, BOARD_PX, flipped);
+          cx = a.x + (b.x - a.x) * p.moveProgress;
+          cy = a.y + (b.y - a.y) * p.moveProgress;
+          scale *= 1 + (p.type === 'n' ? 0.24 : 0.12) * Math.sin(p.moveProgress * Math.PI);
+        } else {
+          const pt = sqToStageXY(p.sq, BOARD_PX, flipped);
+          cx = pt.x;
+          cy = pt.y;
+        }
+        const rotDeg = p.toppleProgress ? -(84 * p.toppleProgress) : 0;
+        slot.el.style.display = 'block';
+        slot.el.style.left = `${cx - SQ_PX / 2}px`;
+        slot.el.style.top = `${cy - SQ_PX / 2}px`;
+        slot.el.style.transform = `scale(${scale.toFixed(3)}) rotate(${rotDeg.toFixed(1)}deg)`;
+      } else {
+        piece25dPool[i].el.style.display = 'none';
+      }
+    }
+
+    // Badges & comic overlays on board
+    overlaysLayerEl.innerHTML = '';
+    for (const b of (seg.badges || [])) {
+      const pt = sqToStageXY(b.sq, BOARD_PX, flipped);
+      const wrap = document.createElement('div');
+      wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.14}px;top:${pt.y - SQ_PX*0.58}px;transform:scale(${b.scale ?? 1});filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
+      wrap.innerHTML = getBadgeSvg(b.type, 56);
+      overlaysLayerEl.appendChild(wrap);
+    }
+    for (const ov of (seg.pieceOverlays || [])) {
+      const pt = sqToStageXY(ov.sq, BOARD_PX, flipped);
+      const wrap = document.createElement('div');
+      if (ov.type === 'hanging_q' || ov.type === 'padlock' || ov.type === 'white_flag') {
+        wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.16}px;top:${pt.y - SQ_PX*0.55}px;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
+        wrap.innerHTML = getBadgeSvg(ov.type, 58);
+      } else {
+        wrap.style.cssText = `position:absolute;left:${pt.x - 42}px;top:${pt.y - SQ_PX*0.82}px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.75));`;
+        wrap.innerHTML = getComicPieceOverlaySvg(ov.type, 84);
+      }
+      overlaysLayerEl.appendChild(wrap);
+    }
+
+    // Apply 2.5D Virtual Camera Transform
+    const camKfs = seg.camera25d || currentScript.camera25d || [];
+    const shakes = seg.shakes || currentScript.shakes || [];
+    const cam = evalCamera25D(camKfs, t, shakes, flipped);
+    boardWrapEl.style.transform = buildCameraCssTransform(cam, BOARD_PX);
+    boardWrapEl.style.filter = cam.whipBlur > 0.05 ? `blur(${(cam.whipBlur * 4.5).toFixed(2)}px)` : 'none';
+    getSqScreen = projectSqToViewport25D;
+  }
+
+  // Render Viewport 2D VFX Canvases (board-mid + top-above-HUD)
+  vfxCtx.clearRect(0, 0, 1080, 1920);
+  vfxTopCtx.clearRect(0, 0, 1080, 1920);
+  if (moveTrailInfo) {
+    const p1 = getSqScreen(moveTrailInfo.fromSq);
+    const p2 = getSqScreen(moveTrailInfo.toSq);
+    drawMotionTrail(vfxCtx, p1.x, p1.y, p2.x, p2.y, moveTrailInfo.progress, moveTrailInfo.color, { width: 28 });
+  }
+  // Draw pins (laser beams)
+  for (const pin of (seg.pins || [])) {
+    const a = getSqScreen(pin.pinnerSq);
+    const m = getSqScreen(pin.pinnedSq);
+    const b = getSqScreen(pin.targetSq);
+    drawPinLaser(vfxCtx, a.x, a.y, b.x, b.y, t, pin.color || '#FF8C1A', { mx: m.x, my: m.y });
+  }
+
+  const allVfx = [...(seg.vfx || []), ...((currentScript.globalVfx || []).filter((v) => t >= v.tStart && t <= v.tEnd))];
+  for (const fx of allVfx) {
+    const u = fx.tStart !== undefined && fx.tEnd !== undefined
+      ? Math.max(0, Math.min(1, (t - fx.tStart) / Math.max(0.001, fx.tEnd - fx.tStart)))
+      : 0.45;
+    if (fx.type === 'manga_speed') {
+      drawMangaSpeedLines(vfxCtx, 1080, 1920, t, { alpha: fx.alpha ?? 0.65, color: fx.color || '#FFFFFF' });
+    } else if (fx.type === 'glass_shatter') {
+      const pt = fx.sq ? getSqScreen(fx.sq) : { x: 540, y: 940 };
+      drawGlassShatter(vfxTopCtx, 1080, 1920, u, pt.x, pt.y, fx.seed ?? 7);
+    } else if (fx.type === 'katana_slash') {
+      const x1 = fx.x1 ?? 340, y1 = fx.y1 ?? 220, x2 = fx.x2 ?? 740, y2 = fx.y2 ?? 80;
+      drawKatanaSlash(vfxTopCtx, x1, y1, x2, y2, u, { color: fx.color || '#00F0FF', width: fx.width ?? 16 });
+    } else if (fx.type === 'lightning') {
+      const toPt = fx.toSq ? getSqScreen(fx.toSq) : { x: 540, y: 960 };
+      const fromPt = fx.fromSq ? getSqScreen(fx.fromSq) : { x: toPt.x + (fx.offsetX ?? 40), y: Math.max(60, toPt.y - 680) };
+      drawLightningBolt(vfxCtx, fromPt.x, fromPt.y, toPt.x, toPt.y, u, fx.seed ?? 11, { color: fx.color || '#FFD43B', width: fx.width ?? 12 });
+    } else if (fx.type === 'starburst') {
+      const pt = fx.sq ? getSqScreen(fx.sq) : { x: 540, y: 960 };
+      drawStarburstRays(vfxCtx, pt.x, pt.y, u, { maxR: fx.maxR ?? 340, colorA: fx.colorA, colorB: fx.colorB });
+    } else if (fx.type === 'ripple') {
+      const pt = fx.sq ? getSqScreen(fx.sq) : { x: 540, y: 960 };
+      drawRippleRing(vfxCtx, pt.x, pt.y, u, fx.maxR ?? 160, fx.color || '#00F0FF', fx.lineW ?? 9);
+    } else if (fx.type === 'electric_aura') {
+      const pt = fx.sq ? getSqScreen(fx.sq) : { x: 540, y: 960 };
+      drawElectricAura(vfxCtx, pt.x, pt.y, (pt.size || 110) * 0.56, t, fx.color || '#FF2E3B');
+    } else if (fx.type === 'vertical_beam') {
+      const pt = fx.sq ? getSqScreen(fx.sq) : { x: 540, y: 960 };
+      const col = fx.color || '#00F0FF';
+      vfxCtx.save();
+      const g = vfxCtx.createLinearGradient(pt.x, 0, pt.x, 1920);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.5, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      vfxCtx.globalAlpha = (fx.alpha ?? 0.65) * (1 - u * 0.4);
+      vfxCtx.fillStyle = g;
+      vfxCtx.fillRect(pt.x - (pt.size || 110) * 0.45, 0, (pt.size || 110) * 0.9, 1920);
+      vfxCtx.restore();
+    }
+  }
+
+  // HUD & Banners + 3D screen-projected badges
+  renderHudAndBanners(seg, t, getSqScreen);
+  badges3dOverlayEl.innerHTML = '';
+  if (mode === '3d' && (seg.badges || []).length > 0) {
+    for (const b of seg.badges) {
+      const pt = getSqScreen(b.sq);
+      const badgeEl = document.createElement('div');
+      badgeEl.style.cssText = `position:absolute;left:${pt.x + 28}px;top:${pt.y - 108}px;filter:drop-shadow(0 8px 16px rgba(0,0,0,0.88));`;
+      badgeEl.innerHTML = getBadgeSvg(b.type, 74);
+      badges3dOverlayEl.appendChild(badgeEl);
+    }
+  }
+
+  return { ok: true, frameIdx, t, mode };
+};
+</script>
+</body>
+</html>

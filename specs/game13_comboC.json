@@ -1,0 +1,1123 @@
+{
+  "locale": "en",
+  "engineVersion": "v4",
+  "stockfishFile": "out/game13_stockfish.json",
+  "musicTrack": "assets/music/black_vortex.mp3",
+  "musicOffsetSec": 58,
+  "reuseAudio": "out/game13_shared_audio.wav",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "durationSec": 54,
+  "eventTag": "SALESFORCE FIDE WORLD CHAMPIONSHIP 2026 · GAME 13",
+  "players": {
+    "white": {
+      "firstName": "JAVOKHIR",
+      "lastName": "SINDAROV",
+      "shortName": "SINDAROV",
+      "flag": "UZB",
+      "rating": "2782",
+      "scoreBefore": "7",
+      "accent": "#26C2A3",
+      "portrait": "assets/salesforce_fide/sindarov-p2.jpg"
+    },
+    "black": {
+      "firstName": "GUKESH",
+      "lastName": "DOMMARAJU",
+      "shortName": "GUKESH",
+      "flag": "IND",
+      "rating": "2710",
+      "scoreBefore": "5",
+      "accent": "#FF6B2B",
+      "portrait": "assets/salesforce_fide/gukesh-p2.jpg"
+    }
+  },
+  "comboAssets": {
+    "venueBlur": "assets/fide_g13/venue_g13_blurred.jpg",
+    "whiteCalm": "assets/salesforce_fide/sindarov-p2.jpg",
+    "whiteStress": "assets/salesforce_fide/sindarov-p1.jpg",
+    "whiteChamp": "assets/fide_g13/WCM-2026-Closing.jpg",
+    "blackCalm": "assets/salesforce_fide/gukesh-p2.jpg",
+    "blackStress": "assets/salesforce_fide/gukesh-p1.jpg"
+  },
+  "pgn": "1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. Nf3 Nc6 5. d4 d6 6. Bc4 Nb6 7. Bb5 cxd4 8. cxd4 a6 9. Bxc6+ bxc6 10. O-O Bg4 11. h3 Bh5 12. Nc3 e6 13. Ne4 d5 14. Ng3 Bg6 15. Bg5 Qd7 16. Rc1 h6 17. Be3 Nc4 18. Qe2 Be7 19. b3 Nxe3 20. Qxe3 O-O 21. Ne2 Rfc8 22. Nf4 Bh7 23. Nd3 Bxd3 24. Qxd3 c5 25. dxc5 Bxc5 26. Rc2 Ba3 27. Rxc8+ Qxc8 28. g4 g6 29. Re1 a5 30. Kg2 Bf8 31. Re2 Ra7 32. Rc2 Rc7 33. Rxc7 Qxc7 34. Qb5 Bb4 35. Qe2 Kg7 36. Nd4 g5 37. Nb5 Qc6 38. a4 Kg8 39. Qf3 Bf8 40. Qe3 Bg7 41. Nd6 Qc7 42. Qe2 Qc3 43. Qb5 Qxe5 44. Qe8+ Kh7 45. Qd7 d4 46. Nxf7 Qe4+ 47. Kg1 d3 48. Nd8 Qe1+ 49. Kg2 d2 50. Nxe6 Qe4+ 51. Kh2 Qe5+ 52. Kg2 Qe4+ 53. Kh2 Qe5+ 54. Kg2 d1=Q 55. Nxg5+ hxg5 56. Qxd1 Qe4+ 57. f3 Qd4 58. Qc2+ Kh6 59. h4 gxh4 60. Qc1+ Kh7 61. Qg5 Bf6 62. Qxa5 Be5 63. Qe1 Qb2+ 64. Kf1 Qh2 65. Qe4+ Kg7 66. f4 Qh3+ 67. Kf2 Qg3+ 68. Kf1 Qh3+ 69. Kf2",
+  "acts": [
+    {
+      "type": "cold_open",
+      "start": 0,
+      "end": 1.5,
+      "kicker": "SALESFORCE FIDE WORLD CHAMPIONSHIP · GAME 13",
+      "slam1": "FINAL GAME.",
+      "slam2": "WORLD TITLE.",
+      "subline": "69 MOVES · 1 PROMOTION · A NEW CHAMPION",
+      "portrait": "assets/fide_g13/WCM-2026-D13-Sindarov-Gukesh-01.jpg"
+    },
+    {
+      "type": "split_vs",
+      "start": 1.5,
+      "end": 5.5,
+      "topTag": "GENEVA 2026 · CHAMPIONSHIP MATCH POINT",
+      "whiteBadge": "LEADS 7 – 5 · NEEDS ½ PT",
+      "blackBadge": "DEFENDING CHAMP · MUST WIN",
+      "whitePortrait": "assets/salesforce_fide/sindarov-p2.jpg",
+      "blackPortrait": "assets/salesforce_fide/gukesh-p2.jpg"
+    },
+    {
+      "type": "board",
+      "start": 5.5,
+      "end": 32.5
+    },
+    {
+      "type": "time_trouble",
+      "start": 32.5,
+      "end": 36.2,
+      "bgWord": "MATCH POINT",
+      "headline": "MATCH POINT",
+      "subline": "1 PROMOTION AWAY FROM CHAOS",
+      "clockFromSec": 255,
+      "clockToSec": 175,
+      "portrait": "assets/salesforce_fide/sindarov-p1.jpg"
+    },
+    {
+      "type": "board",
+      "start": 36.2,
+      "end": 50
+    },
+    {
+      "type": "outro",
+      "start": 50,
+      "end": 54,
+      "scoreLeft": "7½",
+      "scoreRight": "5½",
+      "badge": "19TH WORLD CHAMPION",
+      "subline": "JAVOKHIR SINDAROV · UZBEKISTAN · AGE 21",
+      "ctaAt": 52.1,
+      "ctaLine1": "NEW ERA OF CHESS.",
+      "ctaLine2": "WHO WINS IN 2028?",
+      "ctaPrompt": "DROP YOUR PICK BELOW ↓",
+      "portrait": "assets/fide_g13/WCM-2026-Closing.jpg"
+    }
+  ],
+  "boardBeats": [
+    {
+      "t": 5.5,
+      "ply": 0,
+      "headline": "SINDAROV VS GUKESH",
+      "headlineRich": "vs",
+      "subline": "FIRST ALAPIN SICILIAN IN WCC HISTORY",
+      "wClock": "2:00",
+      "bClock": "2:00",
+      "wPct": 1,
+      "bPct": 1,
+      "zoom": 1
+    },
+    {
+      "t": 5.75,
+      "ply": 1
+    },
+    {
+      "t": 5.9,
+      "ply": 2
+    },
+    {
+      "t": 6.05,
+      "ply": 3
+    },
+    {
+      "t": 6.2,
+      "ply": 4,
+      "headline": "2. c3 Nf6",
+      "subline": "SOLID ALAPIN — NEEDS ONLY A DRAW"
+    },
+    {
+      "t": 6.35,
+      "ply": 5
+    },
+    {
+      "t": 6.5,
+      "ply": 6
+    },
+    {
+      "t": 6.65,
+      "ply": 7
+    },
+    {
+      "t": 6.8,
+      "ply": 8
+    },
+    {
+      "t": 6.95,
+      "ply": 9
+    },
+    {
+      "t": 7.1,
+      "ply": 10
+    },
+    {
+      "t": 7.25,
+      "ply": 11
+    },
+    {
+      "t": 7.4,
+      "ply": 12
+    },
+    {
+      "t": 7.55,
+      "ply": 13
+    },
+    {
+      "t": 7.7,
+      "ply": 14
+    },
+    {
+      "t": 7.85,
+      "ply": 15
+    },
+    {
+      "t": 8,
+      "ply": 16,
+      "headline": "8... a6",
+      "subline": "GUKESH SIDELINES FOR A FIGHT",
+      "wClock": "1:44",
+      "bClock": "1:56",
+      "wPct": 0.87,
+      "bPct": 0.97
+    },
+    {
+      "t": 8.15,
+      "ply": 17
+    },
+    {
+      "t": 8.3,
+      "ply": 18
+    },
+    {
+      "t": 8.45,
+      "ply": 19
+    },
+    {
+      "t": 8.6,
+      "ply": 20
+    },
+    {
+      "t": 8.75,
+      "ply": 21
+    },
+    {
+      "t": 8.9,
+      "ply": 22
+    },
+    {
+      "t": 9.05,
+      "ply": 23
+    },
+    {
+      "t": 9.2,
+      "ply": 24
+    },
+    {
+      "t": 9.35,
+      "ply": 25
+    },
+    {
+      "t": 9.55,
+      "ply": 26,
+      "headline": "13... d5",
+      "headlineColor": "#F7C631",
+      "subline": "DOUBLE-EDGED CENTER CLASH",
+      "zoom": 1.08,
+      "focusSq": "d5",
+      "lift25d": true,
+      "highlight": [
+        "d5"
+      ],
+      "burst": {
+        "sq": "d5",
+        "color": "#F7C631"
+      },
+      "shake": 0.5,
+      "wClock": "1:35",
+      "bClock": "1:47",
+      "wPct": 0.79,
+      "bPct": 0.89
+    },
+    {
+      "t": 10.35,
+      "ply": 27,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 10.51,
+      "ply": 28
+    },
+    {
+      "t": 10.67,
+      "ply": 29
+    },
+    {
+      "t": 10.83,
+      "ply": 30
+    },
+    {
+      "t": 10.99,
+      "ply": 31,
+      "headline": "16. Rc1",
+      "subline": "WHITE SLIPS — EQUAL BATTLE"
+    },
+    {
+      "t": 11.15,
+      "ply": 32
+    },
+    {
+      "t": 11.31,
+      "ply": 33
+    },
+    {
+      "t": 11.47,
+      "ply": 34,
+      "headline": "17... Nc4",
+      "subline": "GUKESH SEIZES THE INITIATIVE",
+      "wClock": "1:08",
+      "bClock": "1:28",
+      "wPct": 0.57,
+      "bPct": 0.73
+    },
+    {
+      "t": 11.63,
+      "ply": 35
+    },
+    {
+      "t": 11.79,
+      "ply": 36
+    },
+    {
+      "t": 11.95,
+      "ply": 37
+    },
+    {
+      "t": 12.11,
+      "ply": 38
+    },
+    {
+      "t": 12.27,
+      "ply": 39
+    },
+    {
+      "t": 12.43,
+      "ply": 40
+    },
+    {
+      "t": 12.59,
+      "ply": 41
+    },
+    {
+      "t": 12.75,
+      "ply": 42
+    },
+    {
+      "t": 12.91,
+      "ply": 43
+    },
+    {
+      "t": 13.07,
+      "ply": 44
+    },
+    {
+      "t": 13.23,
+      "ply": 45
+    },
+    {
+      "t": 13.39,
+      "ply": 46
+    },
+    {
+      "t": 13.55,
+      "ply": 47
+    },
+    {
+      "t": 13.85,
+      "ply": 48,
+      "headline": "24... c5",
+      "headlineColor": "#FF6B2B",
+      "subline": "GUKESH BREAKS OPEN THE CENTER!",
+      "zoom": 1.1,
+      "focusSq": "c5",
+      "lift25d": true,
+      "highlight": [
+        "c5"
+      ],
+      "burst": {
+        "sq": "c5",
+        "color": "#FF6B2B"
+      },
+      "arrows": [
+        [
+          "c5",
+          "d4",
+          "#FF6B2B"
+        ]
+      ],
+      "shake": 0.7,
+      "glitch": true,
+      "sfx": "impact",
+      "wClock": "0:48",
+      "bClock": "1:13",
+      "wPct": 0.4,
+      "bPct": 0.61
+    },
+    {
+      "t": 14.65,
+      "ply": 49,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 14.83,
+      "ply": 50
+    },
+    {
+      "t": 15.01,
+      "ply": 51
+    },
+    {
+      "t": 15.19,
+      "ply": 52
+    },
+    {
+      "t": 15.37,
+      "ply": 53
+    },
+    {
+      "t": 15.55,
+      "ply": 54
+    },
+    {
+      "t": 15.8,
+      "ply": 55,
+      "headline": "28. g4",
+      "headlineColor": "#00E5A0",
+      "subline": "PSYCHOLOGICAL KING-SIDE GAMBLE!",
+      "zoom": 1.09,
+      "focusSq": "g4",
+      "lift25d": true,
+      "highlight": [
+        "g4"
+      ],
+      "burst": {
+        "sq": "g4",
+        "color": "#00E5A0"
+      },
+      "shake": 0.65
+    },
+    {
+      "t": 16.7,
+      "ply": 55,
+      "headline": "Gukesh Thinking",
+      "headlineColor": "#F5C542",
+      "subline": "39m 48s · LONGEST THINK OF THE MATCH!",
+      "zoom": 1.04,
+      "focusSq": "g6",
+      "suspense": true,
+      "thinkingClock": {
+        "side": "b",
+        "fromSec": 4200,
+        "toSec": 1812,
+        "endT": 18.8
+      },
+      "sfx": "tick_zone"
+    },
+    {
+      "t": 18.85,
+      "ply": 56,
+      "headline": "28... g6",
+      "subline": "GUKESH PLAYS IT SAFE",
+      "zoom": 1,
+      "focusSq": null,
+      "wClock": "0:36",
+      "bClock": "0:30",
+      "wPct": 0.3,
+      "bPct": 0.25
+    },
+    {
+      "t": 18.99,
+      "ply": 57
+    },
+    {
+      "t": 19.13,
+      "ply": 58
+    },
+    {
+      "t": 19.27,
+      "ply": 59
+    },
+    {
+      "t": 19.41,
+      "ply": 60
+    },
+    {
+      "t": 19.55,
+      "ply": 61
+    },
+    {
+      "t": 19.69,
+      "ply": 62
+    },
+    {
+      "t": 19.83,
+      "ply": 63
+    },
+    {
+      "t": 19.97,
+      "ply": 64
+    },
+    {
+      "t": 20.11,
+      "ply": 65,
+      "headline": "33. Rxc7",
+      "subline": "ROOKS TRADED — QUEEN ENDGAME"
+    },
+    {
+      "t": 20.25,
+      "ply": 66
+    },
+    {
+      "t": 20.39,
+      "ply": 67
+    },
+    {
+      "t": 20.53,
+      "ply": 68
+    },
+    {
+      "t": 20.67,
+      "ply": 69
+    },
+    {
+      "t": 20.81,
+      "ply": 70
+    },
+    {
+      "t": 20.95,
+      "ply": 71
+    },
+    {
+      "t": 21.09,
+      "ply": 72
+    },
+    {
+      "t": 21.23,
+      "ply": 73
+    },
+    {
+      "t": 21.37,
+      "ply": 74
+    },
+    {
+      "t": 21.51,
+      "ply": 75
+    },
+    {
+      "t": 21.65,
+      "ply": 76
+    },
+    {
+      "t": 21.79,
+      "ply": 77
+    },
+    {
+      "t": 21.93,
+      "ply": 78
+    },
+    {
+      "t": 22.07,
+      "ply": 79
+    },
+    {
+      "t": 22.21,
+      "ply": 80,
+      "headline": "40... Bg7",
+      "subline": "TIME CONTROL MADE · +30 MINUTES",
+      "wClock": "0:42",
+      "bClock": "0:45",
+      "wPct": 0.55,
+      "bPct": 0.58
+    },
+    {
+      "t": 22.35,
+      "ply": 81
+    },
+    {
+      "t": 22.49,
+      "ply": 82
+    },
+    {
+      "t": 22.63,
+      "ply": 83
+    },
+    {
+      "t": 22.9,
+      "ply": 84,
+      "headline": "42... Qc3",
+      "headlineColor": "#FF6B2B",
+      "subline": "GUKESH INVADES THE QUEENSIDE!",
+      "zoom": 1.09,
+      "focusSq": "c3",
+      "lift25d": true,
+      "highlight": [
+        "c3"
+      ],
+      "reticle": [
+        "e5"
+      ],
+      "burst": {
+        "sq": "c3",
+        "color": "#FF6B2B"
+      },
+      "shake": 0.7
+    },
+    {
+      "t": 23.75,
+      "ply": 85,
+      "headline": "43. Qb5!",
+      "headlineColor": "#5C8BB0",
+      "subline": "GREAT ONLY-MOVE COUNTERPLAY!",
+      "zoom": 1.11,
+      "focusSq": "b5",
+      "lift25d": true,
+      "highlight": [
+        "b5"
+      ],
+      "highlightColor": "#5C8BB0",
+      "burst": {
+        "sq": "b5",
+        "color": "#5C8BB0"
+      },
+      "shake": 0.85,
+      "glitch": true,
+      "flare": true,
+      "sfx": "brilliant",
+      "wClock": "0:28",
+      "bClock": "0:31",
+      "wPct": 0.36,
+      "bPct": 0.4
+    },
+    {
+      "t": 24.65,
+      "ply": 86,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 24.89,
+      "ply": 87
+    },
+    {
+      "t": 25.13,
+      "ply": 88
+    },
+    {
+      "t": 25.37,
+      "ply": 89
+    },
+    {
+      "t": 25.65,
+      "ply": 90,
+      "headline": "45... d4!",
+      "headlineColor": "#FF5232",
+      "subline": "PASSED D-PAWN LAUNCHES!",
+      "zoom": 1.08,
+      "focusSq": "d4",
+      "lift25d": true,
+      "highlight": [
+        "d4"
+      ],
+      "arrows": [
+        [
+          "d4",
+          "d1",
+          "#FF5232"
+        ]
+      ],
+      "burst": {
+        "sq": "d4",
+        "color": "#FF5232"
+      },
+      "shake": 0.65
+    },
+    {
+      "t": 26.35,
+      "ply": 91,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 26.65,
+      "ply": 92
+    },
+    {
+      "t": 27,
+      "ply": 93,
+      "headline": "47. Kg1!",
+      "headlineColor": "#5C8BB0",
+      "subline": "GREAT ONLY MOVE TO SURVIVE!",
+      "lift25d": true,
+      "highlight": [
+        "g1"
+      ],
+      "highlightColor": "#5C8BB0",
+      "burst": {
+        "sq": "g1",
+        "color": "#5C8BB0"
+      },
+      "shake": 0.6,
+      "wClock": "0:14",
+      "bClock": "0:22",
+      "wPct": 0.18,
+      "bPct": 0.28
+    },
+    {
+      "t": 27.75,
+      "ply": 94,
+      "headline": "47... d3",
+      "headlineColor": "#FF5232",
+      "subline": "2 SQUARES FROM A NEW QUEEN!",
+      "lift25d": true,
+      "highlight": [
+        "d3"
+      ],
+      "burst": {
+        "sq": "d3",
+        "color": "#FF5232"
+      },
+      "shake": 0.6
+    },
+    {
+      "t": 28.5,
+      "ply": 95,
+      "headline": "48. Nd8!",
+      "headlineColor": "#5C8BB0",
+      "subline": "GREAT RESOURCE UNDER FIRE!",
+      "zoom": 1.12,
+      "focusSq": "d8",
+      "lift25d": true,
+      "highlight": [
+        "d8"
+      ],
+      "highlightColor": "#5C8BB0",
+      "burst": {
+        "sq": "d8",
+        "color": "#5C8BB0"
+      },
+      "shake": 0.9,
+      "glitch": true,
+      "flare": true,
+      "sfx": "sword_hit",
+      "wClock": "0:09",
+      "bClock": "0:19",
+      "wPct": 0.11,
+      "bPct": 0.24
+    },
+    {
+      "t": 29.45,
+      "ply": 96,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 29.8,
+      "ply": 97
+    },
+    {
+      "t": 30.15,
+      "ply": 98,
+      "headline": "49... d2",
+      "headlineColor": "#FF3B3B",
+      "subline": "1 SQUARE FROM PROMOTION!",
+      "zoom": 1.11,
+      "focusSq": "d2",
+      "lift25d": true,
+      "highlight": [
+        "d2"
+      ],
+      "reticle": [
+        "d1"
+      ],
+      "burst": {
+        "sq": "d2",
+        "color": "#FF3B3B"
+      },
+      "arrows": [
+        [
+          "d2",
+          "d1",
+          "#FF3B3B"
+        ]
+      ],
+      "shake": 0.85,
+      "wClock": "0:05",
+      "wLow": true,
+      "wPct": 0.06,
+      "bClock": "0:16",
+      "bPct": 0.2
+    },
+    {
+      "t": 31.1,
+      "ply": 99,
+      "headline": "50. Nxe6!",
+      "headlineColor": "#5C8BB0",
+      "subline": "GREAT ONLY MOVE — 477CP GAP!",
+      "zoom": 1.13,
+      "focusSq": "e6",
+      "lift25d": true,
+      "highlight": [
+        "e6"
+      ],
+      "highlightColor": "#5C8BB0",
+      "burst": {
+        "sq": "e6",
+        "color": "#5C8BB0",
+        "mega": true
+      },
+      "shake": 1.05,
+      "glitch": true,
+      "flare": true,
+      "sfx": "brilliant",
+      "wClock": "0:04",
+      "wLow": true,
+      "wPct": 0.05,
+      "bClock": "0:15",
+      "bPct": 0.19
+    },
+    {
+      "t": 36.2,
+      "ply": 100,
+      "headline": "50... Qe4+",
+      "headlineColor": "#FFFFFF",
+      "subline": "CHECKS BEFORE THE FINAL STORM",
+      "zoom": 1,
+      "focusSq": null,
+      "wClock": "0:03",
+      "wLow": true,
+      "wPct": 0.04,
+      "bClock": "0:12",
+      "bPct": 0.15
+    },
+    {
+      "t": 36.37,
+      "ply": 101
+    },
+    {
+      "t": 36.54,
+      "ply": 102
+    },
+    {
+      "t": 36.71,
+      "ply": 103
+    },
+    {
+      "t": 36.88,
+      "ply": 104
+    },
+    {
+      "t": 37.05,
+      "ply": 105
+    },
+    {
+      "t": 37.22,
+      "ply": 106
+    },
+    {
+      "t": 37.39,
+      "ply": 107
+    },
+    {
+      "t": 37.55,
+      "ply": 107,
+      "headline": "CHAMPIONSHIP POINT",
+      "headlineColor": "#F5C542",
+      "subline": "ONLY PAWN PROMOTION OF THE MATCH!",
+      "suspense": true,
+      "wClock": "0:03",
+      "wLow": true,
+      "wPct": 0.04,
+      "bClock": "0:11",
+      "bPct": 0.14,
+      "puzzleCountdown": {
+        "startT": 37.75,
+        "endT": 40.8
+      },
+      "zoom": 1.05,
+      "focusSq": "d1"
+    },
+    {
+      "t": 40.8,
+      "ply": 108,
+      "headline": "54... d1=Q!",
+      "headlineColor": "#FF3B3B",
+      "subline": "SECOND QUEEN ON THE BOARD!",
+      "zoom": 1.15,
+      "focusSq": "d1",
+      "lift25d": true,
+      "spotlight": "d1",
+      "flash": true,
+      "flare": true,
+      "highlight": [
+        "d1"
+      ],
+      "highlightColor": "#FF3B3B",
+      "reticle": [
+        "d1"
+      ],
+      "burst": {
+        "sq": "d1",
+        "color": "#FF3B3B",
+        "mega": true
+      },
+      "shake": 1.4,
+      "glitch": true,
+      "sfx": "flash_shatter",
+      "wClock": "0:03",
+      "wLow": true,
+      "bClock": "0:11"
+    },
+    {
+      "t": 42.15,
+      "ply": 109,
+      "headline": "55. Nxg5+",
+      "headlineColor": "#F5C542",
+      "subline": "KNIGHT SACRIFICE WITH CHECK!",
+      "zoom": 1.12,
+      "focusSq": "g5",
+      "lift25d": true,
+      "highlight": [
+        "g5",
+        "h7"
+      ],
+      "highlightColor": "#F5C542",
+      "burst": {
+        "sq": "g5",
+        "color": "#F5C542"
+      },
+      "shake": 0.95,
+      "glitch": true,
+      "sfx": "sword_hit"
+    },
+    {
+      "t": 42.9,
+      "ply": 110,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 43.25,
+      "ply": 111,
+      "headline": "56. Qxd1!",
+      "headlineColor": "#5C8BB0",
+      "subline": "PROMOTED QUEEN ELIMINATED!",
+      "zoom": 1.13,
+      "focusSq": "d1",
+      "lift25d": true,
+      "flare": true,
+      "highlight": [
+        "d1"
+      ],
+      "highlightColor": "#5C8BB0",
+      "burst": {
+        "sq": "d1",
+        "color": "#5C8BB0",
+        "mega": true
+      },
+      "shake": 1.1,
+      "glitch": true,
+      "sfx": "sword_brilliant"
+    },
+    {
+      "t": 44.3,
+      "ply": 112,
+      "headline": "56... Qe4+",
+      "headlineColor": "#FF6B2B",
+      "subline": "PLAYED IN 12s — MISSED 56... Bf8!",
+      "zoom": 1,
+      "focusSq": null,
+      "lift25d": true,
+      "burst": {
+        "sq": "e4",
+        "color": "#FF6B2B"
+      },
+      "shake": 0.6
+    },
+    {
+      "t": 45.1,
+      "ply": 113,
+      "headline": "57. f3",
+      "headlineColor": "#96BC4B",
+      "subline": "ENGINE-BEST SAVING DEFENSE!",
+      "lift25d": true,
+      "highlight": [
+        "f3"
+      ],
+      "highlightColor": "#96BC4B",
+      "wClock": "0:05",
+      "wLow": false,
+      "wPct": 0.08,
+      "bClock": "0:10"
+    },
+    {
+      "t": 45.55,
+      "ply": 114
+    },
+    {
+      "t": 45.75,
+      "ply": 115
+    },
+    {
+      "t": 45.95,
+      "ply": 116
+    },
+    {
+      "t": 46.15,
+      "ply": 117,
+      "headline": "59. h4!",
+      "headlineColor": "#26C2A3",
+      "subline": "PAWN SACRIFICE TO OPEN BLACK KING!",
+      "zoom": 1.13,
+      "focusSq": "h4",
+      "lift25d": true,
+      "flash": true,
+      "flare": true,
+      "highlight": [
+        "h4"
+      ],
+      "highlightColor": "#26C2A3",
+      "burst": {
+        "sq": "h4",
+        "color": "#26C2A3",
+        "mega": true
+      },
+      "arrows": [
+        [
+          "h4",
+          "g5",
+          "#26C2A3"
+        ]
+      ],
+      "shake": 1.25,
+      "glitch": true,
+      "sfx": "brilliant"
+    },
+    {
+      "t": 47,
+      "ply": 118,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 47.09,
+      "ply": 119
+    },
+    {
+      "t": 47.18,
+      "ply": 120
+    },
+    {
+      "t": 47.27,
+      "ply": 121
+    },
+    {
+      "t": 47.36,
+      "ply": 122
+    },
+    {
+      "t": 47.45,
+      "ply": 123
+    },
+    {
+      "t": 47.54,
+      "ply": 124
+    },
+    {
+      "t": 47.63,
+      "ply": 125
+    },
+    {
+      "t": 47.72,
+      "ply": 126
+    },
+    {
+      "t": 47.81,
+      "ply": 127
+    },
+    {
+      "t": 47.9,
+      "ply": 128
+    },
+    {
+      "t": 47.99,
+      "ply": 129
+    },
+    {
+      "t": 48.08,
+      "ply": 130
+    },
+    {
+      "t": 48.2,
+      "ply": 131,
+      "headline": "66. f4",
+      "headlineColor": "#F5C542",
+      "subline": "\"ONLY AFTER f4 DID I KNOW!\" — SINDAROV",
+      "zoom": 1.09,
+      "focusSq": "f4",
+      "lift25d": true,
+      "highlight": [
+        "f4"
+      ],
+      "highlightColor": "#F5C542",
+      "burst": {
+        "sq": "f4",
+        "color": "#F5C542"
+      },
+      "shake": 0.7,
+      "wClock": "0:04",
+      "bClock": "0:07"
+    },
+    {
+      "t": 48.9,
+      "ply": 132,
+      "zoom": 1,
+      "focusSq": null
+    },
+    {
+      "t": 49.01,
+      "ply": 133
+    },
+    {
+      "t": 49.12,
+      "ply": 134
+    },
+    {
+      "t": 49.23,
+      "ply": 135
+    },
+    {
+      "t": 49.34,
+      "ply": 136
+    },
+    {
+      "t": 49.45,
+      "ply": 137,
+      "headline": "½ – ½ · 7½ – 5½",
+      "headlineColor": "#F5C542",
+      "subline": "JAVOKHIR SINDAROV IS WORLD CHAMPION!",
+      "burst": {
+        "sq": "f2",
+        "color": "#F5C542",
+        "mega": true
+      },
+      "sfx": "resolve"
+    }
+  ],
+  "id": "game13_comboC",
+  "theme": "combo_c",
+  "outputName": "game13_comboC_broadcast_glass.mp4"
+}

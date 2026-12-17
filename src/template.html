@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>Chess Cinematic Short Engine</title>
+<style>
+  @font-face {
+    font-family: 'Anton';
+    src: url('../assets/fonts/Anton-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Oswald';
+    src: url('../assets/fonts/Oswald.ttf') format('truetype');
+    font-weight: 400 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Inter';
+    src: url('../assets/fonts/Inter.ttf') format('truetype');
+    font-weight: 400 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'JetBrainsMono';
+    src: url('../assets/fonts/JetBrainsMono.ttf') format('truetype');
+    font-weight: 400 800;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #06070A;
+    color: #FFFFFF;
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #06070A;
+  }
+
+  /* ===== GLOBAL CINEMATIC OVERLAYS ===== */
+  #vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 80;
+    background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.62) 100%);
+  }
+  #grain {
+    position: absolute;
+    inset: -20px;
+    pointer-events: none;
+    z-index: 81;
+    opacity: 0.055;
+    mix-blend-mode: overlay;
+  }
+  #flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: #FFFFFF;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 95;
+  }
+  #fade-black {
+    position: absolute;
+    inset: 0;
+    background: #000000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 98;
+  }
+
+  /* ===== SHARED LAYER SCENES ===== */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+  }
+  .scene.active { display: block; }
+
+  /* ===== HERO POSTER SCENE (Acts 1 & 2) ===== */
+  #scene-hero .aura {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  #scene-hero .marquee-wrap {
+    position: absolute;
+    inset: -220px;
+    z-index: 2;
+    transform: rotate(-7deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  #scene-hero .marquee-row {
+    font-family: 'Anton', sans-serif;
+    font-size: 215px;
+    line-height: 0.88;
+    white-space: nowrap;
+    letter-spacing: 6px;
+    color: transparent;
+    -webkit-text-stroke: 2.5px rgba(255,255,255,0.16);
+    text-transform: uppercase;
+  }
+  #scene-hero .portrait-wrap {
+    position: absolute;
+    left: 50%;
+    top: 190px;
+    width: 980px;
+    height: 1280px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  #scene-hero .portrait-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    mix-blend-mode: lighten;
+    filter: contrast(1.18) brightness(1.04);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 97%);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 97%);
+  }
+  #scene-hero .top-tag {
+    position: absolute;
+    top: 165px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 10;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: 5.5px;
+    color: rgba(255,255,255,0.82);
+    text-transform: uppercase;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.85);
+  }
+  #scene-hero .callout-box {
+    position: absolute;
+    top: 290px;
+    left: 72px;
+    z-index: 12;
+    font-family: 'Anton', sans-serif;
+    font-size: 74px;
+    line-height: 0.96;
+    letter-spacing: 2px;
+    color: #FFFFFF;
+    text-transform: uppercase;
+    text-shadow: 0 10px 34px rgba(0,0,0,0.9), 0 0 28px rgba(255,107,43,0.45);
+    white-space: pre-line;
+  }
+  #scene-hero .title-block {
+    position: absolute;
+    bottom: 290px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 12;
+  }
+  #scene-hero .title-top {
+    font-family: 'Anton', sans-serif;
+    font-size: 76px;
+    letter-spacing: 5px;
+    line-height: 1.0;
+    color: #FFFFFF;
+    text-shadow: 0 8px 32px rgba(0,0,0,0.95);
+  }
+  #scene-hero .title-main {
+    font-family: 'Anton', sans-serif;
+    font-size: 168px;
+    letter-spacing: 4px;
+    line-height: 0.94;
+    text-transform: uppercase;
+  }
+
+  /* ===== TIME TROUBLE INTERLUDE (Act 5 — Exact thumb.jpg match!) ===== */
+  #scene-time .crimson-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(circle at 50% 44%, rgba(190, 22, 22, 0.72) 0%, rgba(92, 10, 12, 0.42) 45%, #050202 84%);
+  }
+  #scene-time .marquee-wrap {
+    position: absolute;
+    inset: -200px;
+    z-index: 2;
+    transform: rotate(-6deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+  #scene-time .marquee-row {
+    font-family: 'Anton', sans-serif;
+    font-size: 205px;
+    line-height: 0.88;
+    white-space: nowrap;
+    letter-spacing: 4px;
+    color: transparent;
+    -webkit-text-stroke: 2.5px rgba(255, 60, 60, 0.28);
+    text-transform: uppercase;
+  }
+  #scene-time .tt-header {
+    position: absolute;
+    top: 215px;
+    left: 40px;
+    right: 40px;
+    text-align: center;
+    z-index: 12;
+  }
+  #scene-time .tt-headline {
+    font-family: 'Anton', sans-serif;
+    font-size: 122px;
+    line-height: 0.96;
+    letter-spacing: 2px;
+    color: #F03E3E;
+    text-transform: uppercase;
+    text-shadow: 0 6px 26px rgba(0,0,0,0.95), 0 0 38px rgba(240,62,62,0.45);
+  }
+  #scene-time .tt-subline {
+    margin-top: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 29px;
+    letter-spacing: 3.5px;
+    color: #FFFFFF;
+    text-transform: uppercase;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.95);
+  }
+  #scene-time .tt-portrait-wrap {
+    position: absolute;
+    left: 50%;
+    top: 345px;
+    width: 960px;
+    height: 1200px;
+    transform: translateX(-50%);
+    z-index: 6;
+  }
+  #scene-time .tt-portrait {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    mix-blend-mode: lighten;
+    filter: contrast(1.22) brightness(1.02);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 96%);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 96%);
+  }
+  #scene-time .tt-clock-pill {
+    position: absolute;
+    bottom: 430px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    background: #E53935;
+    color: #FFFFFF;
+    font-family: 'JetBrainsMono', monospace;
+    font-weight: 800;
+    font-size: 112px;
+    line-height: 1;
+    padding: 28px 66px;
+    border-radius: 26px;
+    letter-spacing: 2px;
+    box-shadow: 0 14px 54px rgba(229, 57, 53, 0.78), 0 0 0 3px rgba(255,255,255,0.12) inset;
+  }
+
+  /* ===== CHESSBOARD STAGE (Acts 3, 4, 6, 7a) ===== */
+  #scene-board {
+    background: radial-gradient(circle at 50% 52%, #11161C 0%, #07080B 62%, #040507 100%);
+  }
+  .board-ambient-glow {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    width: 1080px;
+    height: 1080px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    opacity: 0.22;
+    z-index: 1;
+    background: radial-gradient(circle, #00E5A0 0%, rgba(0, 229, 160, 0) 68%);
+  }
+  .move-header {
+    position: absolute;
+    top: 235px;
+    left: 44px;
+    right: 44px;
+    text-align: center;
+    z-index: 15;
+  }
+  .move-headline {
+    font-family: 'Anton', sans-serif;
+    font-size: 102px;
+    line-height: 1.0;
+    letter-spacing: 2px;
+    text-shadow: 0 8px 34px rgba(0,0,0,0.92);
+  }
+  .move-subline {
+    margin-top: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 27px;
+    letter-spacing: 3.2px;
+    color: rgba(255,255,255,0.78);
+    text-transform: uppercase;
+    text-shadow: 0 3px 14px rgba(0,0,0,0.9);
+  }
+
+  /* 3D Perspective Chessboard Container */
+  .board-perspective {
+    position: absolute;
+    left: 50%;
+    top: 475px;
+    width: 944px;
+    transform: translateX(-50%);
+    perspective: 1200px;
+    z-index: 10;
+  }
+  .board-rig {
+    width: 944px;
+    transform-origin: center center;
+    transform-style: preserve-3d;
+  }
+
+  .player-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px 0 38px;
+    height: 54px;
+    margin-bottom: 10px;
+  }
+  .player-strip.bottom {
+    margin-bottom: 0;
+    margin-top: 12px;
+  }
+  .player-id {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .player-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+  }
+  .player-name {
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: 2.2px;
+    color: #F2F5F7;
+  }
+  .player-elo {
+    font-family: 'JetBrainsMono', monospace;
+    font-weight: 600;
+    font-size: 21px;
+    color: rgba(255,255,255,0.45);
+  }
+  .clock-pill {
+    font-family: 'JetBrainsMono', monospace;
+    font-weight: 800;
+    font-size: 28px;
+    padding: 7px 22px;
+    border-radius: 10px;
+    background: #1C2128;
+    color: #E8EEF2;
+    border: 1px solid rgba(255,255,255,0.12);
+    letter-spacing: 1px;
+  }
+  .clock-pill.white-pill {
+    background: #F0F3F5;
+    color: #0D1116;
+  }
+  .clock-pill.low {
+    background: #E53935 !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255,140,140,0.5) !important;
+    box-shadow: 0 0 28px rgba(229, 57, 53, 0.72);
+  }
+
+  .board-row-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  /* Stockfish Eval Bar */
+  .eval-bar {
+    position: relative;
+    width: 26px;
+    height: 896px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1E242B;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    flex-shrink: 0;
+  }
+  .eval-white-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to top, #E4ECE9, #FFFFFF);
+    height: 50%;
+  }
+  .eval-midline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: rgba(0, 229, 160, 0.65);
+    z-index: 3;
+  }
+
+  /* 8x8 Chessboard */
+  .chessboard {
+    position: relative;
+    width: 896px;
+    height: 896px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid rgba(255,255,255,0.14);
+    background: #669183;
+    box-shadow: 0 36px 64px rgba(0, 0, 0, 0.85);
+    flex-shrink: 0;
+  }
+  .squares-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(8, 112px);
+    grid-template-rows: repeat(8, 112px);
+  }
+  .sq {
+    position: relative;
+    width: 112px;
+    height: 112px;
+  }
+  .sq.light { background: #EAF0EC; }
+  .sq.dark { background: #648F81; }
+  .sq.last-move::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(245, 204, 72, 0.44);
+  }
+  .sq.accent-glow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--glow-bg, rgba(0,229,160,0.48));
+    box-shadow: inset 0 0 0 5px var(--glow-border, #00E5A0);
+    z-index: 2;
+  }
+  .sq.in-check::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,40,40,0.88) 0%, rgba(220,20,20,0.45) 55%, rgba(220,20,20,0) 80%);
+    z-index: 2;
+  }
+  .coord-rank {
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    z-index: 3;
+    opacity: 0.72;
+  }
+  .coord-file {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    z-index: 3;
+    opacity: 0.72;
+  }
+  .sq.light .coord-rank, .sq.light .coord-file { color: #547C6F; }
+  .sq.dark .coord-rank, .sq.dark .coord-file { color: #E2EBE6; }
+
+  .pieces-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .piece {
+    position: absolute;
+    width: 106px;
+    height: 106px;
+    margin: 3px;
+    will-change: transform, opacity;
+  }
+  .arrows-layer {
+    position: absolute;
+    inset: 0;
+    width: 896px;
+    height: 896px;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  /* Giant 3-2-1 Puzzle Countdown Overlay */
+  #puzzle-countdown {
+    position: absolute;
+    left: 50%;
+    top: 930px;
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    font-family: 'Anton', sans-serif;
+    font-size: 360px;
+    line-height: 1;
+    color: #FFFFFF;
+    text-shadow: 0 18px 65px rgba(0,0,0,0.92), 0 0 40px rgba(0,0,0,0.75);
+    display: none;
+    pointer-events: none;
+  }
+
+  /* ===== OUTRO SCOREBOARD & CTA (Act 7b) ===== */
+  #scene-outro .outro-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: contrast(1.15) brightness(0.76);
+  }
+  #scene-outro .outro-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(12, 10, 6, 0.88) 0%,
+      rgba(26, 20, 8, 0.34) 44%,
+      rgba(10, 8, 5, 0.84) 76%,
+      rgba(5, 5, 6, 0.96) 100%
+    );
+    z-index: 2;
+  }
+  #scene-outro .outro-phase {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 260px 60px 330px;
+    text-align: center;
+  }
+  #scene-outro .score-row {
+    font-family: 'Anton', sans-serif;
+    font-size: 196px;
+    line-height: 0.96;
+    letter-spacing: 6px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    text-shadow: 0 12px 44px rgba(0,0,0,0.9);
+  }
+  #scene-outro .score-left {
+    color: #00E5A0;
+    text-shadow: 0 0 42px rgba(0,229,160,0.55), 0 10px 30px rgba(0,0,0,0.9);
+  }
+  #scene-outro .score-dash { color: rgba(255,255,255,0.8); font-size: 132px; }
+  #scene-outro .score-right {
+    color: #FF6B2B;
+    text-shadow: 0 0 42px rgba(255,107,43,0.55), 0 10px 30px rgba(0,0,0,0.9);
+  }
+  #scene-outro .badge-draw {
+    font-family: 'Anton', sans-serif;
+    font-size: 138px;
+    color: #F5C542;
+    letter-spacing: 5px;
+    text-shadow: 0 10px 38px rgba(0,0,0,0.95), 0 0 36px rgba(245,197,66,0.42);
+  }
+  #scene-outro .outro-sub {
+    margin-top: 12px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 30px;
+    letter-spacing: 4px;
+    color: #FFFFFF;
+    text-transform: uppercase;
+  }
+  #scene-outro .cta-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 70px;
+    text-align: center;
+    opacity: 0;
+  }
+  #scene-outro .cta-l1 {
+    font-family: 'Anton', sans-serif;
+    font-size: 108px;
+    line-height: 1.02;
+    color: #FFFFFF;
+    letter-spacing: 2px;
+    text-shadow: 0 12px 44px rgba(0,0,0,0.95);
+  }
+  #scene-outro .cta-l2 {
+    font-family: 'Anton', sans-serif;
+    font-size: 124px;
+    line-height: 1.02;
+    color: #F5C542;
+    letter-spacing: 3px;
+    text-shadow: 0 12px 44px rgba(0,0,0,0.95), 0 0 42px rgba(245,197,66,0.45);
+  }
+  #scene-outro .cta-prompt {
+    margin-top: 38px;
+    padding: 16px 40px;
+    border-radius: 999px;
+    border: 2px solid rgba(0,229,160,0.65);
+    background: rgba(0,229,160,0.14);
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: #00E5A0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ACT 1 & 2: HERO POSTER -->
+  <div id="scene-hero" class="scene">
+    <div class="aura" id="hero-aura"></div>
+    <div class="marquee-wrap" id="hero-marquee"></div>
+    <div class="top-tag" id="hero-tag"></div>
+    <div class="callout-box" id="hero-callout"></div>
+    <div class="portrait-wrap" id="hero-portrait-wrap">
+      <img class="portrait-img" id="hero-portrait" alt="" />
+    </div>
+    <div class="title-block" id="hero-title-block">
+      <div class="title-top" id="hero-title-top"></div>
+      <div class="title-main" id="hero-title-main"></div>
+    </div>
+  </div>
+
+  <!-- ACT 3, 4, 6, 7a: CHESSBOARD STAGE -->
+  <div id="scene-board" class="scene">
+    <div class="board-ambient-glow" id="board-glow"></div>
+    <div class="move-header" id="move-header">
+      <div class="move-headline" id="move-headline"></div>
+      <div class="move-subline" id="move-subline"></div>
+    </div>
+
+    <div class="board-perspective">
+      <div class="board-rig" id="board-rig">
+        <!-- Top Player: Black -->
+        <div class="player-strip top">
+          <div class="player-id">
+            <span class="player-dot" style="background:#FF6B2B; box-shadow:0 0 12px #FF6B2B;"></span>
+            <span class="player-name" id="p-black-name">GUKESH</span>
+            <span class="player-elo" id="p-black-elo">2710</span>
+          </div>
+          <div class="clock-pill" id="clock-black">1:59</div>
+        </div>
+
+        <!-- Eval Bar + 8x8 Board -->
+        <div class="board-row-wrap">
+          <div class="eval-bar">
+            <div class="eval-white-fill" id="eval-fill"></div>
+            <div class="eval-midline"></div>
+          </div>
+          <div class="chessboard" id="chessboard">
+            <div class="squares-grid" id="squares-grid"></div>
+            <div class="pieces-layer" id="pieces-layer"></div>
+            <svg class="arrows-layer" id="arrows-layer" viewBox="0 0 896 896"></svg>
+          </div>
+        </div>
+
+        <!-- Bottom Player: White -->
+        <div class="player-strip bottom">
+          <div class="player-id">
+            <span class="player-dot" style="background:#00E5A0; box-shadow:0 0 12px #00E5A0;"></span>
+            <span class="player-name" id="p-white-name">SINDAROV</span>
+            <span class="player-elo" id="p-white-elo">2782</span>
+          </div>
+          <div class="clock-pill white-pill" id="clock-white">1:59</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="puzzle-countdown">3</div>
+  </div>
+
+  <!-- ACT 5: TIME TROUBLE INTERLUDE -->
+  <div id="scene-time" class="scene">
+    <div class="crimson-bg"></div>
+    <div class="marquee-wrap" id="tt-marquee"></div>
+    <div class="tt-header" id="tt-header">
+      <div class="tt-headline" id="tt-headline">VAQT TANQISLIGI</div>
+      <div class="tt-subline" id="tt-subline">ENDI SINDAROVNING SOATI YONMOQDA</div>
+    </div>
+    <div class="tt-portrait-wrap" id="tt-portrait-wrap">
+      <img class="tt-portrait" id="tt-portrait" alt="" />
+    </div>
+    <div class="tt-clock-pill" id="tt-clock-pill">5:23</div>
+  </div>
+
+  <!-- ACT 7b: OUTRO SCOREBOARD & CTA -->
+  <div id="scene-outro" class="scene">
+    <img class="outro-bg" id="outro-bg" alt="" />
+    <div class="outro-tint"></div>
+    <div class="outro-phase" id="outro-score-phase">
+      <div>
+        <div style="font-family:'Inter';font-weight:800;font-size:26px;letter-spacing:5px;color:rgba(255,255,255,0.75);margin-bottom:14px;" id="outro-event-tag"></div>
+        <div class="score-row">
+          <span class="score-left" id="outro-score-l">4½</span>
+          <span class="score-dash">–</span>
+          <span class="score-right" id="outro-score-r">2½</span>
+        </div>
+      </div>
+      <div>
+        <div class="badge-draw" id="outro-badge">DURANG</div>
+        <div class="outro-sub" id="outro-sub">CHEMPIONLIKKA 3 OCHKO QOLDI</div>
+      </div>
+    </div>
+    <div class="cta-wrap" id="outro-cta-phase">
+      <div class="cta-l1" id="cta-l1"></div>
+      <div class="cta-l2" id="cta-l2"></div>
+      <div class="cta-prompt" id="cta-prompt"></div>
+    </div>
+  </div>
+
+  <!-- GLOBAL OVERLAYS -->
+  <div id="vignette"></div>
+  <div id="flash-overlay"></div>
+  <div id="fade-black"></div>
+</div>
+
+<script>
+  // Pure deterministic easing helpers (Rule 1: zero linear motion)
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x, 0, 1)));
+  const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+  const easeOutBack = (x) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    const t = clamp(x, 0, 1);
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const sqToXY = (sq) => {
+    const file = sq.charCodeAt(0) - 97; // a=0..h=7
+    const rank = 8 - parseInt(sq[1], 10); // 8=0..1=7
+    return { x: file * 112, y: rank * 112, cx: file * 112 + 56, cy: rank * 112 + 56 };
+  };
+
+  const fmtMMSS = (sec) => {
+    const s = Math.max(0, Math.round(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  };
+
+  let TL = null;
+  const sqElems = {};
+
+  function buildBoardGrid() {
+    const grid = document.getElementById('squares-grid');
+    grid.innerHTML = '';
+    const files = ['a','b','c','d','e','f','g','h'];
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sqName = files[f] + (8 - r);
+        const div = document.createElement('div');
+        div.className = 'sq ' + ((r + f) % 2 === 0 ? 'light' : 'dark');
+        if (f === 0) {
+          const sp = document.createElement('span');
+          sp.className = 'coord-rank';
+          sp.textContent = String(8 - r);
+          div.appendChild(sp);
+        }
+        if (r === 7) {
+          const sp = document.createElement('span');
+          sp.className = 'coord-file';
+          sp.textContent = files[f];
+          div.appendChild(sp);
+        }
+        grid.appendChild(div);
+        sqElems[sqName] = div;
+      }
+    }
+  }
+
+  function fillMarquee(el, word, strokeColor) {
+    el.innerHTML = '';
+    const line = `${word}   ${word}   ${word}   ${word}`;
+    for (let i = 0; i < 11; i++) {
+      const row = document.createElement('div');
+      row.className = 'marquee-row';
+      row.textContent = line;
+      row.style.webkitTextStroke = `2.5px ${strokeColor}`;
+      el.appendChild(row);
+    }
+  }
+
+  window.__initTimeline = (data) => {
+    TL = data;
+    buildBoardGrid();
+    document.getElementById('p-white-name').textContent = TL.players.white.shortName;
+    document.getElementById('p-white-elo').textContent = TL.players.white.rating;
+    document.getElementById('p-black-name').textContent = TL.players.black.shortName;
+    document.getElementById('p-black-elo').textContent = TL.players.black.rating;
+    document.getElementById('outro-event-tag').textContent = TL.meta.eventTag;
+
+    const ttAct = TL.acts.find((a) => a.type === 'time_trouble');
+    if (ttAct) {
+      document.getElementById('tt-headline').textContent = ttAct.headline;
+      document.getElementById('tt-subline').textContent = ttAct.subline;
+      document.getElementById('tt-portrait').src = ttAct.portraitUri;
+      fillMarquee(document.getElementById('tt-marquee'), ttAct.bgWord, 'rgba(255, 65, 65, 0.28)');
+    }
+
+    const outroAct = TL.acts.find((a) => a.type === 'outro');
+    if (outroAct) {
+      document.getElementById('outro-bg').src = outroAct.portraitUri;
+      document.getElementById('outro-score-l').textContent = outroAct.scoreLeft;
+      document.getElementById('outro-score-r').textContent = outroAct.scoreRight;
+      document.getElementById('outro-badge').textContent = outroAct.badge;
+      document.getElementById('outro-sub').textContent = outroAct.subline;
+      document.getElementById('cta-l1').textContent = outroAct.ctaLine1;
+      document.getElementById('cta-l2').textContent = outroAct.ctaLine2;
+      document.getElementById('cta-prompt').textContent = outroAct.ctaPrompt;
+    }
+    return true;
+  };
+
+  let lastHeroActKey = '';
+
+  function renderHero(act, t) {
+    const dt = t - act.start;
+    const dur = act.end - act.start;
+    const p = clamp(dt / dur, 0, 1);
+
+    const key = `${act.side}_${act.start}`;
+    if (lastHeroActKey !== key) {
+      lastHeroActKey = key;
+      const isTeal = act.side === 'white';
+      const glow = isTeal
+        ? 'radial-gradient(circle at 50% 42%, rgba(0, 229, 160, 0.52) 0%, rgba(0, 110, 82, 0.25) 45%, #050709 82%)'
+        : 'radial-gradient(circle at 50% 42%, rgba(255, 107, 43, 0.56) 0%, rgba(130, 38, 12, 0.26) 45%, #060403 82%)';
+      document.getElementById('hero-aura').style.background = glow;
+      fillMarquee(
+        document.getElementById('hero-marquee'),
+        act.bgWord,
+        isTeal ? 'rgba(0, 229, 160, 0.24)' : 'rgba(255, 107, 43, 0.24)'
+      );
+      document.getElementById('hero-tag').textContent = act.topTag || '';
+      document.getElementById('hero-portrait').src = act.portraitUri;
+      document.getElementById('hero-title-top').textContent = act.titleTop || '';
+      const tm = document.getElementById('hero-title-main');
+      tm.textContent = act.titleMain;
+      tm.style.color = act.accent;
+      tm.style.textShadow = `0 10px 38px rgba(0,0,0,0.95), 0 0 46px ${act.accent}66`;
+    }
+
+    // Marquee kinetic drift
+    const rows = document.getElementById('hero-marquee').children;
+    for (let i = 0; i < rows.length; i++) {
+      const dir = i % 2 === 0 ? -1 : 1;
+      const shift = dir * (dt * 42 + i * 35);
+      rows[i].style.transform = `translateX(${shift}px)`;
+    }
+
+    // Portrait blur-to-sharp + Ken Burns zoom
+    const enterP = easeOutExpo(dt / 0.55);
+    const blurPx = (1 - enterP) * 14;
+    const scale = lerp(1.12, 1.0, enterP) + p * 0.06;
+    const pWrap = document.getElementById('hero-portrait-wrap');
+    pWrap.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
+    pWrap.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+    pWrap.style.opacity = clamp(dt / 0.22, 0, 1);
+
+    // Title block staggered rise + scale
+    const titleP = easeOutBack(clamp((dt - 0.14) / 0.45, 0, 1));
+    const tb = document.getElementById('hero-title-block');
+    tb.style.opacity = clamp((dt - 0.12) / 0.22, 0, 1);
+    tb.style.transform = `translateY(${((1 - titleP) * 55).toFixed(1)}px) scale(${lerp(0.88, 1.0, titleP).toFixed(4)})`;
+
+    // Optional delayed callout (e.g., Gukesh "KETMA-KET 2 MAG'LUBIYAT")
+    const cBox = document.getElementById('hero-callout');
+    if (act.callout && t >= (act.calloutAt || 999)) {
+      const cp = easeOutBack((t - act.calloutAt) / 0.35);
+      cBox.textContent = act.callout;
+      cBox.style.display = 'block';
+      cBox.style.opacity = clamp((t - act.calloutAt) / 0.15, 0, 1);
+      cBox.style.transform = `translateY(${((1 - cp) * 32).toFixed(1)}px) scale(${lerp(0.86, 1.0, cp).toFixed(4)})`;
+    } else {
+      cBox.style.display = 'none';
+    }
+  }
+
+  function renderTimeTrouble(act, t) {
+    const dt = t - act.start;
+    const dur = act.end - act.start;
+    const p = clamp(dt / dur, 0, 1);
+
+    const rows = document.getElementById('tt-marquee').children;
+    for (let i = 0; i < rows.length; i++) {
+      const dir = i % 2 === 0 ? -1 : 1;
+      rows[i].style.transform = `translateX(${(dir * (dt * 52 + i * 40)).toFixed(1)}px)`;
+    }
+
+    const enterP = easeOutExpo(dt / 0.45);
+    const hdr = document.getElementById('tt-header');
+    hdr.style.opacity = clamp(dt / 0.2, 0, 1);
+    hdr.style.transform = `translateY(${((1 - enterP) * -36).toFixed(1)}px)`;
+
+    const pWrap = document.getElementById('tt-portrait-wrap');
+    const sc = 1.0 + p * 0.08;
+    pWrap.style.transform = `translateX(-50%) scale(${sc.toFixed(4)})`;
+
+    // Rapid countdown clock pill with heartbeat scale pulse
+    const curSec = lerp(act.clockFromSec, act.clockToSec, p);
+    const pill = document.getElementById('tt-clock-pill');
+    pill.textContent = fmtMMSS(curSec);
+    const beatPulse = 1 + 0.035 * Math.pow(Math.max(0, Math.sin(dt * Math.PI * 3.8)), 4);
+    const pillEnter = easeOutBack(clamp((dt - 0.15) / 0.35, 0, 1));
+    pill.style.transform = `translateX(-50%) scale(${(lerp(0.7, 1.0, pillEnter) * beatPulse).toFixed(4)})`;
+  }
+
+  function renderOutro(act, t) {
+    const dt = t - act.start;
+    const dur = act.end - act.start;
+    const p = clamp(dt / dur, 0, 1);
+    const bg = document.getElementById('outro-bg');
+    bg.style.transform = `scale(${(1.02 + p * 0.07).toFixed(4)})`;
+
+    const scoreEl = document.getElementById('outro-score-phase');
+    const ctaEl = document.getElementById('outro-cta-phase');
+
+    if (t < act.ctaAt) {
+      const sp = easeOutBack(dt / 0.45);
+      const fadeOut = clamp((act.ctaAt - t) / 0.25, 0, 1);
+      scoreEl.style.opacity = clamp(dt / 0.25, 0, 1) * fadeOut;
+      scoreEl.style.transform = `scale(${lerp(0.9, 1.0, sp).toFixed(4)})`;
+      ctaEl.style.opacity = 0;
+    } else {
+      const cdt = t - act.ctaAt;
+      const cp = easeOutBack(cdt / 0.4);
+      scoreEl.style.opacity = 0;
+      ctaEl.style.opacity = clamp(cdt / 0.22, 0, 1);
+      ctaEl.style.transform = `translateY(${((1 - cp) * 40).toFixed(1)}px) scale(${lerp(0.88, 1.0, cp).toFixed(4)})`;
+    }
+  }
+
+  function renderBoard(t) {
+    // Locate active beat & previous beat
+    const beats = TL.beats;
+    let bi = 0;
+    for (let i = 0; i < beats.length; i++) {
+      if (beats[i].t <= t) bi = i;
+      else break;
+    }
+    const beat = beats[bi];
+    const prevBeat = bi > 0 ? beats[bi - 1] : beat;
+
+    // 1. Headline + subline with snappy entrance spring
+    const hEl = document.getElementById('move-headline');
+    const sEl = document.getElementById('move-subline');
+    if (beat.headlineRich === 'vs') {
+      hEl.innerHTML = `<span style="color:#FFFFFF">${TL.players.white.shortName}</span> <span style="color:#00E5A0">VS</span> <span style="color:#FFFFFF">${TL.players.black.shortName}</span>`;
+    } else {
+      hEl.textContent = beat.headline;
+      hEl.style.color = beat.headlineColor;
+    }
+    sEl.textContent = beat.subline;
+
+    const hdt = Math.max(0, t - beat.lastHeadlineT);
+    const hp = easeOutBack(clamp(hdt / 0.28, 0, 1));
+    const hdr = document.getElementById('move-header');
+    hdr.style.opacity = clamp(hdt / 0.12, 0, 1);
+    hdr.style.transform = `translateY(${((1 - hp) * 24).toFixed(1)}px) scale(${lerp(0.92, 1.0, hp).toFixed(4)})`;
+
+    // Ambient glow matches headline color (zero-cost radial gradient)
+    const glow = document.getElementById('board-glow');
+    const gCol = beat.headlineColor === '#FFFFFF' ? '#00E5A0' : beat.headlineColor;
+    glow.style.background = `radial-gradient(circle, ${gCol} 0%, transparent 68%)`;
+
+    // 2. Camera 3D tilt + subtle dynamic zoom + breathing micro-motion
+    const zdt = clamp((t - beat.t) / 0.35, 0, 1);
+    const zoom = lerp(prevBeat.zoom, beat.zoom, easeOutExpo(zdt));
+    const breathe = Math.sin(t * 1.4) * 0.45;
+    document.getElementById('board-rig').style.transform =
+      `rotateX(${(10.5 + breathe).toFixed(2)}deg) scale(${zoom.toFixed(4)})`;
+
+    // 3. Clocks (including live thinking countdown on move 28!)
+    const cw = document.getElementById('clock-white');
+    const cb = document.getElementById('clock-black');
+    if (beat.thinkingClock) {
+      const tp = clamp((t - beat.t) / (beat.thinkingClock.endT - beat.t), 0, 1);
+      const secNow = lerp(beat.thinkingClock.fromSec, beat.thinkingClock.toSec, tp);
+      const mins = Math.floor(secNow / 60);
+      const secs = Math.floor(secNow % 60);
+      cw.textContent = `0:${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    } else {
+      cw.textContent = beat.wClock;
+    }
+    cb.textContent = beat.bClock;
+    cw.classList.toggle('low', !!beat.wLow);
+    cb.classList.toggle('low', !!beat.bLow);
+
+    // 4. Stockfish Eval Bar smooth interpolation
+    const evalNow = lerp(prevBeat.eval, beat.eval, easeOutCubic(zdt));
+    const whitePct = clamp(50 + evalNow * 11, 10, 90);
+    document.getElementById('eval-fill').style.height = `${whitePct.toFixed(2)}%`;
+
+    // 5. Board Squares (last move + tactical highlights + king check)
+    const state = TL.states[beat.ply];
+    const prevState = beat.ply > 0 ? TL.states[beat.ply - 1] : state;
+    const moveAge = t - beat.t;
+    const isFreshMove = beat.ply > prevBeat.ply && moveAge < 0.19;
+    const slideP = isFreshMove ? easeOutExpo(moveAge / 0.18) : 1.0;
+
+    for (const sqName in sqElems) {
+      const el = sqElems[sqName];
+      el.classList.remove('last-move', 'accent-glow', 'in-check');
+      el.style.removeProperty('--glow-bg');
+      el.style.removeProperty('--glow-border');
+    }
+    if (state.from && sqElems[state.from]) sqElems[state.from].classList.add('last-move');
+    if (state.to && sqElems[state.to]) sqElems[state.to].classList.add('last-move');
+
+    if (beat.highlight && beat.highlight.length) {
+      const col = beat.highlightColor || '#FF6B2B';
+      for (const hsq of beat.highlight) {
+        if (sqElems[hsq]) {
+          sqElems[hsq].classList.add('accent-glow');
+          sqElems[hsq].style.setProperty('--glow-bg', col + '5C');
+          sqElems[hsq].style.setProperty('--glow-border', col);
+        }
+      }
+    }
+
+    if (state.inCheck) {
+      const kingCode = state.color === 'w' ? 'bK' : 'wK';
+      const kPiece = state.pieces.find((p) => p.code === kingCode);
+      if (kPiece && sqElems[kPiece.sq]) sqElems[kPiece.sq].classList.add('in-check');
+    }
+
+    // 6. Pieces Layer with pooled DOM nodes (zero per-frame SVG re-decode!)
+    const layer = document.getElementById('pieces-layer');
+    if (!window.__piecePool) {
+      window.__piecePool = [];
+      for (let i = 0; i < 34; i++) {
+        const img = document.createElement('img');
+        img.className = 'piece';
+        img.style.display = 'none';
+        layer.appendChild(img);
+        window.__piecePool.push(img);
+      }
+    }
+    const pool = window.__piecePool;
+    let poolIdx = 0;
+
+    // If a capture happened during slide, softly fade captured piece out
+    if (isFreshMove && state.captured && state.to) {
+      const capXY = sqToXY(state.to);
+      const capImg = pool[poolIdx++];
+      const uri = TL.pieceUris[state.captured];
+      if (capImg.dataset.code !== state.captured) {
+        capImg.src = uri;
+        capImg.dataset.code = state.captured;
+      }
+      capImg.style.display = 'block';
+      capImg.style.zIndex = '8';
+      capImg.style.transform = `translate(${capXY.x}px, ${capXY.y}px) scale(${(1 - slideP * 0.25).toFixed(3)})`;
+      capImg.style.opacity = (1 - slideP).toFixed(3);
+    }
+
+    for (const p of state.pieces) {
+      let xy = sqToXY(p.sq);
+      let zIndex = 10;
+      if (isFreshMove && p.sq === state.to && state.from) {
+        const fromXY = sqToXY(state.from);
+        xy = {
+          x: lerp(fromXY.x, xy.x, slideP),
+          y: lerp(fromXY.y, xy.y, slideP),
+        };
+        zIndex = 20;
+      } else if (isFreshMove && state.extraRookMove && p.sq === state.extraRookMove.to) {
+        const rFrom = sqToXY(state.extraRookMove.from);
+        xy = {
+          x: lerp(rFrom.x, xy.x, slideP),
+          y: lerp(rFrom.y, xy.y, slideP),
+        };
+        zIndex = 19;
+      }
+      const img = pool[poolIdx++];
+      if (img.dataset.code !== p.code) {
+        img.src = TL.pieceUris[p.code];
+        img.dataset.code = p.code;
+      }
+      img.style.display = 'block';
+      img.style.opacity = '1';
+      img.style.zIndex = String(zIndex);
+      img.style.transform = `translate(${xy.x.toFixed(1)}px, ${xy.y.toFixed(1)}px)`;
+    }
+    for (let i = poolIdx; i < pool.length; i++) {
+      pool[i].style.display = 'none';
+    }
+
+    // 7. Tactical SVG Arrows Layer
+    const svg = document.getElementById('arrows-layer');
+    svg.innerHTML = '';
+    if (beat.arrows && beat.arrows.length) {
+      const arrowP = easeOutExpo(clamp((t - beat.t) / 0.28, 0, 1));
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      beat.arrows.forEach((arr, idx) => {
+        const col = arr[2] || '#00E5A0';
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        marker.setAttribute('id', `ah_${idx}`);
+        marker.setAttribute('markerWidth', '5');
+        marker.setAttribute('markerHeight', '5');
+        marker.setAttribute('refX', '3.4');
+        marker.setAttribute('refY', '2.5');
+        marker.setAttribute('orient', 'auto');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', '0 0, 5 2.5, 0 5');
+        poly.setAttribute('fill', col);
+        marker.appendChild(poly);
+        defs.appendChild(marker);
+      });
+      svg.appendChild(defs);
+
+      beat.arrows.forEach((arr, idx) => {
+        const p1 = sqToXY(arr[0]);
+        const p2 = sqToXY(arr[1]);
+        const col = arr[2] || '#00E5A0';
+        const dx = p2.cx - p1.cx;
+        const dy = p2.cy - p1.cy;
+        const len = Math.hypot(dx, dy);
+        const ux = dx / len, uy = dy / len;
+        const x1 = p1.cx + ux * 18;
+        const y1 = p1.cy + uy * 18;
+        const x2 = lerp(x1, p2.cx - ux * 26, arrowP);
+        const y2 = lerp(y1, p2.cy - uy * 26, arrowP);
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1.toFixed(1));
+        line.setAttribute('y1', y1.toFixed(1));
+        line.setAttribute('x2', x2.toFixed(1));
+        line.setAttribute('y2', y2.toFixed(1));
+        line.setAttribute('stroke', col);
+        line.setAttribute('stroke-width', '18');
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('stroke-opacity', '0.84');
+        line.setAttribute('marker-end', `url(#ah_${idx})`);
+        svg.appendChild(line);
+      });
+    }
+
+    // 8. Giant 3-2-1 Puzzle Countdown Overlay
+    const cdEl = document.getElementById('puzzle-countdown');
+    if (beat.puzzleCountdown && t >= beat.puzzleCountdown.startT && t < beat.puzzleCountdown.endT) {
+      const span = beat.puzzleCountdown.endT - beat.puzzleCountdown.startT;
+      const stepDur = span / 3;
+      const elapsed = t - beat.puzzleCountdown.startT;
+      const idx = Math.min(2, Math.floor(elapsed / stepDur)); // 0->3, 1->2, 2->1
+      const num = 3 - idx;
+      const subP = (elapsed - idx * stepDur) / stepDur;
+      const pop = easeOutBack(clamp(subP / 0.25, 0, 1));
+      const fade = subP > 0.78 ? clamp((1 - subP) / 0.22, 0, 1) : 1;
+      cdEl.style.display = 'block';
+      cdEl.textContent = String(num);
+      cdEl.style.color = num === 1 ? '#FF3B3B' : '#FFFFFF';
+      cdEl.style.textShadow = num === 1
+        ? '0 16px 60px rgba(255,59,59,0.85), 0 0 40px rgba(0,0,0,0.9)'
+        : '0 18px 65px rgba(0,0,0,0.92)';
+      cdEl.style.opacity = fade.toFixed(3);
+      cdEl.style.transform = `translate(-50%, -50%) scale(${lerp(1.45, 0.96, pop).toFixed(4)})`;
+    } else {
+      cdEl.style.display = 'none';
+    }
+
+    // 9. White Impact Flash on 42. Bxf2!
+    const flashEl = document.getElementById('flash-overlay');
+    if (beat.flash && t >= beat.t && t < beat.t + 0.55) {
+      const fp = (t - beat.t) / 0.55;
+      flashEl.style.opacity = (0.96 * Math.exp(-fp * 5.2)).toFixed(3);
+    } else {
+      flashEl.style.opacity = '0';
+    }
+  }
+
+  window.__seekTo = (frame) => {
+    const t = frame / TL.meta.fps;
+
+    // Determine active act
+    let act = TL.acts[TL.acts.length - 1];
+    for (const a of TL.acts) {
+      if (t >= a.start && t < a.end) {
+        act = a;
+        break;
+      }
+    }
+
+    document.getElementById('scene-hero').classList.toggle('active', act.type === 'hero_poster');
+    document.getElementById('scene-board').classList.toggle('active', act.type === 'board');
+    document.getElementById('scene-time').classList.toggle('active', act.type === 'time_trouble');
+    document.getElementById('scene-outro').classList.toggle('active', act.type === 'outro');
+
+    // Reset flash unless board sets it
+    document.getElementById('flash-overlay').style.opacity = '0';
+    // Quick crisp flash cut between Hero 1 -> Hero 2 (at 3.0s)
+    if (t >= 2.95 && t < 3.22) {
+      const fp = (t - 2.95) / 0.27;
+      document.getElementById('flash-overlay').style.opacity = (0.45 * Math.sin(fp * Math.PI)).toFixed(3);
+    }
+
+    if (act.type === 'hero_poster') renderHero(act, t);
+    else if (act.type === 'board') renderBoard(t);
+    else if (act.type === 'time_trouble') renderTimeTrouble(act, t);
+    else if (act.type === 'outro') renderOutro(act, t);
+
+    // Smooth ending fade to black (last 0.55s)
+    const rem = TL.meta.durationSec - t;
+    const fb = document.getElementById('fade-black');
+    fb.style.opacity = rem < 0.55 ? clamp(1 - rem / 0.55, 0, 1).toFixed(3) : '0';
+  };
+</script>
+</body>
+</html>

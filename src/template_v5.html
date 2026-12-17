@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Chess Shorts V5 — 3D Arcane Tactical Broadcast</title>
+<script src="../node_modules/gsap/dist/gsap.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #06080f;
+    color: #f8fafc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #06080f;
+  }
+
+  /* Main unified high-DPI render canvas for zero-desync 3D board, VFX, cutaways & HUD */
+  #mainCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="mainCanvas" width="1080" height="1920"></canvas>
+</div>
+
+<script>
+(() => {
+  const W = 1080, H = 1920;
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let TL = null;
+  let IMGS = {};
+  let PIECES = {};
+  let PARTICLES_CACHE = new Map();
+
+  // Deterministic PRNG (Mulberry32) so parallel Chrome workers render 100% identical particles!
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Easing curves (GSAP-grade motionmaxxing physics)
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
+  const easeOutExpo = (t) => { const x = clamp(t, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+  const easeOutQuart = (t) => { const x = clamp(t, 0, 1); return 1 - Math.pow(1 - x, 4); };
+  const easeInCubic = (t) => { const x = clamp(t, 0, 1); return x * x * x; };
+  const easeOutBack = (t, s = 1.7) => {
+    const x = clamp(t, 0, 1) - 1;
+    return 1 + (s + 1) * x * x * x + s * x * x;
+  };
+  const easeInOutCubic = (t) => {
+    const x = clamp(t, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = (e) => reject(new Error('Failed to load ' + src));
+      img.src = src;
+    });
+  }
+
+  // Convert algebraic square ('e4') to (file 0..7, rank 0..7 from top-left White perspective)
+  function sqToFR(sq) {
+    const file = sq.charCodeAt(0) - 97; // a=0..h=7
+    const rank = 8 - parseInt(sq[1], 10); // 8=0..1=7
+    return { f: file, r: rank };
+  }
+
+  // Pre-generate deterministic ambient embers & shatter particle presets
+  const AMBIENT_EMBERS = [];
+  {
+    const rnd = mulberry32(202613);
+    for (let i = 0; i < 65; i++) {
+      AMBIENT_EMBERS.push({
+        x: rnd() * W,
+        y: rnd() * H,
+        vx: (rnd() - 0.5) * 32,
+        vy: -24 - rnd() * 58,
+        r: 1.5 + rnd() * 3.8,
+        phase: rnd() * Math.PI * 2,
+        hue: rnd() < 0.72 ? 'gold' : 'cyan',
+        alpha: 0.25 + rnd() * 0.6,
+      });
+    }
+  }
+
+  function getShatterParticles(ply, count, isGoldSuper) {
+    const key = `${ply}_${count}`;
+    if (PARTICLES_CACHE.has(key)) return PARTICLES_CACHE.get(key);
+    const rnd = mulberry32(ply * 9973 + 42);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const spd = (isGoldSuper ? 220 : 140) + rnd() * (isGoldSuper ? 440 : 280);
+      arr.push({
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (60 + rnd() * 110),
+        rot: rnd() * Math.PI * 2,
+        vrot: (rnd() - 0.5) * 14,
+        size: (isGoldSuper ? 7 : 5) + rnd() * (isGoldSuper ? 14 : 9),
+        isSpark: rnd() < 0.42,
+        colorType: rnd(),
+        life: 0.42 + rnd() * 0.46,
+      });
+    }
+    PARTICLES_CACHE.set(key, arr);
+    return arr;
+  }
+
+  // Beat pulse energy at time t (0..1 sharp spike on every librosa beat/heroHit)
+  function getBeatPulse(t) {
+    if (!TL) return 0;
+    let pulse = 0;
+    for (let i = 0; i < TL.heroHits.length; i++) {
+      const dt = t - TL.heroHits[i].t_sec;
+      if (dt >= -0.02 && dt < 0.28) {
+        const p = Math.max(0, 1 - Math.abs(dt) / 0.24) * TL.heroHits[i].strength;
+        if (p > pulse) pulse = p;
+      }
+    }
+    return clamp(pulse, 0, 1);
+  }
+
+  // Draw cover-fitted image with zoom & offset
+  function drawImageCover(img, x, y, w, h, scale = 1, offX = 0, offY = 0, focusY = 0.5) {
+    if (!img) return;
+    const ir = img.width / img.height;
+    const tr = w / h;
+    let dw, dh;
+    if (ir > tr) {
+      dh = h * scale;
+      dw = dh * ir;
+    } else {
+      dw = w * scale;
+      dh = dw / ir;
+    }
+    const dx = x + (w - dw) * 0.5 + offX;
+    const dy = y + (h - dh) * focusY + offY;
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // Draw glowing jagged electric lightning bolt between two points
+  function drawLightningBolt(x1, y1, x2, y2, seed, colorMain, alpha, width = 4.5) {
+    if (alpha <= 0.01) return;
+    const rnd = mulberry32(seed);
+    const segs = 10;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const pts = [{ x: x1, y: y1 }];
+    for (let i = 1; i < segs; i++) {
+      const f = i / segs;
+      const jitter = (rnd() - 0.5) * 44 * Math.sin(f * Math.PI);
+      pts.push({ x: x1 + dx * f + nx * jitter, y: y1 + dy * f + ny * jitter });
+    }
+    pts.push({ x: x2, y: y2 });
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // Outer crimson/electric glow
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = colorMain;
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.lineWidth = width * 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = colorMain;
+    ctx.shadowBlur = 28;
+    ctx.stroke();
+
+    // Inner bright core
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.lineWidth = width;
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw floating ambient arena embers
+  function drawAmbientEmbers(t, intensity = 1.0, tint = 'mixed') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < AMBIENT_EMBERS.length; i++) {
+      const e = AMBIENT_EMBERS[i];
+      const px = ((e.x + e.vx * t) % W + W) % W;
+      const py = ((e.y + e.vy * t) % H + H) % H;
+      const flicker = 0.55 + 0.45 * Math.sin(t * 4.5 + e.phase);
+      const a = e.alpha * flicker * intensity;
+      if (a <= 0.02) continue;
+      let col = e.hue === 'gold' ? 'rgba(251, 191, 36,' : 'rgba(56, 189, 248,';
+      if (tint === 'crimson') col = e.hue === 'gold' ? 'rgba(255, 110, 48,' : 'rgba(255, 59, 48,';
+      else if (tint === 'gold') col = 'rgba(253, 210, 88,';
+      const g = ctx.createRadialGradient(px, py, 0, px, py, e.r * 3.2);
+      g.addColorStop(0, `${col} ${a})`);
+      g.addColorStop(1, `${col} 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, e.r * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // SCENE 1: CINEMATIC SPLIT-SCREEN HOOK INTRO (0.00s -> cues.boardIn ~3.44s)
+  // =========================================================================
+  function renderIntro(t, beatPulse) {
+    const endT = TL.cues.boardIn;
+    const p = clamp(t / endT, 0, 1);
+
+    // Phase A (0 -> 1.72s): Split vertical face-off of official FIDE portraits + animated volumetric laser
+    // Phase B (1.72s -> 3.44s): Accelerating push-in smash into title "ONE DRAW FOR THE CROWN"
+    const splitCut = endT * 0.52;
+    const isPhaseB = t >= splitCut;
+    const localP = isPhaseB ? clamp((t - splitCut) / (endT - splitCut), 0, 1) : clamp(t / splitCut, 0, 1);
+
+    // Dark obsidian bg
+    ctx.fillStyle = '#05070d';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top half: Gukesh Dommaraju (Black)
+    ctx.save();
+    ctx.beginPath();
+    const diagOffset = isPhaseB ? lerp(70, 0, easeOutQuart(localP)) : 70;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, H * 0.5 - diagOffset);
+    ctx.lineTo(0, H * 0.5 + diagOffset);
+    ctx.closePath();
+    ctx.clip();
+    const gScale = lerp(1.06, 1.22, easeOutQuart(p)) + beatPulse * 0.025;
+    drawImageCover(IMGS.gukeshPortrait, 0, 0, W, H * 0.56, gScale, lerp(-20, 10, p), 0, 0.22);
+    // Cool crimson/steel grading
+    const gGrad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    gGrad.addColorStop(0, 'rgba(10,16,32,0.45)');
+    gGrad.addColorStop(0.7, 'rgba(180,30,45,0.22)');
+    gGrad.addColorStop(1, 'rgba(5,7,13,0.92)');
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, 0, W, H * 0.6);
+    ctx.restore();
+
+    // Bottom half: Javokhir Sindarov (White)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.5 + diagOffset);
+    ctx.lineTo(W, H * 0.5 - diagOffset);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.clip();
+    const sScale = lerp(1.06, 1.24, easeOutQuart(p)) + beatPulse * 0.025;
+    drawImageCover(IMGS.sindarovPortrait, 0, H * 0.44, W, H * 0.56, sScale, lerp(20, -10, p), 0, 0.22);
+    const sGrad = ctx.createLinearGradient(0, H * 0.44, 0, H);
+    sGrad.addColorStop(0, 'rgba(5,7,13,0.92)');
+    sGrad.addColorStop(0.35, 'rgba(217,154,30,0.18)');
+    sGrad.addColorStop(1, 'rgba(5,7,13,0.75)');
+    ctx.fillStyle = sGrad;
+    ctx.fillRect(0, H * 0.4, W, H * 0.6);
+    ctx.restore();
+
+    // Diagonal glowing energy slash dividing the two players
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.5 + diagOffset);
+    ctx.lineTo(W, H * 0.5 - diagOffset);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 6 + beatPulse * 8;
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 36;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    drawAmbientEmbers(t, 1.2, 'gold');
+
+    // Top & Bottom Player Name Badges (slide in crisp in 6 frames!)
+    const entry = easeOutExpo(clamp(t / 0.30, 0, 1));
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(248,250,252,0.8)';
+    ctx.font = '800 26px Inter';
+    ctx.fillText('DEFENDING CHAMPION • IND 2783', 58 - (1 - entry) * 90, 118);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 76px "Bebas Neue"';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 18;
+    ctx.fillText('GUKESH DOMMARAJU', 56 - (1 - entry) * 90, 192);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 26px Inter';
+    ctx.fillText('CHALLENGER • UZB 2726', W - 58 + (1 - entry) * 90, H - 172);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 76px "Bebas Neue"';
+    ctx.fillText('JAVOKHIR SINDAROV', W - 56 + (1 - entry) * 90, H - 98);
+    ctx.restore();
+
+    // Center Kinetic Hook Typography
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    const zoomPop = isPhaseB
+      ? lerp(1.0, 1.22, easeInCubic(localP))
+      : easeOutBack(clamp(t / 0.34, 0, 1), 1.4);
+    ctx.scale(zoomPop, zoomPop);
+
+    // Dark pill plate behind center headline
+    drawRoundedRect(-440, -145, 880, 290, 28);
+    ctx.fillStyle = 'rgba(6, 9, 18, 0.86)';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isPhaseB ? '#f59e0b' : 'rgba(251,191,36,0.65)';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    if (!isPhaseB) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 28px Inter';
+      ctx.fillText('FIDE WORLD CHAMPIONSHIP 2026 • FINAL GAME', 0, -74);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 116px "Bebas Neue"';
+      ctx.fillText('GAME 13', 0, 32);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '800 34px "JetBrains Mono"';
+      ctx.fillText('SINDAROV  7  —  5  GUKESH', 0, 102);
+    } else {
+      ctx.fillStyle = '#ff453a';
+      ctx.font = '800 30px Inter';
+      ctx.fillText('MATCH SCORE 7 — 5 • MUST-WIN FOR GUKESH', 0, -72);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 94px "Bebas Neue"';
+      ctx.fillText('ONE DRAW FOR THE CROWN', 0, 26);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 30px Inter';
+      ctx.fillText('PURE STOCKFISH 16 • 96.6% vs 96.7%', 0, 96);
+    }
+    ctx.restore();
+
+    // Final 4-frame white-gold kinetic flash transitioning into Board Drop #1
+    if (endT - t < 0.14) {
+      const fAlpha = clamp(1 - (endT - t) / 0.14, 0, 1);
+      ctx.fillStyle = `rgba(255, 240, 200, ${fAlpha * 0.82})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // =========================================================================
+  // SCENE 2: 3D ANIMATED PLAYER-HAND MOVE CUTAWAY (strictly 0.96s!)
+  // =========================================================================
+  function renderHero3DCutaway(t, item, beatPulse) {
+    const dur = item.cutawayEnd - item.cutawayStart;
+    const p = clamp((t - item.cutawayStart) / dur, 0, 1);
+    const img = IMGS.cutaway3d[item.heroId];
+    const accent = item.accent || '#fbbf24';
+
+    // Camera choreography:
+    // 0.0 -> 0.72: Dynamic tense 3D push-in + subtle tilt
+    // 0.72 -> 1.00: Explosive hand-slam acceleration + speed lines + match-cut flash!
+    const slamP = clamp((p - 0.72) / 0.28, 0, 1);
+    const camScale = 1.04 + 0.14 * easeOutQuart(p) + 0.16 * easeInCubic(slamP);
+    const camRot = lerp(-0.024, 0.018, p) + Math.sin(p * 32) * 0.008 * slamP;
+    const camShakeX = (Math.sin(t * 95) * 9) * slamP;
+    const camShakeY = (Math.cos(t * 110) * 12) * slamP + 26 * easeInCubic(slamP); // downward slam!
+
+    ctx.fillStyle = '#04060c';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W / 2 + camShakeX, H / 2 + camShakeY);
+    ctx.rotate(camRot);
+    ctx.scale(camScale, camScale);
+    drawImageCover(img, -W / 2, -H / 2, W, H, 1.0, 0, 0, 0.45);
+    ctx.restore();
+
+    // Chromatic impact aura & diagonal volumetric light sweep
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const sweepX = lerp(-400, W + 400, easeOutQuart(p));
+    const lg = ctx.createLinearGradient(sweepX - 240, 0, sweepX + 240, H);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.5, item.heroId === 'gukesh_promotion' ? 'rgba(255,70,40,0.22)' : 'rgba(251,191,36,0.20)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, W, H);
+
+    // High-energy anime/Arcane speed lines erupting from center during slam!
+    if (p > 0.15) {
+      const lineAlpha = (0.18 + 0.65 * slamP);
+      const rnd = mulberry32(item.ply * 313 + Math.floor(t * 30));
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = lineAlpha;
+      for (let i = 0; i < 34; i++) {
+        const ang = rnd() * Math.PI * 2;
+        const r0 = 260 + rnd() * 240;
+        const r1 = 920 + rnd() * 220;
+        ctx.lineWidth = 1.5 + rnd() * 4.5;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + Math.cos(ang) * r0, H * 0.58 + Math.sin(ang) * r0);
+        ctx.lineTo(W / 2 + Math.cos(ang) * r1, H * 0.58 + Math.sin(ang) * r1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Embers flying fast upward
+    drawAmbientEmbers(t * 2.2, 1.5, item.heroId === 'gukesh_promotion' ? 'crimson' : 'gold');
+
+    // Dramatic dark edge vignette so foreground hand & typography pop
+    const vg = ctx.createRadialGradient(W / 2, H * 0.52, 260, W / 2, H * 0.52, 1080);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(4,6,12,0.82)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Cinema anamorphic letterbox bars snapping in (76px)
+    const barH = 78 * easeOutExpo(clamp(p / 0.18, 0, 1));
+    ctx.fillStyle = '#03050a';
+    ctx.fillRect(0, 0, W, barH);
+    ctx.fillRect(0, H - barH, W, barH);
+
+    // Bold Kinetic Cutaway Stamp at top safe zone (never blocks face/hand!)
+    const txtIn = easeOutBack(clamp(p / 0.22, 0, 1), 1.5);
+    ctx.save();
+    ctx.translate(W / 2, 206);
+    ctx.scale(lerp(0.65, 1.0 + slamP * 0.08, txtIn), lerp(0.65, 1.0 + slamP * 0.08, txtIn));
+    ctx.textAlign = 'center';
+
+    // Pill tag
+    drawRoundedRect(-255, -88, 510, 48, 24);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.fillStyle = '#05070d';
+    ctx.font = '900 24px Inter';
+    ctx.fillText(item.subBadge, 0, -56);
+
+    // Giant move notation
+    ctx.font = '900 132px "Bebas Neue"';
+    ctx.shadowColor = 'rgba(0,0,0,0.92)';
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(4,6,12,0.9)';
+    ctx.strokeText(item.badge, 0, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(item.badge, 0, 62);
+    ctx.restore();
+
+    // Bottom subtle "3D TACTICAL RECREATION" micro-label (honesty + esports polish)
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = '700 20px "JetBrains Mono"';
+    ctx.fillText('● 3D CINEMATIC RECREATION • GAME 13 CLIMAX', W / 2, H - barH - 26);
+    ctx.restore();
+
+    // Final 4-frame brilliant match-cut flash right into piece slam on the board!
+    if (p > 0.84) {
+      const fl = clamp((p - 0.84) / 0.16, 0, 1);
+      ctx.fillStyle = item.heroId === 'gukesh_promotion'
+        ? `rgba(255, 190, 140, ${fl * 0.90})`
+        : `rgba(255, 246, 210, ${fl * 0.92})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // =========================================================================
+  // SCENE 3: CHAMPIONSHIP OUTRO (Official FIDE Handshake -> Closing Trophy)
+  // =========================================================================
+  function renderOutro(t, beatPulse) {
+    const startT = TL.cues.outroStart;
+    const trophyT = TL.cues.trophyCut;
+    const isTrophy = t >= trophyT;
+    const img = isTrophy ? IMGS.trophyPhoto : IMGS.handshakePhoto;
+    const segDur = isTrophy ? (TL.meta.duration - trophyT) : (trophyT - startT);
+    const p = clamp((t - (isTrophy ? trophyT : startT)) / Math.max(0.1, segDur), 0, 1);
+
+    ctx.fillStyle = '#05070d';
+    ctx.fillRect(0, 0, W, H);
+
+    // Dynamic living Ken Burns push-in (never frozen!)
+    const sc = lerp(1.04, 1.18, easeOutQuart(p)) + beatPulse * 0.02;
+    drawImageCover(img, 0, 0, W, H, sc, lerp(-14, 14, p), 0, 0.35);
+
+    // Luxury warm gold-obsidian cinema grade
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(6,9,18,0.82)');
+    grad.addColorStop(0.28, 'rgba(6,9,18,0.18)');
+    grad.addColorStop(0.62, 'rgba(6,9,18,0.38)');
+    grad.addColorStop(1, 'rgba(6,9,18,0.96)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    drawAmbientEmbers(t, 1.4, 'gold');
+
+    const pop = easeOutBack(clamp(p / 0.22, 0, 1), 1.4);
+
+    // Top Official Event Banner
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 28px Inter';
+    ctx.fillText('FIDE WORLD CHAMPIONSHIP 2026 • OFFICIAL RESULT', W / 2, 130);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px "Bebas Neue"';
+    ctx.fillText(isTrophy ? 'NEW WORLD CHAMPION' : 'GAME 13 • DRAW AGREED (½ — ½)', W / 2, 212);
+    ctx.restore();
+
+    // Bottom Hero Card
+    ctx.save();
+    ctx.translate(W / 2, H - 350);
+    ctx.scale(lerp(0.85, 1.0, pop), lerp(0.85, 1.0, pop));
+    drawRoundedRect(-470, -170, 940, 340, 30);
+    ctx.fillStyle = 'rgba(7, 10, 20, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    if (!isTrophy) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '800 32px "JetBrains Mono"';
+      ctx.fillText('EVALUATION: 0.00 • 69 MOVES • 0 BLUNDERS', 0, -90);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 112px "Bebas Neue"';
+      ctx.fillText('FINAL SCORE  7½ — 5½', 0, 24);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 30px Inter';
+      ctx.fillText('SINDAROV 96.6%  •  GUKESH 96.7%  (STOCKFISH 16)', 0, 108);
+    } else {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 32px Inter';
+      ctx.fillText('UZBEKISTAN • 19TH WORLD CHESS CHAMPION', 0, -92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 108px "Bebas Neue"';
+      ctx.fillText('JAVOKHIR SINDAROV', 0, 20);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '800 28px "JetBrains Mono"';
+      ctx.fillText('7½ — 5½  vs  GUKESH  •  96.6% ACCURACY', 0, 104);
+    }
+    ctx.restore();
+
+    // Brief flash on hard cut into Trophy photo
+    if (isTrophy && t - trophyT < 0.18) {
+      const fl = clamp(1 - (t - trophyT) / 0.18, 0, 1);
+      ctx.fillStyle = `rgba(255, 242, 200, ${fl * 0.75})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    // Brief flash entering outro from board
+    if (!isTrophy && t - startT < 0.16) {
+      const fl = clamp(1 - (t - startT) / 0.16, 0, 1);
+      ctx.fillStyle = `rgba(255, 255, 255, ${fl * 0.70})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // =========================================================================
+  // SCENE 4: 3D TACTICAL BOARD + FULL PIECE/BOARD VFX + KINETIC HUD
+  // =========================================================================
+  function getActiveState(t) {
+    const sched = TL.schedule;
+    let activeIdx = -1;
+    for (let i = 0; i < sched.length; i++) {
+      if (t >= sched[i].tStart) activeIdx = i;
+      else break;
+    }
+    if (activeIdx < 0) {
+      return { ply: 0, item: null, state: TL.states[0], prevState: TL.states[0], moveP: 1, postT: 99 };
+    }
+    const item = sched[activeIdx];
+    const st = TL.states[item.ply];
+    const prev = TL.states[item.ply - 1];
+    const dur = Math.max(0.05, item.tLand - item.tStart);
+    const moveP = clamp((t - item.tStart) / dur, 0, 1);
+    const postT = t - item.tLand;
+    return { ply: item.ply, item, state: st, prevState: prev, moveP, postT, activeIdx };
+  }
+
+  // Compute dynamic 3D perspective + Macro Zoom camera parameters smoothly
+  function getBoardCamera(t, active) {
+    // Base board geometry in 1080x1920
+    const baseSize = 944;
+    const cx = W / 2;
+    const cy = 965;
+
+    let zoom = 1.0;
+    let focusF = 3.5, focusR = 3.5;
+    let tiltFactor = 0.06; // subtle 3D keystone perspective compression
+    let roll = 0;
+
+    // Gentle living camera sway + tension escalation after Drop #2
+    const afterStat = clamp((t - TL.cues.statFlash) / 1.2, 0, 1);
+    tiltFactor = lerp(0.04, 0.11, afterStat);
+    roll = Math.sin(t * 0.9) * 0.006;
+
+    // Check if inside any macro zoom window (43. Qb5!, 50. Nxe6!, 54... d1=Q, 55. Nxg5+, 56. Qxd1!)
+    const zoomEvents = TL.schedule.filter((s) => s.zoom && s.focusSq);
+    for (const ev of zoomEvents) {
+      const zStart = ev.cutawayEnd ? ev.cutawayEnd : ev.tStart - 0.25;
+      const zEnd = ev.holdUntil ? ev.holdUntil + 0.35 : ev.tLand + 0.55;
+      if (t >= zStart && t <= zEnd) {
+        const inP = ev.cutawayEnd ? 1.0 : easeOutQuart(clamp((t - zStart) / 0.28, 0, 1));
+        const outP = easeInOutCubic(clamp((zEnd - t) / 0.35, 0, 1));
+        const w = Math.min(inP, outP);
+        if (w > 0.01) {
+          const fr = sqToFR(ev.focusSq);
+          // Clamp focus so board edges stay richly framed
+          const targetF = clamp(fr.f + 0.5, 1.6, 6.4);
+          const targetR = clamp(fr.r + 0.5, 1.6, 6.4);
+          // Living subtle macro push-in drift during hold (zero dead frames!)
+          const drift = clamp((t - zStart) / Math.max(0.2, zEnd - zStart), 0, 1) * 0.12;
+          zoom = lerp(zoom, ev.zoom + drift, w);
+          focusF = lerp(focusF, targetF, w);
+          focusR = lerp(focusR, targetR, w);
+          tiltFactor = lerp(tiltFactor, 0.15, w);
+        }
+      }
+    }
+
+    // Impact micro-recoil on captures, checks, and Hero landings!
+    let shakeX = 0, shakeY = 0;
+    if (active.item && active.postT >= 0 && active.postT < 0.26) {
+      const decay = Math.pow(1 - active.postT / 0.26, 2);
+      let mag = 0;
+      if (active.item.tier === 'hero_3d') mag = 16;
+      else if (active.item.tier === 'great_zoom') mag = 11;
+      else if (active.state.inCheck) mag = 8;
+      else if (active.state.captured) mag = 6;
+      else mag = 1.8;
+      shakeX = Math.sin(active.postT * 140) * mag * decay;
+      shakeY = Math.cos(active.postT * 170) * mag * decay;
+    }
+
+    return { baseSize, cx, cy, zoom, focusF, focusR, tiltFactor, roll, shakeX, shakeY };
+  }
+
+  // Project a board coordinate (bf in 0..8, br in 0..8) through a crisp pseudo-3D tilt
+  function projectBoardPt(bf, br, boardX, boardY, sqSize, tiltFactor) {
+    const nx = (bf - 4) / 4; // -1..+1
+    const ny = (br - 4) / 4; // -1..+1 (top=-1, bottom=+1)
+    // Perspective foreshortening: top shrinks slightly, bottom widens slightly
+    const perspScale = 1 + ny * tiltFactor;
+    const px = boardX + 4 * sqSize + nx * 4 * sqSize * perspScale;
+    const py = boardY + 4 * sqSize + ny * 4 * sqSize * (1 - tiltFactor * 0.35) + (ny * ny - 1) * tiltFactor * 18;
+    return { x: px, y: py, s: perspScale };
+  }
+
+  function renderBoardScene(t, beatPulse) {
+    const active = getActiveState(t);
+    const st = active.state;
+    const cam = getBoardCamera(t, active);
+
+    // 1. Living Volumetric Arena Background
+    ctx.fillStyle = '#06080f';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.globalAlpha = 0.28 + beatPulse * 0.08;
+    drawImageCover(IMGS.venueBg, 0, 0, W, H, 1.08 + Math.sin(t * 0.4) * 0.03, Math.sin(t * 0.5) * 18, 0, 0.5);
+    ctx.restore();
+
+    // Sweeping dual volumetric spotlight beams (cyan-left & molten gold-right, shifts crimson on check/promo!)
+    const isDanger = st.inCheck || (active.ply >= 106 && active.ply <= 110);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const b1x = W * 0.2 + Math.sin(t * 0.7) * 180;
+    const g1 = ctx.createRadialGradient(b1x, 220, 40, b1x, 580, 920);
+    g1.addColorStop(0, isDanger ? `rgba(255, 59, 48, ${0.24 + beatPulse * 0.14})` : `rgba(56, 189, 248, ${0.18 + beatPulse * 0.12})`);
+    g1.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const b2x = W * 0.8 + Math.cos(t * 0.65) * 180;
+    const g2 = ctx.createRadialGradient(b2x, H - 240, 40, b2x, H - 560, 920);
+    g2.addColorStop(0, `rgba(251, 191, 36, ${0.20 + beatPulse * 0.14})`);
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    drawAmbientEmbers(t, 0.95, isDanger ? 'crimson' : 'mixed');
+
+    // 2. Render 3D Tilted Chessboard & All Move/Impact VFX inside clipped cinema stage
+    const stageTop = 418;
+    const stageBot = 1522;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, stageTop, W, stageBot - stageTop);
+    ctx.clip();
+
+    const sqSize = cam.baseSize / 8;
+    const boardX = cam.cx - cam.baseSize / 2;
+    const boardY = cam.cy - cam.baseSize / 2;
+
+    // Apply Macro Zoom & Camera Shake around focus square
+    const fPt = projectBoardPt(cam.focusF, cam.focusR, boardX, boardY, sqSize, cam.tiltFactor);
+    ctx.translate(cam.cx + cam.shakeX, cam.cy + cam.shakeY);
+    ctx.rotate(cam.roll);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-fPt.x, -fPt.y);
+
+    // Sculpted 3D Board Pedestal Shadow + Glowing Rim Frame
+    const cTL = projectBoardPt(0, 0, boardX, boardY, sqSize, cam.tiltFactor);
+    const cTR = projectBoardPt(8, 0, boardX, boardY, sqSize, cam.tiltFactor);
+    const cBR = projectBoardPt(8, 8, boardX, boardY, sqSize, cam.tiltFactor);
+    const cBL = projectBoardPt(0, 8, boardX, boardY, sqSize, cam.tiltFactor);
+
+    // 3D Thick Bevel Base beneath board
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cBL.x - 18, cBL.y + 12);
+    ctx.lineTo(cBR.x + 18, cBR.y + 12);
+    ctx.lineTo(cBR.x + 22, cBR.y + 44);
+    ctx.lineTo(cBL.x - 22, cBL.y + 44);
+    ctx.closePath();
+    const bevGrad = ctx.createLinearGradient(0, cBL.y, 0, cBL.y + 44);
+    bevGrad.addColorStop(0, '#3b2e1a');
+    bevGrad.addColorStop(1, '#120e0a');
+    ctx.fillStyle = bevGrad;
+    ctx.fill();
+
+    // Outer Obsidian-Gold Border Frame with reactive glow
+    ctx.beginPath();
+    ctx.moveTo(cTL.x - 16, cTL.y - 16);
+    ctx.lineTo(cTR.x + 16, cTR.y - 16);
+    ctx.lineTo(cBR.x + 18, cBR.y + 16);
+    ctx.lineTo(cBL.x - 18, cBL.y + 16);
+    ctx.closePath();
+    ctx.fillStyle = '#151924';
+    ctx.shadowColor = isDanger ? 'rgba(255,59,48,0.65)' : `rgba(251,191,36,${0.32 + beatPulse * 0.35})`;
+    ctx.shadowBlur = 42;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = isDanger ? '#ff453a' : '#d4a13e';
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw 64 3D Perspective Squares (Rich Obsidian & Warm Slate Ivory)
+    const fromFR = st.from ? sqToFR(st.from) : null;
+    const toFR = st.to ? sqToFR(st.to) : null;
+    const kingFR = st.checkedKingSq ? sqToFR(st.checkedKingSq) : null;
+
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const p0 = projectBoardPt(f, r, boardX, boardY, sqSize, cam.tiltFactor);
+        const p1 = projectBoardPt(f + 1, r, boardX, boardY, sqSize, cam.tiltFactor);
+        const p2 = projectBoardPt(f + 1, r + 1, boardX, boardY, sqSize, cam.tiltFactor);
+        const p3 = projectBoardPt(f, r + 1, boardX, boardY, sqSize, cam.tiltFactor);
+
+        const isLight = (r + f) % 2 === 0;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+
+        // Rich obsidian-gold chess palette
+        ctx.fillStyle = isLight ? '#d8ceb8' : '#2c3548';
+        ctx.fill();
+
+        // Subtle specular sheen gradient
+        if ((r + f) % 2 === 0) {
+          ctx.fillStyle = `rgba(255, 245, 220, ${0.06 + (7 - r) * 0.01})`;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(10, 14, 24, ${0.12 + r * 0.02})`;
+          ctx.fill();
+        }
+
+        // Origin Square Ignition Highlight
+        if (fromFR && fromFR.f === f && fromFR.r === r && active.ply > 0) {
+          const glowA = active.moveP < 1 ? 0.55 : clamp(0.45 - active.postT * 0.35, 0.16, 0.45);
+          ctx.fillStyle = st.color === 'w' ? `rgba(251, 191, 36, ${glowA})` : `rgba(56, 189, 248, ${glowA})`;
+          ctx.fill();
+        }
+
+        // Destination Square Luminous Landing Glow
+        if (toFR && toFR.f === f && toFR.r === r && active.ply > 0) {
+          const landFlash = active.postT >= 0 ? clamp(1 - active.postT / 0.38, 0, 1) : 0;
+          const baseCol = st.promotion ? [255, 69, 58]
+            : st.classification === 'great' ? [56, 189, 248]
+            : st.captured ? [251, 146, 60]
+            : st.color === 'w' ? [251, 191, 36] : [96, 165, 250];
+          ctx.fillStyle = `rgba(${baseCol[0]}, ${baseCol[1]}, ${baseCol[2]}, ${0.28 + landFlash * 0.58})`;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = `rgba(${baseCol[0]}, ${baseCol[1]}, ${baseCol[2]}, ${0.7 + landFlash * 0.3})`;
+          ctx.stroke();
+        }
+
+        // Checked King Crimson Danger Pulse!
+        if (kingFR && kingFR.f === f && kingFR.r === r && active.moveP >= 0.85) {
+          const pulse = 0.55 + 0.35 * Math.sin(t * 28);
+          ctx.fillStyle = `rgba(255, 45, 45, ${pulse})`;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ff3b30';
+          ctx.stroke();
+        }
+
+        // Imminent Promotion Threat Target on d1 (plies 105..107!)
+        if (active.ply >= 105 && active.ply <= 107 && f === 3 && r === 7) {
+          const pulse = 0.45 + 0.45 * Math.sin(t * 18);
+          ctx.fillStyle = `rgba(255, 59, 48, ${pulse * 0.55})`;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = `rgba(255, 110, 60, ${pulse})`;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Board Coordinate Labels (a-h, 1-8)
+    ctx.save();
+    ctx.font = '800 17px "JetBrains Mono"';
+    for (let i = 0; i < 8; i++) {
+      const pf = projectBoardPt(i + 0.84, 7.86, boardX, boardY, sqSize, cam.tiltFactor);
+      ctx.fillStyle = (7 + i) % 2 === 0 ? 'rgba(30,38,54,0.75)' : 'rgba(235,225,205,0.78)';
+      ctx.fillText(String.fromCharCode(97 + i), pf.x, pf.y);
+
+      const pr = projectBoardPt(0.08, i + 0.24, boardX, boardY, sqSize, cam.tiltFactor);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(30,38,54,0.75)' : 'rgba(235,225,205,0.78)';
+      ctx.fillText(String(8 - i), pr.x, pr.y);
+    }
+    ctx.restore();
+
+    // 3. Draw Tactical Trajectory Arrow / Luminous Comet Ribbon BEFORE Pieces
+    if (fromFR && toFR && active.ply > 0) {
+      const pFrom = projectBoardPt(fromFR.f + 0.5, fromFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const pTo = projectBoardPt(toFR.f + 0.5, toFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const easeP = easeOutExpo(active.moveP);
+      const curX = lerp(pFrom.x, pTo.x, easeP);
+      const curY = lerp(pFrom.y, pTo.y, easeP);
+      const trailFade = active.postT > 0 ? clamp(1 - active.postT / 0.45, 0, 1) : 1.0;
+
+      if (trailFade > 0.02) {
+        const trailCol = st.promotion ? '#ff453a'
+          : st.classification === 'great' ? '#38bdf8'
+          : st.captured ? '#fb923c'
+          : st.color === 'w' ? '#fbbf24' : '#60a5fa';
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createLinearGradient(pFrom.x, pFrom.y, curX, curY);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.65, trailCol);
+        grad.addColorStop(1, '#ffffff');
+
+        // Tapered glowing comet ribbon
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = 0.82 * trailFade;
+        ctx.lineWidth = (st.captured || st.classification === 'great' ? 22 : 14) * trailFade;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = trailCol;
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.moveTo(pFrom.x, pFrom.y);
+        // Parabolic lift curve midpoint for 3D motion feel!
+        const mx = (pFrom.x + curX) * 0.5;
+        const my = (pFrom.y + curY) * 0.5 - 26 * Math.sin(easeP * Math.PI);
+        ctx.quadraticCurveTo(mx, my, curX, curY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4. Draw Chess Pieces (Stationary + 3D Parabolic Flying Piece with Ghost Afterimages & Shadow!)
+    const basePieces = active.moveP < 1 ? active.prevState.pieces : st.pieces;
+    const movingCode = st.piece;
+    const extraRook = st.extraRookMove;
+
+    // Sort back-to-front by rank so 3D overlapping pieces stack cleanly
+    const sortedPieces = [...basePieces].sort((a, b) => a.rank - b.rank);
+
+    for (const pc of sortedPieces) {
+      // Skip moving piece (drawn in 3D flight layer below)
+      if (active.moveP < 1 && pc.sq === st.from) continue;
+      if (active.moveP < 1 && extraRook && pc.sq === extraRook.from) continue;
+      // Captured piece stays visible until impact frame (moveP >= 0.92)
+      const pt = projectBoardPt(pc.file + 0.5, pc.rank + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const pSize = sqSize * 0.90 * pt.s;
+      const img = PIECES[pc.code];
+      if (!img) continue;
+
+      // Ground contact shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y + pSize * 0.34, pSize * 0.34, pSize * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, pt.x - pSize / 2, pt.y - pSize * 0.54, pSize, pSize);
+      ctx.restore();
+    }
+
+    // Draw castling rook sliding smoothly if castling
+    if (active.moveP < 1 && extraRook) {
+      const rf = sqToFR(extraRook.from), rt = sqToFR(extraRook.to);
+      const p0 = projectBoardPt(rf.f + 0.5, rf.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const p1 = projectBoardPt(rt.f + 0.5, rt.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const ep = easeOutExpo(active.moveP);
+      const rx = lerp(p0.x, p1.x, ep), ry = lerp(p0.y, p1.y, ep);
+      const rCode = st.color + 'R';
+      const rSize = sqSize * 0.90 * lerp(p0.s, p1.s, ep);
+      if (PIECES[rCode]) ctx.drawImage(PIECES[rCode], rx - rSize / 2, ry - rSize * 0.54, rSize, rSize);
+    }
+
+    // Draw the ACTIVE MOVING PIECE in 3D Parabolic Arc + Ghost Afterimages!
+    if (active.moveP < 1 && fromFR && toFR && movingCode) {
+      const pFrom = projectBoardPt(fromFR.f + 0.5, fromFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const pTo = projectBoardPt(toFR.f + 0.5, toFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const img = PIECES[movingCode];
+      if (img) {
+        // 3 motion-blur ghost afterimages
+        for (let g = 3; g >= 1; g--) {
+          const gp = clamp(active.moveP - g * 0.09, 0, 1);
+          const ge = easeOutExpo(gp);
+          const gx = lerp(pFrom.x, pTo.x, ge);
+          const gy = lerp(pFrom.y, pTo.y, ge);
+          const lift = Math.sin(gp * Math.PI) * 44;
+          const gs = sqSize * 0.90 * lerp(pFrom.s, pTo.s, ge) * (1 + Math.sin(gp * Math.PI) * 0.22);
+          ctx.save();
+          ctx.globalAlpha = 0.24 - g * 0.055;
+          ctx.drawImage(img, gx - gs / 2, gy - gs * 0.54 - lift, gs, gs);
+          ctx.restore();
+        }
+
+        // Main flying piece with 3D lift + detached ground shadow
+        const ep = easeOutExpo(active.moveP);
+        const px = lerp(pFrom.x, pTo.x, ep);
+        const py = lerp(pFrom.y, pTo.y, ep);
+        const arc = Math.sin(active.moveP * Math.PI);
+        const liftY = arc * 48;
+        const pSize = sqSize * 0.90 * lerp(pFrom.s, pTo.s, ep) * (1 + arc * 0.26);
+
+        // Detached soft shadow on the board plane
+        ctx.save();
+        ctx.fillStyle = `rgba(0,0,0,${0.46 - arc * 0.18})`;
+        ctx.beginPath();
+        ctx.ellipse(px + arc * 10, py + pSize * 0.34 + arc * 14, pSize * (0.34 - arc * 0.06), pSize * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Luminous aura behind flying piece
+        ctx.shadowColor = st.color === 'w' ? '#fbbf24' : '#38bdf8';
+        ctx.shadowBlur = 22;
+        ctx.drawImage(img, px - pSize / 2, py - pSize * 0.54 - liftY, pSize, pSize);
+        ctx.restore();
+      }
+    }
+
+    // 5. LANDING IMPACT VFX: Shockwave Ring + 4-Corner Tactical Reticle + Capture Shatter + Promotion Pillar + Check Lightning!
+    if (active.ply > 0 && toFR && active.postT >= -0.02) {
+      const pt = projectBoardPt(toFR.f + 0.5, toFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+      const post = Math.max(0, active.postT);
+
+      // A. Circular Shockwave Ripple on EVERY move landing!
+      if (post < 0.42) {
+        const sp = post / 0.42;
+        const maxR = (active.item.tier === 'hero_3d' ? 210 : st.captured ? 150 : 92) * pt.s;
+        const rad = lerp(16, maxR, easeOutQuart(sp));
+        const col = st.promotion ? '#ff453a'
+          : st.classification === 'great' ? '#38bdf8'
+          : st.captured ? '#fb923c'
+          : '#fbbf24';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = (1 - sp) * (active.item.tier === 'hero_3d' ? 0.95 : 0.72);
+        ctx.lineWidth = lerp(active.item.tier === 'hero_3d' ? 12 : 6, 1, sp);
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, rad, rad * (1 - cam.tiltFactor * 0.35), 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Second inner shockwave ring for Hero / Capture impacts
+        if (st.captured || active.item.tier === 'hero_3d') {
+          const rad2 = lerp(8, maxR * 0.62, easeOutExpo(sp));
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = (1 - sp) * 0.75;
+          ctx.lineWidth = lerp(6, 1, sp);
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, rad2, rad2 * (1 - cam.tiltFactor * 0.35), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // B. 4-Corner Neon Tactical Reticle Lock around destination square
+      if (post < 0.55) {
+        const rp = clamp(post / 0.16, 0, 1);
+        const fade = post > 0.35 ? clamp(1 - (post - 0.35) / 0.2, 0, 1) : 1;
+        const half = (sqSize * 0.48 + (1 - easeOutBack(rp, 1.3)) * 22) * pt.s;
+        const arm = 18 * pt.s;
+        ctx.save();
+        ctx.strokeStyle = st.classification === 'great' ? '#38bdf8' : st.promotion ? '#ff453a' : '#fbbf24';
+        ctx.globalAlpha = 0.85 * fade;
+        ctx.lineWidth = 3.5;
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (const [sx, sy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(pt.x + sx * half, pt.y + sy * (half - arm));
+          ctx.lineTo(pt.x + sx * half, pt.y + sy * half);
+          ctx.lineTo(pt.x + sx * (half - arm), pt.y + sy * half);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // C. CAPTURE SHATTER PHYSICS (24-36 flying shards + sparks!)
+      if (st.captured && post < 0.85) {
+        const isSuper = active.ply === 111 || active.ply === 99;
+        const parts = getShatterParticles(active.ply, isSuper ? 36 : 22, isSuper);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of parts) {
+          if (post > p.life) continue;
+          const lp = post / p.life;
+          const px = pt.x + p.vx * post;
+          const py = pt.y + p.vy * post + 460 * post * post;
+          const a = Math.pow(1 - lp, 1.5);
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rot + p.vrot * post);
+          ctx.globalAlpha = a;
+          if (p.isSpark) {
+            ctx.fillStyle = p.colorType < 0.5 ? '#ffffff' : '#fbbf24';
+            ctx.fillRect(-p.size * 0.9, -2, p.size * 1.8, 4);
+          } else {
+            // Sharp crystalline/obsidian polygon shard
+            ctx.fillStyle = isSuper
+              ? (p.colorType < 0.55 ? '#fbbf24' : '#38bdf8')
+              : (st.captured.startsWith('b') ? '#94a3b8' : '#fde68a');
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size);
+            ctx.lineTo(p.size * 0.7, p.size * 0.4);
+            ctx.lineTo(-p.size * 0.6, p.size * 0.7);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // D. PAWN PROMOTION ASCENDING CRIMSON PLASMA BEAM (strictly on ply 108: 54... d1=Q!)
+      if (st.promotion && post < 1.05) {
+        const pp = clamp(post / 1.05, 0, 1);
+        const fade = pp < 0.15 ? pp / 0.15 : clamp(1 - (pp - 0.15) / 0.85, 0, 1);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const beamW = (sqSize * 0.95) * (1 - pp * 0.35);
+        const bg = ctx.createLinearGradient(pt.x, pt.y + 30, pt.x, pt.y - 650);
+        bg.addColorStop(0, `rgba(255, 230, 150, ${0.95 * fade})`);
+        bg.addColorStop(0.3, `rgba(255, 75, 40, ${0.75 * fade})`);
+        bg.addColorStop(1, 'rgba(255, 30, 30, 0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(pt.x - beamW / 2, pt.y - 650, beamW, 680);
+
+        // Rising flame embers inside beam
+        const rnd = mulberry32(108999);
+        for (let i = 0; i < 32; i++) {
+          const ex = pt.x + (rnd() - 0.5) * beamW * 1.3;
+          const ey = pt.y - ((post * (380 + rnd() * 480) + rnd() * 140) % 620);
+          const er = 3 + rnd() * 6;
+          ctx.fillStyle = i % 2 === 0 ? `rgba(255,220,100,${fade})` : `rgba(255,70,40,${fade})`;
+          ctx.beginPath();
+          ctx.arc(ex, ey, er, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // E. CHECK ELECTRIC CRIMSON LIGHTNING BOLT (attacker -> checked King!)
+      if (st.inCheck && kingFR && post < 0.55) {
+        const kPt = projectBoardPt(kingFR.f + 0.5, kingFR.r + 0.5, boardX, boardY, sqSize, cam.tiltFactor);
+        const boltAlpha = clamp(1 - post / 0.55, 0, 1);
+        drawLightningBolt(pt.x, pt.y, kPt.x, kPt.y, active.ply * 77 + Math.floor(t * 30), '#ff3b30', boltAlpha, 5);
+      }
+
+      // F. CHESS.COM-STYLE FLOATING GREAT (!) BADGE ON DESTINATION SQUARE
+      if ((st.classification === 'great' || st.promotion) && post < 1.1) {
+        const pop = easeOutBack(clamp(post / 0.18, 0, 1), 1.8);
+        const fade = post > 0.85 ? clamp(1 - (post - 0.85) / 0.25, 0, 1) : 1;
+        const bx = pt.x + sqSize * 0.38 * pt.s;
+        const by = pt.y - sqSize * 0.42 * pt.s;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(pop, pop);
+        ctx.globalAlpha = fade;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fillStyle = st.promotion ? '#ff3b30' : '#38bdf8';
+        ctx.shadowColor = st.promotion ? '#ff3b30' : '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px Inter';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.promotion ? '♛' : '!', 0, 1);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore(); // End board clip & 3D transform
+
+    // 3. TOP & BOTTOM ESPORTS BROADCAST HUD + KINETIC EVAL BAR & TELEMETRY
+    renderBroadcastHUD(t, active, beatPulse);
+
+    // 4. BRIEF KINETIC OVERLAY STAMP ON HERO / GREAT / STAT-FLASH BEATS (ZERO LINGERING!)
+    renderMoveCalloutOverlay(t, active);
+
+    // Subtle impact flash on Hero board landings (first 4 frames after match-cut!)
+    if (active.item && active.item.tier === 'hero_3d' && active.postT >= 0 && active.postT < 0.14) {
+      const fl = clamp(1 - active.postT / 0.14, 0, 1);
+      ctx.fillStyle = active.item.heroId === 'gukesh_promotion'
+        ? `rgba(255, 170, 120, ${fl * 0.55})`
+        : `rgba(255, 245, 200, ${fl * 0.58})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function renderBroadcastHUD(t, active, beatPulse) {
+    const st = active.state;
+    const prev = active.prevState;
+    const smoothP = easeOutQuart(active.moveP);
+    const curEval = lerp(prev.evalPawns, st.evalPawns, smoothP);
+    const curWin = lerp(prev.winPct, st.winPct, smoothP);
+    const moveNum = Math.max(1, Math.ceil(active.ply / 2));
+
+    // --- TOP HEADER: Event Pill + Move Counter ---
+    ctx.save();
+    drawRoundedRect(54, 48, 972, 54, 14);
+    ctx.fillStyle = 'rgba(10, 14, 26, 0.84)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 22px Inter';
+    ctx.textAlign = 'left';
+    ctx.fillText('● FIDE WORLD CHAMPIONSHIP 2026 • GAME 13', 78, 83);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '800 22px "JetBrains Mono"';
+    ctx.textAlign = 'right';
+    ctx.fillText(`MOVE ${moveNum} / 69`, 1002, 83);
+    ctx.restore();
+
+    // --- TOP PLAYER CARD: GUKESH DOMMARAJU (BLACK) ---
+    drawPlayerCard(54, 120, 972, 134, {
+      img: IMGS.gukeshPortrait,
+      name: 'GUKESH DOMMARAJU',
+      tag: 'IND • 2783 • BLACK',
+      acc: '96.7%',
+      score: '5',
+      isTurn: st.color === 'w', // Black's turn after White moves
+      accent: '#ff453a',
+      beatPulse,
+    });
+
+    // --- KINETIC PLASMA EVAL BAR + SPARKLINE (between Top Card and Board: y=274..392) ---
+    const ex = 54, ey = 274, ew = 972, eh = 114;
+    ctx.save();
+    drawRoundedRect(ex, ey, ew, eh, 18);
+    ctx.fillStyle = 'rgba(10, 14, 26, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.stroke();
+
+    // Eval Bar Track (y=292..326)
+    const bx = ex + 20, by = ey + 18, bw = ew - 40, bh = 32;
+    const whiteShare = clamp(curWin / 100, 0.06, 0.94);
+    const splitX = bx + bw * whiteShare;
+
+    ctx.save();
+    drawRoundedRect(bx, by, bw, bh, 10);
+    ctx.clip();
+    // Black side (Obsidian Crimson)
+    const blkGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+    blkGrad.addColorStop(0, '#1e2436');
+    blkGrad.addColorStop(1, '#3b1824');
+    ctx.fillStyle = blkGrad;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // White side (Luminous Ivory Gold)
+    const whtGrad = ctx.createLinearGradient(bx, by, splitX, by);
+    whtGrad.addColorStop(0, '#f8fafc');
+    whtGrad.addColorStop(1, '#fde68a');
+    ctx.fillStyle = whtGrad;
+    ctx.fillRect(bx, by, splitX - bx, bh);
+
+    // Center 50% tick
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(bx + bw / 2 - 1, by, 2, bh);
+
+    // Glowing Plasma Energy Seam at splitX
+    const seamGlow = ctx.createRadialGradient(splitX, by + bh / 2, 2, splitX, by + bh / 2, 34);
+    seamGlow.addColorStop(0, '#ffffff');
+    seamGlow.addColorStop(0.4, curEval >= 0 ? 'rgba(251,191,36,0.9)' : 'rgba(255,69,58,0.9)');
+    seamGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = seamGlow;
+    ctx.fillRect(splitX - 34, by, 68, bh);
+    ctx.restore();
+
+    // Crisp Rolling Centipawn Readout + Live Stockfish Sparkline (y=338..376)
+    const evalStr = (curEval >= 0 ? '+' : '') + curEval.toFixed(2);
+    ctx.fillStyle = curEval >= -0.05 ? '#fbbf24' : '#ff6b6b';
+    ctx.font = '800 30px "JetBrains Mono"';
+    ctx.textAlign = 'left';
+    ctx.fillText(`SF16 ${evalStr}`, bx, ey + 92);
+
+    // Live Mini Stockfish Eval Sparkline Graph (middle)
+    const gx = bx + 235, gy = ey + 64, gw = 430, gh = 36;
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + gh / 2);
+    ctx.lineTo(gx + gw, gy + gh / 2);
+    ctx.stroke();
+
+    if (active.ply > 0) {
+      ctx.beginPath();
+      const maxP = Math.max(1, active.ply);
+      for (let i = 0; i <= maxP; i++) {
+        const px = gx + (i / 137) * gw;
+        const ev = clamp(TL.states[i].evalPawns, -2.5, 2.5);
+        const py = gy + gh / 2 - (ev / 2.5) * (gh * 0.45);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      // Current dot pulsing
+      const curGx = gx + (active.ply / 137) * gw;
+      const curGy = gy + gh / 2 - (clamp(curEval, -2.5, 2.5) / 2.5) * (gh * 0.45);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(curGx, curGy, 4.5 + beatPulse * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Current Move SAN Pill (right)
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 30px "JetBrains Mono"';
+    ctx.fillText(st.moveLabel || 'START', bx + bw, ey + 92);
+    ctx.restore();
+
+    // --- BOTTOM PLAYER CARD: JAVOKHIR SINDAROV (WHITE) ---
+    drawPlayerCard(54, 1544, 972, 134, {
+      img: IMGS.sindarovPortrait,
+      name: 'JAVOKHIR SINDAROV',
+      tag: 'UZB • 2726 • WHITE',
+      acc: '96.6%',
+      score: '7',
+      isTurn: st.color === 'b' || active.ply === 0,
+      accent: '#fbbf24',
+      beatPulse,
+    });
+
+    // --- BOTTOM TELEMETRY TICKER + AUDIO SPECTRUM BARS (y=1702..1856) ---
+    ctx.save();
+    drawRoundedRect(54, 1702, 972, 140, 20);
+    ctx.fillStyle = 'rgba(10, 14, 26, 0.84)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+    ctx.stroke();
+
+    // Phase subtitle on left
+    const phaseTxt = active.ply < 40 ? 'SICILIAN ALAPIN • RAZOR-SHARP OPENING'
+      : active.ply < 85 ? 'MIDDLEGAME CLASH • ZERO BLUNDERS'
+      : active.ply < 108 ? 'ENDGAME SQUEEZE • SINDAROV PRECISION'
+      : active.ply <= 111 ? 'CHAOS ON d1 • PROMOTION & COUNTER-STRIKE!'
+      : 'PERPETUAL CHECK BARRAGE • CROWN IN SIGHT';
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 20px Inter';
+    ctx.textAlign = 'left';
+    ctx.fillText('LIVE ENGINE TELEMETRY • PURE STOCKFISH 16', 82, 1744);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px "Bebas Neue"';
+    ctx.fillText(phaseTxt, 82, 1794);
+
+    // Beat-reactive Audio Equalizer Bars on the right (keeps bottom frame vibrantly alive!)
+    const eqX = 760, eqY = 1812;
+    const secIdx = clamp(Math.floor(t), 0, TL.energy1Hz.length - 1);
+    const eLevel = TL.energy1Hz[secIdx] || 0.6;
+    for (let b = 0; b < 18; b++) {
+      const wave = 0.35 + 0.65 * Math.abs(Math.sin(t * (7 + b * 0.6) + b * 0.8));
+      const bh = clamp((14 + wave * 64 * eLevel + beatPulse * 24), 8, 86);
+      ctx.fillStyle = b % 3 === 0 ? '#fbbf24' : '#38bdf8';
+      drawRoundedRect(eqX + b * 13, eqY - bh, 8, bh, 4);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPlayerCard(x, y, w, h, info) {
+    ctx.save();
+    drawRoundedRect(x, y, w, h, 22);
+    ctx.fillStyle = 'rgba(11, 16, 29, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = info.isTurn ? 3 : 1.5;
+    ctx.strokeStyle = info.isTurn ? info.accent : 'rgba(148, 163, 184, 0.25)';
+    if (info.isTurn) {
+      ctx.shadowColor = info.accent;
+      ctx.shadowBlur = 18 + info.beatPulse * 14;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Circular Official Portrait
+    const pr = 46;
+    const pcx = x + 68, pcy = y + h / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pr, 0, Math.PI * 2);
+    ctx.clip();
+    drawImageCover(info.img, pcx - pr, pcy - pr, pr * 2, pr * 2, 1.12, 0, 0, 0.22);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pr, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = info.accent;
+    ctx.stroke();
+
+    // Name & Tag
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 44px "Bebas Neue"';
+    ctx.fillText(info.name, x + 134, y + 66);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 22px "JetBrains Mono"';
+    ctx.fillText(info.tag, x + 134, y + 102);
+
+    // Accuracy Badge + Match Score Pill on Right
+    drawRoundedRect(x + w - 270, y + 26, 152, 82, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 16px Inter';
+    ctx.fillText('ACCURACY', x + w - 194, y + 52);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 32px "JetBrains Mono"';
+    ctx.fillText(info.acc, x + w - 194, y + 92);
+
+    // Match score box
+    drawRoundedRect(x + w - 102, y + 26, 78, 82, 14);
+    ctx.fillStyle = info.accent;
+    ctx.fill();
+    ctx.fillStyle = '#06080f';
+    ctx.font = '900 54px "Bebas Neue"';
+    ctx.fillText(info.score, x + w - 63, y + 86);
+    ctx.restore();
+  }
+
+  // Strictly move-synced callouts (ONLY appear during that exact move's showcase, vanish cleanly!)
+  function renderMoveCalloutOverlay(t, active) {
+    let mainTxt = null, subTxt = null, accent = '#fbbf24', pIn = 1, pOut = 1;
+
+    // 1. Mid-blitz stat flash on Drop #2 (~9.10s, lasts 0.85s, zero pause!)
+    if (t >= TL.cues.statFlash && t < TL.cues.statFlash + 0.85) {
+      const lt = t - TL.cues.statFlash;
+      mainTxt = '96.6% vs 96.7%';
+      subTxt = 'HIGHEST PRECISION • ZERO BLUNDERS';
+      accent = '#38bdf8';
+      pIn = clamp(lt / 0.16, 0, 1);
+      pOut = clamp((0.85 - lt) / 0.18, 0, 1);
+    }
+    // 2. Active move callout (43. Qb5!, 50. Nxe6!, 54... d1=Q, 55. Nxg5+!, 56. Qxd1!)
+    else if (active.item && active.item.badge && active.postT >= 0) {
+      const endT = active.item.holdUntil || (active.item.tLand + 0.62);
+      if (t <= endT) {
+        const lt = active.postT;
+        mainTxt = active.item.badge;
+        subTxt = active.item.subBadge || '';
+        accent = active.item.accent || (active.state.inCheck ? '#ff453a' : '#38bdf8');
+        pIn = clamp(lt / 0.15, 0, 1);
+        pOut = clamp((endT - t) / 0.15, 0, 1);
+      }
+    }
+
+    if (!mainTxt) return;
+    const vis = Math.min(easeOutBack(pIn, 1.5), smoothstep(pOut));
+    if (vis <= 0.02) return;
+
+    ctx.save();
+    ctx.translate(W / 2, 486);
+    ctx.scale(lerp(0.72, 1.0, vis), lerp(0.72, 1.0, vis));
+    ctx.globalAlpha = clamp(Math.min(pIn * 2, pOut * 2), 0, 1);
+
+    drawRoundedRect(-330, -56, 660, 112, 20);
+    ctx.fillStyle = 'rgba(6, 9, 18, 0.90)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = accent;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 24;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '800 22px Inter';
+    ctx.fillText(subTxt, 0, -18);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 62px "Bebas Neue"';
+    ctx.fillText(mainTxt, 0, 42);
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // MASTER FRAME ROUTER (100% deterministic for parallel Chrome workers)
+  // =========================================================================
+  window.__initTimeline = async function(timeline) {
+    TL = timeline;
+    const loads = [];
+    loads.push(loadImage(TL.assets.sindarovPortrait).then(i => IMGS.sindarovPortrait = i));
+    loads.push(loadImage(TL.assets.gukeshPortrait).then(i => IMGS.gukeshPortrait = i));
+    loads.push(loadImage(TL.assets.handshakePhoto).then(i => IMGS.handshakePhoto = i));
+    loads.push(loadImage(TL.assets.trophyPhoto).then(i => IMGS.trophyPhoto = i));
+    loads.push(loadImage(TL.assets.venueBg).then(i => IMGS.venueBg = i));
+    IMGS.cutaway3d = {};
+    for (const [k, uri] of Object.entries(TL.assets.cutaway3d)) {
+      loads.push(loadImage(uri).then(i => IMGS.cutaway3d[k] = i));
+    }
+    for (const [code, uri] of Object.entries(TL.pieceUris)) {
+      loads.push(loadImage(uri).then(i => PIECES[code] = i));
+    }
+    await Promise.all(loads);
+    await document.fonts.ready;
+    return true;
+  };
+
+  window.__seekTo = function(frameIdx) {
+    if (!TL) return;
+    const t = frameIdx / TL.meta.fps;
+    const beatPulse = getBeatPulse(t);
+
+    // Route 1: Intro Hook (0 -> boardIn)
+    if (t < TL.cues.boardIn) {
+      renderIntro(t, beatPulse);
+      return;
+    }
+
+    // Route 2: Championship Outro (outroStart -> duration)
+    if (t >= TL.cues.outroStart) {
+      renderOutro(t, beatPulse);
+      return;
+    }
+
+    // Route 3: Any 3D Animated Player-Hand Cutaway Window (strictly 0.96s each!)
+    for (const item of TL.schedule) {
+      if (item.tier === 'hero_3d' && t >= item.cutawayStart && t < item.cutawayEnd) {
+        renderHero3DCutaway(t, item, beatPulse);
+        return;
+      }
+    }
+
+    // Route 4: 3D Perspective Tactical Chessboard + Full VFX + Kinetic HUD
+    renderBoardScene(t, beatPulse);
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Dependencies & runtime binaries (>100 MB Stockfish exceeds GitHub limit)
+node_modules/
+bin/stockfish19
+bin/stockfish*
+bin/*.tar.gz
+bin/*.zip
+
+# Generated video/render outputs (preserve analyzed JSONs and showcase QA sheet)
+out/*
+!out/*.json
+!out/studio_showcase_sheet.jpg
+
+# Regenerable studio music WAVs (beat maps, MP3 beds, and procedural SFX WAVs stay tracked)
+assets/music/studio/*.wav
+
+# External third-party reference skill clones (restorable via ./setup.sh --with-ref-skills)
+.agents/skills/ai-3d-animator-skill/
+.agents/skills/claude-animation-skills/
+.agents/skills/gsap-skills/
+.agents/skills/motionboard/
+.agents/skills/motionmaxxing/
+.agents/skills/threejs-skills/
+.agents/skills/viral-video-edit-skills/
+
+# Python / OS / scratch artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+.DS_Store

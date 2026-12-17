@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Chess Shorts V6 — Real 3D Three.js + 2.5D Depth Relief Prestige</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #05070e;
+    font-family: 'Inter', sans-serif;
+  }
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #05070e;
+  }
+  #glCanvas, #hudCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+  }
+  #hudCanvas { pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="glCanvas" width="1080" height="1920"></canvas>
+  <canvas id="hudCanvas" width="1080" height="1920"></canvas>
+</div>
+
+<script type="module">
+import * as THREE from '../node_modules/three/build/three.module.js';
+
+const W = 1080, H = 1920;
+const glCanvas = document.getElementById('glCanvas');
+const hudCanvas = document.getElementById('hudCanvas');
+const hctx = hudCanvas.getContext('2d');
+
+let TL = null;
+let HUD_IMGS = {};
+
+// ── Deterministic PRNG & Easing Library (pro-3d-animator §0.3) ───────────────
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
+const easeOutExpo = (t) => { const x = clamp(t, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+const easeOutQuart = (t) => { const x = clamp(t, 0, 1); return 1 - Math.pow(1 - x, 4); };
+const easeInOutCubic = (t) => { const x = clamp(t, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOutBack = (t, s = 1.55) => { const x = clamp(t, 0, 1) - 1; return 1 + (s + 1) * x * x * x + s * x * x; };
+
+function sqToFR(sq) {
+  return { f: sq.charCodeAt(0) - 97, r: 8 - parseInt(sq[1], 10) };
+}
+// Board world coordinate: file 0..7 -> x = -3.5..+3.5, rank 0..7 -> z = -3.5..+3.5 (White at +Z, Black at -Z)
+function sqToWorld(sq) {
+  const { f, r } = sqToFR(sq);
+  return new THREE.Vector3(f - 3.5, 0.08, r - 3.5);
+}
+
+// ── THREE.JS WEBGL 3D SCENE SETUP (Fast 540x960 WebGL -> 1080x1920 + Native 1080p HUD) ─
+const GL_W = 540, GL_H = 960;
+glCanvas.width = GL_W;
+glCanvas.height = GL_H;
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: false,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
+});
+renderer.setSize(GL_W, GL_H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#060811');
+scene.fog = new THREE.FogExp2('#060811', 0.028);
+
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 120);
+camera.position.set(0, 11.5, 11.5);
+camera.lookAt(0, 0.2, 0);
+
+// ── PRESTIGE 3-POINT + ARENA LIGHTING RIG ────────────────────────────────────
+const hemiLight = new THREE.HemisphereLight('#e8eefc', '#1a140c', 0.72);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight('#fff2db', 2.45);
+keyLight.position.set(7.5, 15.0, 9.0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(512, 512);
+keyLight.shadow.camera.near = 2;
+keyLight.shadow.camera.far = 36;
+keyLight.shadow.camera.left = -7.5;
+keyLight.shadow.camera.right = 7.5;
+keyLight.shadow.camera.top = 7.5;
+keyLight.shadow.camera.bottom = -7.5;
+keyLight.shadow.bias = -0.001;
+scene.add(keyLight);
+
+// Cool slate-sapphire rim light from back-left (subtle crisp edge without washing out dark table!)
+const rimCool = new THREE.DirectionalLight('#4a8fc4', 0.72);
+rimCool.position.set(-9.0, 8.0, -8.5);
+scene.add(rimCool);
+
+// Warm champagne-gold back-right rim light
+const rimGold = new THREE.DirectionalLight('#f2c057', 1.15);
+rimGold.position.set(8.5, 6.5, -7.5);
+scene.add(rimGold);
+
+// Dynamic active-square tactical accent light
+const activeLight = new THREE.PointLight('#f5c558', 0, 6.5, 1.6);
+activeLight.position.set(0, 1.8, 0);
+scene.add(activeLight);
+
+// ── MATERIALS (Prestige Championship PBR — Zero Default Gray!) ───────────────
+const MAT = {
+  tileLight: new THREE.MeshStandardMaterial({ color: '#e5dac3', roughness: 0.28, metalness: 0.06 }),
+  tileDark:  new THREE.MeshStandardMaterial({ color: '#242c3c', roughness: 0.24, metalness: 0.18 }),
+  woodFrame: new THREE.MeshStandardMaterial({ color: '#1a130e', roughness: 0.26, metalness: 0.14 }),
+  brassTrim: new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.24, metalness: 0.88 }),
+  tableTop:  new THREE.MeshStandardMaterial({ color: '#070911', roughness: 0.72, metalness: 0.08 }),
+
+  whitePiece: new THREE.MeshStandardMaterial({ color: '#f7f0e2', roughness: 0.18, metalness: 0.08 }),
+  blackPiece: new THREE.MeshStandardMaterial({ color: '#1b2232', roughness: 0.16, metalness: 0.30 }),
+  whiteRing:  new THREE.MeshStandardMaterial({ color: '#d9b34a', roughness: 0.22, metalness: 0.88 }),
+  blackRing:  new THREE.MeshStandardMaterial({ color: '#c4923e', roughness: 0.26, metalness: 0.84 }),
+
+  skinWhite:  new THREE.MeshStandardMaterial({ color: '#e8bc9c', roughness: 0.44, metalness: 0.02 }),
+  skinBlack:  new THREE.MeshStandardMaterial({ color: '#b57b52', roughness: 0.42, metalness: 0.02 }),
+  suitWhite:  new THREE.MeshStandardMaterial({ color: '#151924', roughness: 0.76, metalness: 0.04 }),
+  suitBlack:  new THREE.MeshStandardMaterial({ color: '#111a2c', roughness: 0.74, metalness: 0.05 }),
+  cuffShirt:  new THREE.MeshStandardMaterial({ color: '#f4f6fa', roughness: 0.55 }),
+};
+
+// ── 1. REAL 3D CHAMPIONSHIP BOARD (64 Individual Rippling Tiles!) ────────────
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+
+// Wide dark championship table underneath
+const tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(20, 21, 0.5, 48), MAT.tableTop);
+tableMesh.position.y = -0.58;
+tableMesh.receiveShadow = true;
+boardGroup.add(tableMesh);
+
+// Sculpted Obsidian-Walnut Pedestal + Brushed Brass Bevel Frame
+const pedestal = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.44, 9.0), MAT.woodFrame);
+pedestal.position.y = -0.22;
+pedestal.receiveShadow = true;
+pedestal.castShadow = true;
+boardGroup.add(pedestal);
+
+const brassInset = new THREE.Mesh(new THREE.BoxGeometry(8.24, 0.16, 8.24), MAT.brassTrim);
+brassInset.position.y = -0.02;
+boardGroup.add(brassInset);
+
+const brassOuter = new THREE.Mesh(new THREE.BoxGeometry(9.08, 0.08, 9.08), MAT.brassTrim);
+brassOuter.position.y = -0.04;
+boardGroup.add(brassOuter);
+
+// 64 Individual 3D Tile Meshes with cloned materials so individual squares can glow & ripple!
+const tiles = Array.from({ length: 8 }, () => new Array(8));
+const tileBaseMats = Array.from({ length: 8 }, () => new Array(8));
+const tileGeo = new THREE.BoxGeometry(0.985, 0.15, 0.985);
+for (let r = 0; r < 8; r++) {
+  for (let f = 0; f < 8; f++) {
+    const isLight = (r + f) % 2 === 0;
+    const mat = (isLight ? MAT.tileLight : MAT.tileDark).clone();
+    const m = new THREE.Mesh(tileGeo, mat);
+    m.position.set(f - 3.5, 0.0, r - 3.5);
+    m.receiveShadow = true;
+    boardGroup.add(m);
+    tiles[r][f] = m;
+    tileBaseMats[r][f] = mat;
+  }
+}
+
+// ── 2. REAL 3D SCULPTED STAUNTON PIECE GEOMETRIES (LatheGeometry + Details) ──
+function makeLathe(pts, segs = 28) {
+  const vecs = pts.map(([x, y]) => new THREE.Vector2(x, y));
+  const geo = new THREE.LatheGeometry(vecs, segs);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const PIECE_PROFILES = {
+  P: [[0,0],[0.30,0],[0.31,0.06],[0.26,0.12],[0.18,0.22],[0.13,0.46],[0.18,0.52],[0.11,0.58],[0.19,0.72],[0.14,0.84],[0,0.88]],
+  R: [[0,0],[0.34,0],[0.35,0.08],[0.29,0.15],[0.22,0.28],[0.18,0.68],[0.27,0.78],[0.27,0.96],[0.19,0.96],[0.19,0.88],[0,0.88]],
+  N: [[0,0],[0.34,0],[0.35,0.08],[0.28,0.16],[0.21,0.26],[0.17,0.42],[0,0.42]],
+  B: [[0,0],[0.33,0],[0.34,0.07],[0.28,0.15],[0.19,0.28],[0.14,0.66],[0.22,0.74],[0.18,0.86],[0.16,1.02],[0.07,1.14],[0,1.20]],
+  Q: [[0,0],[0.36,0],[0.37,0.08],[0.30,0.16],[0.21,0.32],[0.15,0.82],[0.26,0.96],[0.18,1.06],[0.27,1.22],[0.18,1.28],[0.09,1.36],[0,1.42]],
+  K: [[0,0],[0.38,0],[0.39,0.09],[0.32,0.18],[0.22,0.34],[0.16,0.92],[0.28,1.06],[0.20,1.18],[0.28,1.32],[0.16,1.38],[0,1.42]],
+};
+
+const PIECE_GEOS = {};
+for (const [k, pts] of Object.entries(PIECE_PROFILES)) {
+  PIECE_GEOS[k] = makeLathe(pts, 18);
+}
+const RING_GEO = new THREE.TorusGeometry(0.30, 0.024, 10, 28);
+RING_GEO.rotateX(Math.PI / 2);
+
+function build3DPiece(code) {
+  const isW = code[0] === 'w';
+  const type = code[1];
+  const mat = isW ? MAT.whitePiece : MAT.blackPiece;
+  const ringMat = isW ? MAT.whiteRing : MAT.blackRing;
+
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(PIECE_GEOS[type], mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  const ring = new THREE.Mesh(RING_GEO, ringMat);
+  ring.position.y = 0.08;
+  ring.scale.setScalar(type === 'P' ? 0.92 : type === 'K' ? 1.15 : 1.04);
+  g.add(ring);
+
+  if (type === 'N') {
+    const dir = isW ? -1 : 1;
+    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.36, 8, 16), mat);
+    neck.position.set(0, 0.62, dir * 0.04);
+    neck.rotation.x = dir * 0.25;
+    neck.castShadow = true;
+    g.add(neck);
+
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.26, 8, 16), mat);
+    head.position.set(0, 0.84, dir * 0.16);
+    head.rotation.x = dir * 1.18;
+    head.castShadow = true;
+    g.add(head);
+
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.14), ringMat);
+    crest.position.set(0, 0.72, -dir * 0.09);
+    crest.rotation.x = dir * 0.15;
+    g.add(crest);
+
+    for (const s of [-0.06, 0.06]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), mat);
+      ear.position.set(s, 0.98, -dir * 0.02);
+      g.add(ear);
+    }
+  } else if (type === 'R') {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.10), mat);
+      merlon.position.set(Math.cos(a) * 0.21, 0.99, Math.sin(a) * 0.21);
+      merlon.castShadow = true;
+      g.add(merlon);
+    }
+  } else if (type === 'Q') {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), ringMat);
+    crown.position.y = 1.44;
+    g.add(crown);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 24), ringMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 1.18;
+    g.add(band);
+  } else if (type === 'K') {
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.28, 0.075), ringMat);
+    crossV.position.y = 1.54;
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.075), ringMat);
+    crossH.position.y = 1.57;
+    g.add(crossV, crossH);
+  }
+  return g;
+}
+
+const activePiecesGroup = new THREE.Group();
+boardGroup.add(activePiecesGroup);
+
+const piecePoolsByCode = {};
+for (const code of ['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']) {
+  const maxN = code[1] === 'P' ? 8 : code[1] === 'Q' ? 3 : code[1] === 'K' ? 1 : 2;
+  piecePoolsByCode[code] = [];
+  for (let i = 0; i < maxN; i++) {
+    const m = build3DPiece(code);
+    m.visible = false;
+    activePiecesGroup.add(m);
+    piecePoolsByCode[code].push(m);
+  }
+}
+
+// ── 3. CÁCH 1: SMOOTH ORGANIC SCULPTED 3D RIGGED HUMAN ARMS & HANDS ──────────
+function buildRiggedHandArm(side) {
+  const isW = side === 'white';
+  const skinMat = isW ? MAT.skinWhite : MAT.skinBlack;
+  const suitMat = isW ? MAT.suitWhite : MAT.suitBlack;
+
+  const root = new THREE.Group();
+  root.visible = false;
+  root.scale.setScalar(0.82); // Sleek, refined grandmaster proportions!
+
+  const backZ = isW ? 1 : -1;
+  const thumbSign = isW ? -1 : 1;
+
+  const wrist = new THREE.Group();
+  root.add(wrist);
+
+  // Smooth sculpted organic palm (ZERO sharp box edges!)
+  const palmCore = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 18), skinMat);
+  palmCore.scale.set(0.92, 0.44, 1.18);
+  palmCore.position.set(0, 0.16, backZ * 0.30);
+  palmCore.castShadow = true;
+  wrist.add(palmCore);
+
+  // Soft anatomical thenar muscle pad (thumb base) & wrist heel
+  const thenar = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), skinMat);
+  thenar.scale.set(0.9, 0.72, 1.35);
+  thenar.position.set(thumbSign * 0.22, 0.10, backZ * 0.26);
+  wrist.add(thenar);
+
+  const wristBlend = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.30, 8, 16), skinMat);
+  wristBlend.rotation.x = Math.PI / 2;
+  wristBlend.scale.set(1.15, 0.68, 1.0);
+  wristBlend.position.set(0, 0.16, backZ * 0.56);
+  wristBlend.castShadow = true;
+  wrist.add(wristBlend);
+
+  // Articulated 5 Organic Fingers with rounded knuckles & tapered tips
+  const fingers = {};
+  function makeFinger(name, ox, oz, len1, len2, rad, isThumb = false) {
+    const base = new THREE.Group();
+    base.position.set(ox, 0.14, oz);
+    wrist.add(base);
+
+    // Smooth knuckle joint sphere
+    const knk = new THREE.Mesh(new THREE.SphereGeometry(rad * 1.14, 14, 10), skinMat);
+    base.add(knk);
+
+    const seg1 = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len1, 6, 14), skinMat);
+    seg1.rotation.x = Math.PI / 2;
+    seg1.position.set(0, 0, -backZ * (len1 * 0.5 + rad * 0.3));
+    seg1.castShadow = true;
+    base.add(seg1);
+
+    const midJoint = new THREE.Group();
+    midJoint.position.set(0, 0, -backZ * (len1 + rad * 0.45));
+    base.add(midJoint);
+
+    const midKnk = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.96, 12, 10), skinMat);
+    midJoint.add(midKnk);
+
+    const seg2 = new THREE.Mesh(new THREE.CapsuleGeometry(rad * 0.84, len2, 6, 14), skinMat);
+    seg2.rotation.x = Math.PI / 2;
+    seg2.position.set(0, 0, -backZ * (len2 * 0.5 + rad * 0.22));
+    seg2.castShadow = true;
+    midJoint.add(seg2);
+
+    fingers[name] = { base, midJoint, isThumb };
+  }
+
+  makeFinger('thumb',  thumbSign * 0.28,  backZ * 0.10, 0.24, 0.22, 0.068, true);
+  makeFinger('index',  thumbSign * 0.20, -backZ * 0.02, 0.30, 0.24, 0.056);
+  makeFinger('middle', thumbSign * 0.05, -backZ * 0.06, 0.34, 0.26, 0.058);
+  makeFinger('ring',  -thumbSign * 0.10, -backZ * 0.03, 0.30, 0.23, 0.054);
+  makeFinger('pinky', -thumbSign * 0.23,  backZ * 0.04, 0.23, 0.18, 0.048);
+
+  // Forearm + Crisp White Dress Shirt Cuff + Gold Cufflink + Tailored Championship Suit Sleeve
+  const forearmGrp = new THREE.Group();
+  forearmGrp.position.set(0, 0.18, backZ * 0.66);
+  wrist.add(forearmGrp);
+
+  const cuff = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.28, 8, 18), MAT.cuffShirt);
+  cuff.rotation.x = Math.PI / 2;
+  cuff.scale.set(1.06, 0.82, 1.0);
+  cuff.position.set(0, 0.01, backZ * 0.34);
+  cuff.castShadow = true;
+  forearmGrp.add(cuff);
+
+  const cufflink = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 14), MAT.brassTrim);
+  cufflink.rotation.z = Math.PI / 2;
+  cufflink.position.set(-thumbSign * 0.28, -0.02, backZ * 0.34);
+  forearmGrp.add(cufflink);
+
+  const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 3.6, 10, 22), suitMat);
+  sleeve.rotation.x = Math.PI / 2;
+  sleeve.position.set(-thumbSign * 0.28, 0.24, backZ * 2.45);
+  sleeve.rotation.z = -thumbSign * 0.12;
+  sleeve.rotation.y = thumbSign * 0.10;
+  sleeve.castShadow = true;
+  forearmGrp.add(sleeve);
+
+  scene.add(root);
+  return { root, wrist, fingers, forearmGrp, backZ, thumbSign };
+}
+
+const WHITE_HAND = buildRiggedHandArm('white');
+const BLACK_HAND = buildRiggedHandArm('black');
+
+function poseRiggedHand(hand, gripPos, gripAmount, wristTiltX = 0.22, wristRollZ = 0) {
+  hand.root.visible = true;
+  hand.root.position.copy(gripPos);
+  hand.wrist.rotation.set(hand.backZ * wristTiltX, 0, wristRollZ);
+
+  // Articulated finger curl (open = 0 -> tight pinch around piece = 1)
+  const s = hand.backZ;
+  const ts = hand.thumbSign;
+  // Thumb wraps inward around piece
+  hand.fingers.thumb.base.rotation.set(-s * lerp(0.18, 0.55, gripAmount), -ts * lerp(0.35, 0.72, gripAmount), 0);
+  hand.fingers.thumb.midJoint.rotation.set(-s * lerp(0.15, 0.58, gripAmount), -ts * lerp(0.1, 0.45, gripAmount), 0);
+
+  // Index & Middle pinch opposing side of chess piece crown/neck
+  hand.fingers.index.base.rotation.set(-s * lerp(0.25, 0.78, gripAmount), ts * lerp(0.05, 0.22, gripAmount), 0);
+  hand.fingers.index.midJoint.rotation.set(-s * lerp(0.22, 0.85, gripAmount), 0, 0);
+
+  hand.fingers.middle.base.rotation.set(-s * lerp(0.28, 0.82, gripAmount), 0, 0);
+  hand.fingers.middle.midJoint.rotation.set(-s * lerp(0.25, 0.90, gripAmount), 0, 0);
+
+  // Ring & Pinky tuck gracefully in classic Grandmaster posture
+  hand.fingers.ring.base.rotation.set(-s * lerp(0.45, 1.05, gripAmount), 0, 0);
+  hand.fingers.ring.midJoint.rotation.set(-s * lerp(0.50, 1.10, gripAmount), 0, 0);
+  hand.fingers.pinky.base.rotation.set(-s * lerp(0.55, 1.15, gripAmount), 0, 0);
+  hand.fingers.pinky.midJoint.rotation.set(-s * lerp(0.55, 1.15, gripAmount), 0, 0);
+}
+
+// ── 4. CÁCH 2: TRUE 2.5D DEPTH-DISPLACED 3D PORTRAIT RELIEFS (OFFICIAL FIDE) ─
+const texLoader = new THREE.TextureLoader();
+function loadTex(uri, isSRGB = true) {
+  return new Promise((resolve, reject) => {
+    texLoader.load(uri, (tex) => {
+      tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.anisotropy = 8;
+      resolve(tex);
+    }, undefined, reject);
+  });
+}
+
+let reliefGukesh = null, reliefSindarov = null, reliefHandshake = null, reliefTrophy = null;
+const reliefGroup = new THREE.Group();
+scene.add(reliefGroup);
+
+function create25DRelief(colorTex, depthTex, w, h, dispScale, frameColor = '#d4af37') {
+  const g = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(w, h, 40, 54);
+  const mat = new THREE.MeshStandardMaterial({
+    map: colorTex,
+    displacementMap: depthTex,
+    displacementScale: dispScale,
+    roughness: 0.52,
+    metalness: 0.08,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  g.add(mesh);
+
+  // Thin prestige brushed-brass frame border behind relief
+  const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06));
+  const frameLine = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({ color: frameColor, transparent: true, opacity: 0.72 }));
+  frameLine.position.z = -0.04;
+  g.add(frameLine);
+
+  // Dedicated subtle face spotlight so relief depth shadows pop crisply!
+  const spot = new THREE.PointLight('#fff3dc', 1.6, 12, 1.5);
+  spot.position.set(1.2, 1.6, 3.2);
+  g.add(spot);
+
+  g.userData = { mat, spot, frameLine };
+  return g;
+}
+
+// ── 5. TRUE 3D VFX OBJECTS (Shockwave Rings, 3D Shatter Shards, Promo Pillar, Check Arc, Gold Dust) ─
+// A. 3D Expanding Landing Ring on Board Surface
+const shockRingGeo = new THREE.RingGeometry(0.32, 0.46, 48);
+shockRingGeo.rotateX(-Math.PI / 2);
+const shockRingMat = new THREE.MeshBasicMaterial({ color: '#f5c558', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+const shockRing = new THREE.Mesh(shockRingGeo, shockRingMat);
+shockRing.position.y = 0.095;
+boardGroup.add(shockRing);
+
+const shockRing2 = new THREE.Mesh(shockRingGeo, shockRingMat.clone());
+shockRing2.position.y = 0.10;
+boardGroup.add(shockRing2);
+
+// B. 3D Curved Luminous Move Trail (updated dynamically per move)
+const trailMat = new THREE.MeshBasicMaterial({ color: '#f5c558', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+let trailMesh = null;
+
+// C. 3D Physics Shatter Shards Pool (36 real 3D tumbling polyhedra bouncing on the board!)
+const SHARD_COUNT = 36;
+const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
+const shardMeshes = [];
+for (let i = 0; i < SHARD_COUNT; i++) {
+  const m = new THREE.Mesh(shardGeo, new THREE.MeshStandardMaterial({
+    color: i % 3 === 0 ? '#f5c558' : '#263046',
+    emissive: i % 3 === 0 ? '#d98a16' : '#0e1628',
+    emissiveIntensity: 0.65,
+    roughness: 0.22,
+    metalness: 0.72,
+    transparent: true,
+    opacity: 1,
+  }));
+  m.visible = false;
+  boardGroup.add(m);
+  shardMeshes.push(m);
+}
+const SHARD_CACHE = new Map();
+function getShardSpecs(ply, superMode) {
+  const k = `${ply}_${superMode ? 1 : 0}`;
+  if (SHARD_CACHE.has(k)) return SHARD_CACHE.get(k);
+  const rnd = mulberry32(ply * 6271 + 99);
+  const arr = [];
+  for (let i = 0; i < SHARD_COUNT; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const spd = (superMode ? 2.6 : 1.5) + rnd() * (superMode ? 4.4 : 2.5);
+    arr.push({
+      vx: Math.cos(ang) * spd,
+      vy: (superMode ? 3.8 : 2.4) + rnd() * 3.4,
+      vz: Math.sin(ang) * spd,
+      rx: (rnd() - 0.5) * 16,
+      ry: (rnd() - 0.5) * 16,
+      sc: (superMode ? 0.75 : 0.5) + rnd() * (superMode ? 1.25 : 0.7),
+      life: 0.55 + rnd() * 0.55,
+    });
+  }
+  SHARD_CACHE.set(k, arr);
+  return arr;
+}
+
+// D. 3D Volumetric Promotion Pillar (`54... d1=Q`)
+const promoGroup = new THREE.Group();
+promoGroup.visible = false;
+const promoBeamMat = new THREE.MeshBasicMaterial({ color: '#ff5238', transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+const promoBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 8.0, 28, 1, true), promoBeamMat);
+promoBeam.position.y = 4.0;
+promoGroup.add(promoBeam);
+
+const promoCoreMat = new THREE.MeshBasicMaterial({ color: '#ffe4a3', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+const promoCore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 8.0, 20, 1, true), promoCoreMat);
+promoCore.position.y = 4.0;
+promoGroup.add(promoCore);
+
+const promoRings = [];
+for (let i = 0; i < 4; i++) {
+  const rm = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: '#ffaa44', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rm.rotation.x = Math.PI / 2;
+  promoGroup.add(rm);
+  promoRings.push(rm);
+}
+boardGroup.add(promoGroup);
+
+// E. 3D Electric Crimson Check Arc (Line3D + King Halo)
+const checkArcGeo = new THREE.BufferGeometry();
+const checkArcMat = new THREE.LineBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+const checkArcLine = new THREE.Line(checkArcGeo, checkArcMat);
+boardGroup.add(checkArcLine);
+
+const kingDangerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.46, 0.045, 10, 32),
+  new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+);
+kingDangerRing.rotation.x = Math.PI / 2;
+kingDangerRing.position.y = 0.12;
+boardGroup.add(kingDangerRing);
+
+// F. 3D Floating Championship Gold Dust Motes (260 real 3D particles)
+const DUST_N = 260;
+const dustPos = new Float32Array(DUST_N * 3);
+const dustBase = [];
+{
+  const rnd = mulberry32(202606);
+  for (let i = 0; i < DUST_N; i++) {
+    const bx = (rnd() - 0.5) * 18;
+    const by = 0.4 + rnd() * 11;
+    const bz = (rnd() - 0.5) * 18;
+    dustBase.push({ x: bx, y: by, z: bz, vx: (rnd() - 0.5) * 0.45, vy: 0.22 + rnd() * 0.45, ph: rnd() * 6.28 });
+    dustPos[i * 3] = bx; dustPos[i * 3 + 1] = by; dustPos[i * 3 + 2] = bz;
+  }
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({ color: '#f6d17a', size: 0.09, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+const dustPts = new THREE.Points(dustGeo, dustMat);
+scene.add(dustPts);
+
+// ── TIMELINE HELPERS ─────────────────────────────────────────────────────────
+function getBeatPulse(t) {
+  if (!TL) return 0;
+  let p = 0;
+  for (let i = 0; i < TL.heroHits.length; i++) {
+    const dt = t - TL.heroHits[i].t_sec;
+    if (dt >= -0.02 && dt < 0.26) {
+      const v = Math.max(0, 1 - Math.abs(dt) / 0.24) * TL.heroHits[i].strength;
+      if (v > p) p = v;
+    }
+  }
+  return clamp(p, 0, 1);
+}
+
+function getActiveState(t) {
+  const sched = TL.schedule;
+  let idx = -1;
+  for (let i = 0; i < sched.length; i++) {
+    if (t >= sched[i].tStart) idx = i;
+    else break;
+  }
+  if (idx < 0) return { ply: 0, item: null, state: TL.states[0], prevState: TL.states[0], moveP: 1, postT: 99 };
+  const item = sched[idx];
+  const st = TL.states[item.ply];
+  const prev = TL.states[item.ply - 1];
+  const dur = Math.max(0.05, item.tLand - item.tStart);
+  return { ply: item.ply, item, state: st, prevState: prev, moveP: clamp((t - item.tStart) / dur, 0, 1), postT: t - item.tLand };
+}
+
+function findActiveHandEvent(t) {
+  for (const item of TL.schedule) {
+    if (item.tier === 'turning_3d_hand' && t >= item.handStart && t <= item.handEnd) {
+      return item;
+    }
+  }
+  return null;
+}
+
+// ── 3D SCENE UPDATE PER FRAME (100% Stateless & Deterministic!) ──────────────
+function update3DScene(t, beatPulse) {
+  // Update drifting 3D golden dust motes
+  const dp = dustGeo.attributes.position.array;
+  for (let i = 0; i < DUST_N; i++) {
+    const d = dustBase[i];
+    dp[i * 3] = d.x + Math.sin(t * 0.6 + d.ph) * 0.45 + d.vx * t * 0.3;
+    dp[i * 3 + 1] = ((d.y + d.vy * t) % 11.0) + 0.3;
+    dp[i * 3 + 2] = d.z + Math.cos(t * 0.5 + d.ph) * 0.45;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+  dustMat.opacity = 0.42 + beatPulse * 0.28;
+
+  // Hide all optional actors by default; enable strictly for current scene
+  WHITE_HAND.root.visible = false;
+  BLACK_HAND.root.visible = false;
+  promoGroup.visible = false;
+  shockRingMat.opacity = 0;
+  shockRing2.material.opacity = 0;
+  checkArcMat.opacity = 0;
+  kingDangerRing.material.opacity = 0;
+  activeLight.intensity = 0;
+  for (const s of shardMeshes) s.visible = false;
+  if (trailMesh) { boardGroup.remove(trailMesh); trailMesh.geometry.dispose(); trailMesh = null; }
+
+  const cues = TL.cues;
+  const inIntro = t < cues.boardIn;
+  const inOutro = t >= cues.outroStart;
+
+  // ── SCENE A: INTRO 2.5D DEPTH-RELIEF CEREMONIAL FACE-OFF (0 -> 3.44s) ─────
+  if (inIntro) {
+    boardGroup.visible = t > cues.boardIn * 0.60;
+    reliefGukesh.visible = true;
+    reliefSindarov.visible = true;
+    reliefHandshake.visible = false;
+    reliefTrophy.visible = false;
+
+    const p = clamp(t / cues.boardIn, 0, 1);
+    const diveP = easeInOutCubic(clamp((p - 0.60) / 0.40, 0, 1));
+
+    // Staggered vertical-diagonal 2.5D Depth-Displaced official FIDE reliefs so BOTH real faces fit 100% in 9:16!
+    reliefGukesh.position.set(-1.32, 4.95 + diveP * 2.8, -2.1);
+    reliefGukesh.rotation.set(0.03, 0.28 + Math.sin(t * 1.5) * 0.12, 0);
+    reliefGukesh.scale.setScalar(0.86);
+
+    reliefSindarov.position.set(1.32, 2.35 + diveP * 2.8, -1.5);
+    reliefSindarov.rotation.set(-0.02, -0.28 + Math.cos(t * 1.5) * 0.12, 0);
+    reliefSindarov.scale.setScalar(0.86);
+
+    // Real 3D orbital pan showcasing genuine 2.5D facial depth relief -> dives smoothly into 3D chessboard!
+    const orbitX = lerp(-2.1, 2.1, smoothstep(clamp(p / 0.65, 0, 1)));
+    const camPosA = new THREE.Vector3(orbitX, 3.7, 11.4 - p * 1.2);
+    const camPosB = new THREE.Vector3(0, 13.4, 11.4);
+    camera.position.lerpVectors(camPosA, camPosB, diveP);
+
+    const lookA = new THREE.Vector3(orbitX * 0.14, 3.65, -1.8);
+    const lookB = new THREE.Vector3(0, 0.2, 0.15);
+    camera.lookAt(new THREE.Vector3().lerpVectors(lookA, lookB, diveP));
+
+    if (boardGroup.visible) {
+      updateBoardPieces(TL.states[0], TL.states[0], 1, null, null, diveP);
+    }
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // ── SCENE B: CHAMPIONSHIP OUTRO — 2.5D DEPTH-RELIEF OFFICIAL FIDE PHOTOS ──
+  if (inOutro) {
+    boardGroup.visible = false;
+    reliefGukesh.visible = false;
+    reliefSindarov.visible = false;
+
+    const isTrophy = t >= cues.trophyCut;
+    reliefHandshake.visible = !isTrophy;
+    reliefTrophy.visible = isTrophy;
+
+    const activeRelief = isTrophy ? reliefTrophy : reliefHandshake;
+    const segStart = isTrophy ? cues.trophyCut : cues.outroStart;
+    const segDur = (isTrophy ? TL.meta.duration : cues.trophyCut) - segStart;
+    const p = clamp((t - segStart) / Math.max(0.1, segDur), 0, 1);
+
+    // Continuous 3D orbital sweep right to 48.00s (0.00s static end-hold!)
+    activeRelief.position.set(0, 0.35, 0);
+    activeRelief.rotation.set(lerp(0.05, -0.05, p), lerp(-0.20, 0.20, p), 0);
+
+    camera.position.set(lerp(-1.25, 1.25, p), lerp(0.85, 0.15, p), lerp(8.6, 6.9, p));
+    camera.lookAt(0, 0.32, 0);
+
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // ── SCENE C: MAIN 3D CHESSBOARD + PHASE WAVES + RIGGED 3D HANDS + 2.5D BACKDROP ─
+  boardGroup.visible = true;
+  reliefHandshake.visible = false;
+  reliefTrophy.visible = false;
+
+  const active = getActiveState(t);
+  const st = active.state;
+  const handEv = findActiveHandEvent(t);
+
+  // Position the 2.5D Real Player Reliefs visibly right behind the 3D board so real faces parallax in 3D!
+  const isWhiteHero = handEv && handEv.handSide === 'white';
+  const isBlackHero = handEv && handEv.handSide === 'black';
+
+  reliefGukesh.visible = !isWhiteHero;
+  reliefGukesh.position.set(isBlackHero ? 0.2 : -1.5, isBlackHero ? 2.45 : 2.9, isBlackHero ? -5.8 : -7.4);
+  reliefGukesh.rotation.set(0.06, Math.sin(t * 0.65) * 0.10, 0);
+  reliefGukesh.scale.setScalar(isBlackHero ? 1.12 : 0.92);
+  reliefGukesh.userData.spot.intensity = isBlackHero ? 3.8 : 1.5;
+
+  reliefSindarov.visible = isWhiteHero || (!isBlackHero && t >= cues.openingEndStart);
+  reliefSindarov.position.set(isWhiteHero ? -0.4 : 2.1, isWhiteHero ? 2.45 : 2.9, isWhiteHero ? -5.8 : -7.4);
+  reliefSindarov.rotation.set(0.06, (isWhiteHero ? 0.18 : -0.18) + Math.cos(t * 0.65) * 0.10, 0);
+  reliefSindarov.scale.setScalar(isWhiteHero ? 1.12 : 0.92);
+  reliefSindarov.userData.spot.intensity = isWhiteHero ? 3.8 : 1.4;
+
+  // 1. Reset & Animate all 64 3D Tiles (End-of-Opening Diagonal 3D Wave + Active Square Glow + d-File Crisis!)
+  const inOpeningWave = t >= cues.openingEndStart && t <= cues.openingEndFinish;
+  const waveP = inOpeningWave ? clamp((t - cues.openingEndStart) / (cues.openingEndFinish - cues.openingEndStart), 0, 1) : -1;
+  const fromFR = st.from ? sqToFR(st.from) : null;
+  const toFR = st.to ? sqToFR(st.to) : null;
+  const kingFR = st.checkedKingSq ? sqToFR(st.checkedKingSq) : null;
+
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const tile = tiles[r][f];
+      const mat = tileBaseMats[r][f];
+      let ty = 0.0;
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 0;
+
+      if (inOpeningWave) {
+        const diag = (f + (7 - r)) / 14;
+        const d = Math.abs(waveP * 1.4 - 0.2 - diag);
+        if (d < 0.22) {
+          const wv = Math.cos((d / 0.22) * (Math.PI / 2));
+          ty += wv * 0.30;
+          mat.emissive.setHex(0xd4af37);
+          mat.emissiveIntensity = wv * 0.78;
+        }
+      }
+
+      if (fromFR && fromFR.f === f && fromFR.r === r && active.ply > 0) {
+        mat.emissive.setHex(st.color === 'w' ? 0xd4af37 : 0x3b82f6);
+        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 0.28);
+      }
+
+      if (toFR && toFR.f === f && toFR.r === r && active.ply > 0) {
+        if (active.postT >= 0 && active.postT < 0.35) {
+          const sp = active.postT / 0.35;
+          ty -= Math.sin(sp * Math.PI) * (handEv ? 0.14 : 0.06);
+        }
+        const colHex = st.promotion ? 0xff3b30
+          : st.classification === 'great' ? 0x38bdf8
+          : st.captured ? 0xe88a2e
+          : st.color === 'w' ? 0xe5be4d : 0x60a5fa;
+        mat.emissive.setHex(colHex);
+        const flash = active.postT >= 0 ? clamp(1 - active.postT / 0.45, 0, 1) : 0.25;
+        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 0.32 + flash * 0.65);
+      }
+
+      if (active.ply >= 105 && active.ply <= 107 && f === 3 && r >= 4) {
+        const pulse = 0.45 + 0.45 * Math.sin(t * 14 - r * 0.9);
+        mat.emissive.setHex(0xd93838);
+        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, pulse * 0.68);
+        if (r === 7) ty += Math.sin(t * 14) * 0.04;
+      }
+
+      if (kingFR && kingFR.f === f && kingFR.r === r && active.moveP >= 0.85) {
+        mat.emissive.setHex(0xff2d2d);
+        mat.emissiveIntensity = 0.72 + 0.28 * Math.sin(t * 26);
+      }
+
+      tile.position.y = ty;
+    }
+  }
+
+  // 2. Update 32 3D Sculpted Pieces & Check if a 3D Rigged Hand is Carrying the Active Piece!
+  let handControlledPiecePos = null;
+  if (handEv) {
+    const hSt = TL.states[handEv.ply];
+    const hand = handEv.handSide === 'white' ? WHITE_HAND : BLACK_HAND;
+    const wFrom = sqToWorld(hSt.from);
+    const wTo = sqToWorld(hSt.to);
+    const pieceGripY = hSt.piece[1] === 'Q' || hSt.piece[1] === 'K' ? 1.24 : 0.92;
+
+    const moveDur = handEv.tLand - handEv.handStart;
+    const preP = clamp((t - handEv.handStart) / moveDur, 0, 1);
+    const postP = t > handEv.tLand ? clamp((t - handEv.tLand) / Math.max(0.1, handEv.handEnd - handEv.tLand), 0, 1) : 0;
+
+    const restOffset = new THREE.Vector3(handEv.handSide === 'white' ? 1.9 : -1.9, 2.3, handEv.handSide === 'white' ? 4.4 : -4.4);
+    const gripStart = wFrom.clone().add(new THREE.Vector3(0, pieceGripY, 0));
+    const gripEnd = wTo.clone().add(new THREE.Vector3(0, pieceGripY, 0));
+
+    let curGrip = new THREE.Vector3();
+    let pinch = 0;
+    let tiltX = 0.22;
+
+    if (t < handEv.tLand) {
+      if (preP < 0.34) {
+        const ap = easeOutQuart(preP / 0.34);
+        curGrip.lerpVectors(wFrom.clone().add(restOffset), gripStart, ap);
+        pinch = lerp(0.1, 0.35, ap);
+        tiltX = lerp(0.08, 0.24, ap);
+      } else if (preP < 0.48) {
+        const pp = smoothstep((preP - 0.34) / 0.14);
+        curGrip.copy(gripStart);
+        pinch = lerp(0.35, 1.0, pp);
+        tiltX = 0.26;
+      } else {
+        const cp = easeOutExpo((preP - 0.48) / 0.52);
+        curGrip.lerpVectors(gripStart, gripEnd, cp);
+        const arcLift = Math.sin(cp * Math.PI) * 1.45;
+        curGrip.y += arcLift;
+        pinch = 1.0;
+        tiltX = lerp(0.28, 0.14, cp);
+        handControlledPiecePos = curGrip.clone().sub(new THREE.Vector3(0, pieceGripY, 0));
+      }
+    } else {
+      const rp = easeInOutCubic(postP);
+      curGrip.lerpVectors(gripEnd, wTo.clone().add(restOffset.multiplyScalar(0.85)), rp);
+      pinch = lerp(0.95, 0.08, clamp(postP * 2.5, 0, 1));
+      tiltX = lerp(0.16, 0.05, rp);
+    }
+
+    poseRiggedHand(hand, curGrip, pinch, tiltX, handEv.handSide === 'white' ? -0.08 : 0.08);
+  }
+
+  const effectiveMoveP = (handEv && active.ply === handEv.ply)
+    ? (t < handEv.tLand ? (handControlledPiecePos ? 0.5 : 0.0) : 1.0)
+    : active.moveP;
+  updateBoardPieces(st, active.prevState, effectiveMoveP, handControlledPiecePos, active.postT, 1.0);
+
+  // 3. Dynamic 3D VFX
+  if (active.ply > 0 && st.from && st.to) {
+    const wFrom = sqToWorld(st.from);
+    const wTo = sqToWorld(st.to);
+    const post = active.postT;
+
+    const trailFade = post > 0 ? clamp(1 - post / 0.45, 0, 1) : 1.0;
+    if (trailFade > 0.03) {
+      const mid = new THREE.Vector3().lerpVectors(wFrom, wTo, 0.5);
+      mid.y += handEv ? 1.55 : 0.92;
+      const curve = new THREE.QuadraticBezierCurve3(
+        wFrom.clone().setY(0.32),
+        mid,
+        wTo.clone().setY(0.32)
+      );
+      const tGeo = new THREE.TubeGeometry(curve, 24, (handEv ? 0.055 : 0.032) * trailFade, 8, false);
+      trailMat.color.setHex(st.promotion ? 0xff453a : st.classification === 'great' ? 0x38bdf8 : st.color === 'w' ? 0xf5c558 : 0x60a5fa);
+      trailMat.opacity = 0.72 * trailFade;
+      trailMesh = new THREE.Mesh(tGeo, trailMat);
+      boardGroup.add(trailMesh);
+    }
+
+    activeLight.position.set(wTo.x, 1.4, wTo.z);
+    activeLight.color.setHex(st.promotion ? 0xff453a : st.classification === 'great' ? 0x38bdf8 : 0xf5c558);
+    activeLight.intensity = post >= 0 ? clamp(1 - post / 0.55, 0, 1) * (handEv ? 5.5 : 2.2) : 1.2;
+
+    if (post >= 0 && post < 0.48) {
+      const sp = post / 0.48;
+      shockRing.position.set(wTo.x, 0.095, wTo.z);
+      shockRing.scale.setScalar(lerp(0.5, handEv ? 4.4 : st.captured ? 3.2 : 2.0, easeOutQuart(sp)));
+      shockRingMat.color.setHex(st.promotion ? 0xff453a : st.classification === 'great' ? 0x38bdf8 : 0xf5c558);
+      shockRingMat.opacity = (1 - sp) * (handEv ? 0.92 : 0.65);
+
+      if (handEv || st.captured) {
+        shockRing2.position.set(wTo.x, 0.105, wTo.z);
+        shockRing2.scale.setScalar(lerp(0.3, 2.8, easeOutExpo(sp)));
+        shockRing2.material.color.setHex(0xffffff);
+        shockRing2.material.opacity = (1 - sp) * 0.75;
+      }
+    }
+
+    if (st.captured && post >= 0 && post < 1.05) {
+      const isSuper = active.ply === 111 || active.ply === 99;
+      const specs = getShardSpecs(active.ply, isSuper);
+      const count = isSuper ? SHARD_COUNT : 20;
+      for (let i = 0; i < count; i++) {
+        const sp = specs[i];
+        if (post > sp.life) continue;
+        const m = shardMeshes[i];
+        m.visible = true;
+        const lp = post / sp.life;
+        const x = wTo.x + sp.vx * post;
+        const z = wTo.z + sp.vz * post;
+        let y = 0.55 + sp.vy * post - 0.5 * 14.5 * post * post;
+        if (y < 0.12) y = 0.12 + Math.abs(0.12 - y) * 0.42;
+        m.position.set(x, y, z);
+        m.rotation.set(sp.rx * post, sp.ry * post, sp.rx * post * 0.5);
+        m.scale.setScalar(sp.sc * (1 - lp * 0.65));
+        m.material.opacity = Math.pow(1 - lp, 1.3);
+      }
+    }
+
+    if (st.promotion && post >= 0 && post < 1.10) {
+      const pp = clamp(post / 1.10, 0, 1);
+      const fade = pp < 0.12 ? pp / 0.12 : clamp(1 - (pp - 0.12) / 0.88, 0, 1);
+      promoGroup.visible = true;
+      promoGroup.position.set(wTo.x, 0.08, wTo.z);
+      promoBeamMat.opacity = 0.58 * fade;
+      promoCoreMat.opacity = 0.85 * fade;
+      promoBeam.scale.set(1 - pp * 0.35, 1, 1 - pp * 0.35);
+      for (let i = 0; i < promoRings.length; i++) {
+        const rp = (post * 1.8 + i * 0.25) % 1.0;
+        promoRings[i].position.y = 0.2 + rp * 5.2;
+        promoRings[i].scale.setScalar(0.8 + rp * 1.4);
+        promoRings[i].material.opacity = (1 - rp) * 0.85 * fade;
+      }
+    }
+
+    if (st.inCheck && st.checkedKingSq && post >= 0 && post < 0.65) {
+      const kPos = sqToWorld(st.checkedKingSq);
+      const fade = clamp(1 - post / 0.65, 0, 1);
+      const pts = [];
+      const rnd = mulberry32(active.ply * 313 + Math.floor(t * 30));
+      for (let i = 0; i <= 10; i++) {
+        const f = i / 10;
+        const p3 = new THREE.Vector3().lerpVectors(wTo, kPos, f);
+        p3.y = 0.85 + Math.sin(f * Math.PI) * 1.15 + (i > 0 && i < 10 ? (rnd() - 0.5) * 0.35 : 0);
+        if (i > 0 && i < 10) { p3.x += (rnd() - 0.5) * 0.25; p3.z += (rnd() - 0.5) * 0.25; }
+        pts.push(p3);
+      }
+      checkArcGeo.setFromPoints(pts);
+      checkArcMat.opacity = fade * 0.95;
+
+      kingDangerRing.position.set(kPos.x, 0.14, kPos.z);
+      kingDangerRing.scale.setScalar(1.0 + 0.16 * Math.sin(t * 28));
+      kingDangerRing.material.opacity = fade * 0.9;
+    }
+  }
+
+  update3DCamera(t, active, handEv, beatPulse);
+  renderer.render(scene, camera);
+}
+
+function updateBoardPieces(st, prevSt, moveP, handPiecePos, postT, introDropP) {
+  const used = {};
+  for (const k of Object.keys(piecePoolsByCode)) {
+    used[k] = 0;
+    for (const m of piecePoolsByCode[k]) m.visible = false;
+  }
+
+  const list = moveP < 1 ? prevSt.pieces : st.pieces;
+  for (const pc of list) {
+    if (moveP < 1 && pc.sq === st.from) continue;
+    if (moveP < 1 && st.extraRookMove && pc.sq === st.extraRookMove.from) continue;
+
+    const pool = piecePoolsByCode[pc.code];
+    const idx = used[pc.code]++;
+    if (!pool || idx >= pool.length) continue;
+    const m = pool[idx];
+    m.visible = true;
+
+    const wp = sqToWorld(pc.sq);
+    let dropY = 0;
+    if (introDropP < 1) {
+      const delay = ((pc.rank + pc.file) / 14) * 0.45;
+      const dp = easeOutBack(clamp((introDropP - delay) / 0.55, 0, 1), 1.1);
+      dropY = (1 - dp) * 4.2;
+    }
+    let scY = 1, scXZ = 1;
+    if (moveP >= 1 && pc.sq === st.to && postT >= 0 && postT < 0.24) {
+      const sp = postT / 0.24;
+      const squash = Math.sin(sp * Math.PI) * 0.14 * (1 - sp);
+      scY = 1 - squash;
+      scXZ = 1 + squash * 0.6;
+    }
+    m.position.set(wp.x, wp.y + dropY, wp.z);
+    m.scale.set(scXZ, scY, scXZ);
+  }
+
+  if (moveP < 1 && st.extraRookMove) {
+    const rCode = st.color + 'R';
+    const pool = piecePoolsByCode[rCode];
+    const idx = used[rCode]++;
+    if (pool && idx < pool.length) {
+      const m = pool[idx];
+      m.visible = true;
+      const p0 = sqToWorld(st.extraRookMove.from);
+      const p1 = sqToWorld(st.extraRookMove.to);
+      m.position.lerpVectors(p0, p1, easeOutExpo(moveP));
+      m.scale.set(1, 1, 1);
+    }
+  }
+
+  if (moveP < 1 && st.from && st.to && st.piece) {
+    const code = st.piece;
+    const pool = piecePoolsByCode[code];
+    const idx = used[code]++;
+    if (pool && idx < pool.length) {
+      const m = pool[idx];
+      m.visible = true;
+      if (handPiecePos) {
+        m.position.copy(handPiecePos);
+        m.scale.set(1, 1, 1);
+      } else {
+        const p0 = sqToWorld(st.from);
+        const p1 = sqToWorld(st.to);
+        const ep = easeOutExpo(moveP);
+        m.position.lerpVectors(p0, p1, ep);
+        m.position.y += Math.sin(moveP * Math.PI) * 0.95;
+        m.scale.set(1, 1 + Math.sin(moveP * Math.PI) * 0.08, 1);
+      }
+    }
+  }
+}
+
+function update3DCamera(t, active, handEv, beatPulse) {
+  const cues = TL.cues;
+
+  // Wide Prestige Broadcast Angle — all 8 files framed cleanly inside 9:16!
+  let targetPos = new THREE.Vector3(Math.sin(t * 0.25) * 0.85, 13.4, 11.4);
+  let targetLook = new THREE.Vector3(0, 0.2, 0.15);
+
+  if (t >= cues.openingEndStart && t <= cues.openingEndFinish + 0.45) {
+    const op = smoothstep(clamp((t - cues.openingEndStart) / 1.2, 0, 1));
+    const ang = lerp(0, 0.36, op);
+    const rad = lerp(13.2, 12.2, op);
+    targetPos.set(Math.sin(ang) * rad, lerp(13.4, 9.6, op), Math.cos(ang) * rad);
+    targetLook.set(0, 0.35, -0.3);
+  } else if (t > cues.openingEndFinish + 0.45) {
+    const ang = 0.28 * Math.sin((t - cues.openingEndFinish) * 0.22);
+    targetPos.set(Math.sin(ang) * 12.4, 11.2 + Math.cos(t * 0.35) * 0.4, Math.cos(ang) * 12.2);
+    targetLook.set(0, 0.35, -0.4);
+  }
+
+  // Hero 3D Cameras — framed so BOTH foreground 3D Rigged Hand AND background 2.5D Official Player Relief shine!
+  const heroEvents = TL.schedule.filter((s) => s.tier === 'turning_3d_hand');
+  for (const ev of heroEvents) {
+    const enter = ev.handStart - 0.32;
+    const exit = (ev.holdUntil || ev.handEnd) + 0.40;
+    if (t >= enter && t <= exit) {
+      const wIn = easeOutQuart(clamp((t - enter) / 0.38, 0, 1));
+      const wOut = easeInOutCubic(clamp((exit - t) / 0.42, 0, 1));
+      const w = Math.min(wIn, wOut);
+      if (w > 0.005) {
+        const hSt = TL.states[ev.ply];
+        const toW = sqToWorld(hSt.to);
+        const drift = clamp((t - enter) / Math.max(0.2, exit - enter), 0, 1);
+
+        let heroCamPos, heroLook;
+        if (ev.camAngle === 'black_promo_close') {
+          heroCamPos = new THREE.Vector3(toW.x + lerp(4.2, 3.0, drift), lerp(3.4, 2.7, drift), toW.z + lerp(6.0, 5.1, drift));
+          heroLook = new THREE.Vector3(toW.x * 0.45, 1.35, toW.z - 1.4);
+        } else if (ev.camAngle === 'white_shatter_close') {
+          heroCamPos = new THREE.Vector3(toW.x - lerp(3.6, 2.6, drift), lerp(3.3, 2.7, drift), toW.z + lerp(5.4, 4.5, drift));
+          heroLook = new THREE.Vector3(toW.x * 0.65, 1.25, toW.z - 1.2);
+        } else if (ev.camAngle === 'white_hero_close') {
+          heroCamPos = new THREE.Vector3(toW.x + lerp(3.8, 2.7, drift), lerp(3.6, 2.9, drift), toW.z + lerp(6.6, 5.6, drift));
+          heroLook = new THREE.Vector3(toW.x - 0.35, 1.45, toW.z - 1.4);
+        } else {
+          heroCamPos = new THREE.Vector3(toW.x + lerp(4.4, 3.4, drift), lerp(4.8, 3.9, drift), toW.z + lerp(7.0, 6.0, drift));
+          heroLook = new THREE.Vector3(toW.x * 0.6, 1.15, toW.z - 0.9);
+        }
+        targetPos.lerp(heroCamPos, w);
+        targetLook.lerp(heroLook, w);
+      }
+    }
+  }
+
+  if (active.item && active.postT >= 0 && active.postT < 0.26) {
+    const decay = Math.pow(1 - active.postT / 0.26, 2);
+    const mag = active.item.tier === 'turning_3d_hand' ? 0.24 : active.state.inCheck ? 0.14 : active.state.captured ? 0.09 : 0.02;
+    targetPos.x += Math.sin(active.postT * 130) * mag * decay;
+    targetPos.y += Math.cos(active.postT * 160) * mag * decay;
+  }
+
+  camera.position.copy(targetPos);
+  camera.lookAt(targetLook);
+}
+
+// ── PRESTIGE EDITORIAL 2D HUD OVERLAY (Swiss Championship Luxury) ───────────
+function drawRoundedRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+function drawCover(c, img, x, y, w, h, focusY = 0.25) {
+  if (!img) return;
+  const ir = img.width / img.height, tr = w / h;
+  let dw, dh;
+  if (ir > tr) { dh = h; dw = dh * ir; } else { dw = w; dh = dw / ir; }
+  c.drawImage(img, x + (w - dw) * 0.5, y + (h - dh) * focusY, dw, dh);
+}
+
+function renderPrestigeHUD(t, beatPulse) {
+  hctx.clearRect(0, 0, W, H);
+  const cues = TL.cues;
+
+  // ── INTRO EDITORIAL TYPOGRAPHY OVER 2.5D DEPTH RELIEFS ────────────────────
+  if (t < cues.boardIn) {
+    const p = clamp(t / cues.boardIn, 0, 1);
+    const entry = easeOutExpo(clamp(t / 0.35, 0, 1));
+    const fadeOut = clamp((cues.boardIn - t) / 0.28, 0, 1);
+
+    hctx.save();
+    hctx.globalAlpha = fadeOut;
+    // Subtle top/bottom prestige vignette
+    const gTop = hctx.createLinearGradient(0, 0, 0, 380);
+    gTop.addColorStop(0, 'rgba(5,7,14,0.88)'); gTop.addColorStop(1, 'rgba(5,7,14,0)');
+    hctx.fillStyle = gTop; hctx.fillRect(0, 0, W, 380);
+
+    const gBot = hctx.createLinearGradient(0, H - 480, 0, H);
+    gBot.addColorStop(0, 'rgba(5,7,14,0)'); gBot.addColorStop(1, 'rgba(5,7,14,0.95)');
+    hctx.fillStyle = gBot; hctx.fillRect(0, H - 480, W, 480);
+
+    // Top Prestigious Title
+    hctx.textAlign = 'center';
+    hctx.fillStyle = '#d4af37';
+    hctx.font = '700 26px Inter';
+    hctx.fillText('FIDE WORLD CHESS CHAMPIONSHIP 2026', W / 2, 130);
+    hctx.strokeStyle = 'rgba(212,175,55,0.55)';
+    hctx.lineWidth = 1.5;
+    hctx.beginPath(); hctx.moveTo(W / 2 - 220, 152); hctx.lineTo(W / 2 + 220, 152); hctx.stroke();
+
+    hctx.fillStyle = '#f8f4ec';
+    hctx.font = '700 106px "Cormorant Garamond"';
+    hctx.fillText('Game Thirteen', W / 2, 248);
+
+    // Bottom Match Card
+    hctx.translate(W / 2, H - 250 + (1 - entry) * 50);
+    drawRoundedRect(hctx, -455, -125, 910, 235, 18);
+    hctx.fillStyle = 'rgba(8, 11, 20, 0.84)';
+    hctx.fill();
+    hctx.lineWidth = 1.5;
+    hctx.strokeStyle = 'rgba(212,175,55,0.65)';
+    hctx.stroke();
+
+    hctx.fillStyle = '#d4af37';
+    hctx.font = '800 24px "JetBrains Mono"';
+    hctx.fillText('GUKESH DOMMARAJU (5)  vs  JAVOKHIR SINDAROV (7)', 0, -64);
+
+    hctx.fillStyle = '#ffffff';
+    hctx.font = '900 66px "Bebas Neue"';
+    hctx.fillText(p < 0.52 ? 'THE CHAMPIONSHIP DECIDER' : 'ONE DRAW FOR THE CROWN', 0, 20);
+
+    hctx.fillStyle = '#cbd5e1';
+    hctx.font = '600 22px Inter';
+    hctx.fillText('PURE STOCKFISH 16 • 3D BOARD & 2.5D OFFICIAL PORTRAITS', 0, 74);
+    hctx.restore();
+
+    if (cues.boardIn - t < 0.14) {
+      hctx.fillStyle = `rgba(255, 244, 214, ${clamp(1 - (cues.boardIn - t) / 0.14, 0, 1) * 0.65})`;
+      hctx.fillRect(0, 0, W, H);
+    }
+    return;
+  }
+
+  // ── OUTRO PRESTIGE EDITORIAL CARD OVER 2.5D DEPTH-RELIEF FIDE PHOTOS ──────
+  if (t >= cues.outroStart) {
+    const isTrophy = t >= cues.trophyCut;
+    const segStart = isTrophy ? cues.trophyCut : cues.outroStart;
+    const p = clamp((t - segStart) / 0.45, 0, 1);
+    const pop = easeOutQuart(p);
+
+    const gTop = hctx.createLinearGradient(0, 0, 0, 340);
+    gTop.addColorStop(0, 'rgba(5,7,14,0.88)'); gTop.addColorStop(1, 'rgba(5,7,14,0)');
+    hctx.fillStyle = gTop; hctx.fillRect(0, 0, W, 340);
+
+    const gBot = hctx.createLinearGradient(0, H - 520, 0, H);
+    gBot.addColorStop(0, 'rgba(5,7,14,0)'); gBot.addColorStop(1, 'rgba(5,7,14,0.96)');
+    hctx.fillStyle = gBot; hctx.fillRect(0, H - 520, W, 520);
+
+    hctx.save();
+    hctx.textAlign = 'center';
+    hctx.fillStyle = '#d4af37';
+    hctx.font = '800 23px "JetBrains Mono"';
+    hctx.fillText('FIDE WORLD CHAMPIONSHIP 2026 • OFFICIAL PHOTOGRAPHY', W / 2, 132);
+    hctx.fillStyle = '#f8f4ec';
+    hctx.font = '700 80px "Cormorant Garamond"';
+    hctx.fillText(isTrophy ? '19th World Chess Champion' : 'Draw Agreed • Game 13', W / 2, 222);
+
+    hctx.translate(W / 2, H - 270 + (1 - pop) * 40);
+    drawRoundedRect(hctx, -460, -145, 920, 275, 18);
+    hctx.fillStyle = 'rgba(8, 11, 20, 0.88)';
+    hctx.fill();
+    hctx.lineWidth = 2;
+    hctx.strokeStyle = '#d4af37';
+    hctx.stroke();
+
+    if (!isTrophy) {
+      hctx.fillStyle = '#d4af37';
+      hctx.font = '800 26px "JetBrains Mono"';
+      hctx.fillText('STOCKFISH 16: 0.00 • 69 MOVES • ZERO BLUNDERS', 0, -76);
+      hctx.fillStyle = '#ffffff';
+      hctx.font = '900 106px "Bebas Neue"';
+      hctx.fillText('FINAL SCORE  7½ — 5½', 0, 28);
+      hctx.fillStyle = '#cbd5e1';
+      hctx.font = '700 28px Inter';
+      hctx.fillText('SINDAROV 96.6%  •  GUKESH 96.7%', 0, 92);
+    } else {
+      hctx.fillStyle = '#d4af37';
+      hctx.font = '800 26px "JetBrains Mono"';
+      hctx.fillText('UZBEKISTAN • WORLD CHAMPION 2026', 0, -78);
+      hctx.fillStyle = '#ffffff';
+      hctx.font = '900 104px "Bebas Neue"';
+      hctx.fillText('JAVOKHIR SINDAROV', 0, 26);
+      hctx.fillStyle = '#e2e8f0';
+      hctx.font = '700 26px "JetBrains Mono"';
+      hctx.fillText('7½ — 5½  vs  GUKESH DOMMARAJU  •  96.6% ACCURACY', 0, 92);
+    }
+    hctx.restore();
+
+    if (t - segStart < 0.16) {
+      hctx.fillStyle = `rgba(255, 245, 220, ${clamp(1 - (t - segStart) / 0.16, 0, 1) * 0.65})`;
+      hctx.fillRect(0, 0, W, H);
+    }
+    return;
+  }
+
+  // ── MAIN BOARD PRESTIGE BROADCAST CHROME (Compact so 3D Board & Hands shine!) ─
+  const active = getActiveState(t);
+  const st = active.state;
+  const prev = active.prevState;
+  const smoothP = easeOutQuart(active.moveP);
+  const curEval = lerp(prev.evalPawns, st.evalPawns, smoothP);
+  const curWin = lerp(prev.winPct, st.winPct, smoothP);
+  const moveNum = Math.max(1, Math.ceil(active.ply / 2));
+
+  // Top Header Strip
+  hctx.save();
+  drawRoundedRect(hctx, 48, 42, 984, 48, 10);
+  hctx.fillStyle = 'rgba(8, 11, 20, 0.82)';
+  hctx.fill();
+  hctx.lineWidth = 1;
+  hctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+  hctx.stroke();
+
+  hctx.fillStyle = '#d4af37';
+  hctx.font = '800 20px "JetBrains Mono"';
+  hctx.textAlign = 'left';
+  hctx.fillText('FIDE WORLD CHAMPIONSHIP 2026 • GAME 13', 70, 73);
+  hctx.fillStyle = '#f8f4ec';
+  hctx.textAlign = 'right';
+  hctx.fillText(`MOVE ${moveNum} / 69  •  ${st.moveLabel}`, 1010, 73);
+  hctx.restore();
+
+  // Top Compact Player Strip (Gukesh)
+  drawCompactPlayerBar(48, 104, 984, 98, {
+    img: HUD_IMGS.gukeshPortrait,
+    name: 'GUKESH DOMMARAJU',
+    meta: 'IND 2783 • 96.7% ACC',
+    score: '5',
+    active: st.color === 'w',
+    accent: '#d94646',
+  });
+
+  // Sleek Champagne-Gold & Obsidian Eval Bar + Live Mini Sparkline (y=214..286)
+  hctx.save();
+  drawRoundedRect(hctx, 48, 214, 984, 74, 12);
+  hctx.fillStyle = 'rgba(8, 11, 20, 0.84)';
+  hctx.fill();
+  hctx.lineWidth = 1;
+  hctx.strokeStyle = 'rgba(212, 175, 55, 0.30)';
+  hctx.stroke();
+
+  const bx = 68, by = 228, bw = 944, bh = 18;
+  const wShare = clamp(curWin / 100, 0.06, 0.94);
+  const splitX = bx + bw * wShare;
+  hctx.save();
+  drawRoundedRect(hctx, bx, by, bw, bh, 6);
+  hctx.clip();
+  hctx.fillStyle = '#1e2436';
+  hctx.fillRect(bx, by, bw, bh);
+  const wg = hctx.createLinearGradient(bx, by, splitX, by);
+  wg.addColorStop(0, '#f5f0e6'); wg.addColorStop(1, '#e5c158');
+  hctx.fillStyle = wg;
+  hctx.fillRect(bx, by, splitX - bx, bh);
+  hctx.fillStyle = 'rgba(255,255,255,0.5)';
+  hctx.fillRect(bx + bw / 2 - 1, by, 2, bh);
+  hctx.restore();
+
+  const evStr = (curEval >= 0 ? '+' : '') + curEval.toFixed(2);
+  hctx.fillStyle = curEval >= -0.05 ? '#e5c158' : '#f87171';
+  hctx.font = '800 22px "JetBrains Mono"';
+  hctx.textAlign = 'left';
+  hctx.fillText(`STOCKFISH 16  ${evStr}`, bx, 274);
+
+  // Live Mini Eval Sparkline
+  const gx = 380, gy = 254, gw = 410, gh = 26;
+  hctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  hctx.lineWidth = 1;
+  hctx.beginPath(); hctx.moveTo(gx, gy + gh / 2); hctx.lineTo(gx + gw, gy + gh / 2); hctx.stroke();
+  if (active.ply > 0) {
+    hctx.beginPath();
+    for (let i = 0; i <= active.ply; i++) {
+      const px = gx + (i / 137) * gw;
+      const py = gy + gh / 2 - (clamp(TL.states[i].evalPawns, -2.5, 2.5) / 2.5) * (gh * 0.44);
+      if (i === 0) hctx.moveTo(px, py); else hctx.lineTo(px, py);
+    }
+    hctx.strokeStyle = '#d4af37';
+    hctx.lineWidth = 2.2;
+    hctx.stroke();
+  }
+
+  hctx.textAlign = 'right';
+  hctx.fillStyle = '#cbd5e1';
+  hctx.font = '700 20px "JetBrains Mono"';
+  const phaseLabel = active.ply <= 20 ? 'PHASE I: OPENING'
+    : active.ply < 85 ? 'PHASE II: MIDDLEGAME'
+    : active.ply < 108 ? 'PHASE III: ENDGAME'
+    : active.ply <= 111 ? 'CRISIS ON d1'
+    : 'FINAL CHECKS';
+  hctx.fillText(phaseLabel, bx + bw, 274);
+  hctx.restore();
+
+  // Bottom Compact Player Strip (Sindarov) + Prestige Equalizer Strip
+  drawCompactPlayerBar(48, 1694, 984, 98, {
+    img: HUD_IMGS.sindarovPortrait,
+    name: 'JAVOKHIR SINDAROV',
+    meta: 'UZB 2726 • 96.6% ACC',
+    score: '7',
+    active: st.color === 'b' || active.ply === 0,
+    accent: '#d4af37',
+  });
+
+  // Slim Bottom Editorial Footer with Champagne-Gold Beat Visualizer
+  hctx.save();
+  drawRoundedRect(hctx, 48, 1806, 984, 68, 12);
+  hctx.fillStyle = 'rgba(8, 11, 20, 0.82)';
+  hctx.fill();
+  hctx.lineWidth = 1;
+  hctx.strokeStyle = 'rgba(212, 175, 55, 0.30)';
+  hctx.stroke();
+
+  hctx.fillStyle = '#d4af37';
+  hctx.font = '700 20px "Cormorant Garamond"';
+  hctx.textAlign = 'left';
+  hctx.fillText('LIVE 3D BOARD & 2.5D OFFICIAL PORTRAIT SIMULATION • ZERO BLUNDERS', 72, 1847);
+
+  const secIdx = clamp(Math.floor(t), 0, TL.energy1Hz.length - 1);
+  const eLvl = TL.energy1Hz[secIdx] || 0.6;
+  for (let b = 0; b < 16; b++) {
+    const wave = 0.3 + 0.7 * Math.abs(Math.sin(t * (6.5 + b * 0.5) + b * 0.7));
+    const bh2 = clamp(8 + wave * 34 * eLvl + beatPulse * 12, 6, 46);
+    hctx.fillStyle = b % 3 === 0 ? '#e5c158' : 'rgba(245, 240, 230, 0.55)';
+    drawRoundedRect(hctx, 820 + b * 12, 1862 - bh2, 6, bh2, 3);
+    hctx.fill();
+  }
+  hctx.restore();
+
+  // ── CEREMONIAL PHASE & TURNING-POINT EDITORIAL RIBBONS (ZERO OVERLAP!) ────
+  renderCeremonialRibbon(t, active);
+}
+
+function drawCompactPlayerBar(x, y, w, h, info) {
+  hctx.save();
+  drawRoundedRect(hctx, x, y, w, h, 14);
+  hctx.fillStyle = 'rgba(8, 11, 20, 0.85)';
+  hctx.fill();
+  hctx.lineWidth = info.active ? 2.2 : 1;
+  hctx.strokeStyle = info.active ? info.accent : 'rgba(148, 163, 184, 0.25)';
+  hctx.stroke();
+
+  // Circular Official FIDE Portrait
+  const pr = 36, px = x + 52, py = y + h / 2;
+  hctx.save();
+  hctx.beginPath(); hctx.arc(px, py, pr, 0, Math.PI * 2); hctx.clip();
+  drawCover(hctx, info.img, px - pr, py - pr, pr * 2, pr * 2, 0.22);
+  hctx.restore();
+  hctx.beginPath(); hctx.arc(px, py, pr, 0, Math.PI * 2);
+  hctx.lineWidth = 2.5; hctx.strokeStyle = info.accent; hctx.stroke();
+
+  hctx.textAlign = 'left';
+  hctx.fillStyle = '#f8f4ec';
+  hctx.font = '900 38px "Bebas Neue"';
+  hctx.fillText(info.name, x + 106, y + 48);
+  hctx.fillStyle = '#94a3b8';
+  hctx.font = '700 19px "JetBrains Mono"';
+  hctx.fillText(info.meta, x + 106, y + 78);
+
+  // Score badge
+  drawRoundedRect(hctx, x + w - 82, y + 16, 62, 66, 10);
+  hctx.fillStyle = info.accent;
+  hctx.fill();
+  hctx.textAlign = 'center';
+  hctx.fillStyle = '#060811';
+  hctx.font = '900 48px "Bebas Neue"';
+  hctx.fillText(info.score, x + w - 51, y + 66);
+  hctx.restore();
+}
+
+function renderCeremonialRibbon(t, active) {
+  const cues = TL.cues;
+  let kTag = null, kMain = null, accent = '#d4af37', pIn = 1, pOut = 1;
+
+  // 1. END OF OPENING CEREMONY (6.35s -> 7.45s)
+  if (t >= cues.openingEndStart && t <= cues.openingEndFinish + 0.15) {
+    const dur = (cues.openingEndFinish + 0.15) - cues.openingEndStart;
+    const lt = t - cues.openingEndStart;
+    kTag = 'END OF OPENING • SICILIAN ALAPIN';
+    kMain = 'MIDDLEGAME BEGINS';
+    accent = '#d4af37';
+    pIn = clamp(lt / 0.18, 0, 1);
+    pOut = clamp((dur - lt) / 0.20, 0, 1);
+  }
+  // 2. MID-GAME PRECISION STAT FLASH (Drop #2 ~9.10s)
+  else if (t >= cues.statFlash && t < cues.statFlash + 0.90) {
+    const lt = t - cues.statFlash;
+    kTag = 'PURE STOCKFISH 16 PRECISION';
+    kMain = '96.6%  vs  96.7% • 0 BLUNDERS';
+    accent = '#e5c158';
+    pIn = clamp(lt / 0.16, 0, 1);
+    pOut = clamp((0.90 - lt) / 0.18, 0, 1);
+  }
+  // 3. PRESSURE SHIFT ON 27... Qxc8 (ply 54)
+  else if (active.item && active.item.tier === 'pressure_shift' && active.postT >= -0.05 && active.postT < 0.85) {
+    const lt = active.postT + 0.05;
+    kTag = active.item.subBadge;
+    kMain = active.item.badge;
+    accent = '#d94646';
+    pIn = clamp(lt / 0.15, 0, 1);
+    pOut = clamp((0.85 - active.postT) / 0.18, 0, 1);
+  }
+  // 4. ALL 4 MAJOR 3D-HAND TURNING POINTS (43. Qb5!, 50. Nxe6!, 54... d1=Q, 56. Qxd1!)
+  else {
+    for (const ev of TL.schedule) {
+      if (ev.tier === 'turning_3d_hand' && t >= ev.handStart + 0.15 && t <= (ev.holdUntil || ev.handEnd)) {
+        const endT = ev.holdUntil || ev.handEnd;
+        const lt = t - (ev.handStart + 0.15);
+        kTag = ev.subBadge;
+        kMain = ev.badge;
+        accent = ev.accent || '#d4af37';
+        pIn = clamp(lt / 0.18, 0, 1);
+        pOut = clamp((endT - t) / 0.18, 0, 1);
+        break;
+      }
+    }
+  }
+
+  if (!kMain) return;
+  const vis = Math.min(easeOutBack(pIn, 1.3), smoothstep(pOut));
+  if (vis <= 0.02) return;
+
+  hctx.save();
+  hctx.translate(W / 2, 366);
+  hctx.scale(lerp(0.84, 1.0, vis), lerp(0.84, 1.0, vis));
+  hctx.globalAlpha = clamp(Math.min(pIn * 2.2, pOut * 2.2), 0, 1);
+
+  drawRoundedRect(hctx, -370, -52, 740, 104, 14);
+  hctx.fillStyle = 'rgba(8, 11, 20, 0.90)';
+  hctx.fill();
+  hctx.lineWidth = 2;
+  hctx.strokeStyle = accent;
+  hctx.stroke();
+
+  hctx.textAlign = 'center';
+  hctx.fillStyle = accent;
+  hctx.font = '800 21px "JetBrains Mono"';
+  hctx.fillText(kTag, 0, -14);
+  hctx.fillStyle = '#f8f4ec';
+  hctx.font = '900 54px "Bebas Neue"';
+  hctx.fillText(kMain, 0, 38);
+  hctx.restore();
+}
+
+// ── GLOBAL PLAYWRIGHT HOOKS ──────────────────────────────────────────────────
+function loadImg(src) {
+  return new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = src;
+  });
+}
+
+window.__initTimeline = async function(timeline) {
+  TL = timeline;
+  const [
+    gImg, sImg,
+    gCol, gDep, sCol, sDep, hCol, hDep, tCol, tDep
+  ] = await Promise.all([
+    loadImg(TL.assets.gukeshPortrait),
+    loadImg(TL.assets.sindarovPortrait),
+    loadTex(TL.assets.gukeshPortrait, true),
+    loadTex(TL.assets.depthMaps.gukesh, false),
+    loadTex(TL.assets.sindarovPortrait, true),
+    loadTex(TL.assets.depthMaps.sindarov, false),
+    loadTex(TL.assets.handshakePhoto, true),
+    loadTex(TL.assets.depthMaps.handshake, false),
+    loadTex(TL.assets.trophyPhoto, true),
+    loadTex(TL.assets.depthMaps.trophy, false),
+  ]);
+
+  HUD_IMGS.gukeshPortrait = gImg;
+  HUD_IMGS.sindarovPortrait = sImg;
+
+  reliefGukesh = create25DRelief(gCol, gDep, 3.6, 4.8, 0.82, '#d94646');
+  reliefSindarov = create25DRelief(sCol, sDep, 3.6, 4.8, 0.82, '#d4af37');
+  reliefHandshake = create25DRelief(hCol, hDep, 6.2, 4.6, 0.72, '#d4af37');
+  reliefTrophy = create25DRelief(tCol, tDep, 6.2, 4.6, 0.78, '#d4af37');
+
+  reliefGroup.add(reliefGukesh, reliefSindarov, reliefHandshake, reliefTrophy);
+  await document.fonts.ready;
+  return true;
+};
+
+window.__seekTo = function(frameIdx) {
+  if (!TL) return;
+  const t = frameIdx / TL.meta.fps;
+  const beatPulse = getBeatPulse(t);
+  update3DScene(t, beatPulse);
+  renderPrestigeHUD(t, beatPulse);
+};
+</script>
+</body>
+</html>

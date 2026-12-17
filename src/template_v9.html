@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Chess Shorts V8 — Game 13 SF19 D24 Viral Prestige</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@500;700;800;900&family=JetBrains+Mono:wght@600;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #060a12;
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #mainCanvas {
+    display: block;
+    width: 1080px;
+    height: 1920px;
+  }
+</style>
+</head>
+<body>
+<canvas id="mainCanvas" width="1080" height="1920"></canvas>
+
+<script>
+(() => {
+  const W = 1080, H = 1920;
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let TL = null;
+  let IMGS = {};
+  let PIECES = {};
+  const SHARDS_CACHE = new Map();
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
+  const easeOutExpo = (t) => { const x = clamp(t, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+  const easeOutQuart = (t) => { const x = clamp(t, 0, 1); return 1 - Math.pow(1 - x, 4); };
+  const easeInOutCubic = (t) => { const x = clamp(t, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const easeOutBack = (t, s = 1.65) => { const x = clamp(t, 0, 1) - 1; return 1 + (s + 1) * x * x * x + s * x * x; };
+
+  function sqToFR(sq) {
+    return { f: sq.charCodeAt(0) - 97, r: 8 - parseInt(sq[1], 10) };
+  }
+
+  function loadImg(src) {
+    return new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Failed: ' + src));
+      i.src = src;
+    });
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawCover(img, x, y, w, h, scale = 1, ox = 0, oy = 0, focusY = 0.25) {
+    if (!img) return;
+    const ir = img.width / img.height, tr = w / h;
+    let dw, dh;
+    if (ir > tr) { dh = h * scale; dw = dh * ir; } else { dw = w * scale; dh = dw / ir; }
+    ctx.drawImage(img, x + (w - dw) * 0.5 + ox, y + (h - dh) * focusY + oy, dw, dh);
+  }
+
+  // Full-width uncropped framing for wide duel photos so side players NEVER get cropped off!
+  function drawContainWidth(img, x, y, w, h, scale = 1, focusY = 0.5) {
+    if (!img) return;
+    const dw = w * scale;
+    const dh = dw / (img.width / img.height);
+    ctx.drawImage(img, x + (w - dw) * 0.5, y + (h - dh) * focusY, dw, dh);
+  }
+
+  // =========================================================================
+  // CHESS.COM 10-TIER VECTOR CLASSIFICATION TAXONOMY
+  // =========================================================================
+  const CLS_META = {
+    book:       { color: '#A88865', fg: '#ffffff', label: 'BOOK',       short: 'Book', big: false },
+    brilliant:  { color: '#1BADA6', fg: '#ffffff', label: 'BRILLIANT',  short: '!!',   big: true  },
+    great:      { color: '#38BDF8', fg: '#ffffff', label: 'GREAT',      short: '!',    big: true  },
+    best:       { color: '#81B64C', fg: '#ffffff', label: 'BEST',       short: '★',    big: false },
+    excellent:  { color: '#63B346', fg: '#ffffff', label: 'EXCELLENT',  short: '👍',   big: false },
+    good:       { color: '#95B776', fg: '#ffffff', label: 'GOOD',       short: '✓',    big: false },
+    inaccuracy: { color: '#F7C631', fg: '#1e293b', label: 'INACCURACY', short: '?!',   big: true  },
+    mistake:    { color: '#E6912C', fg: '#ffffff', label: 'MISTAKE',    short: '?',    big: true  },
+    miss:       { color: '#FF7769', fg: '#ffffff', label: 'MISS',       short: '✕',    big: true  },
+    blunder:    { color: '#CA3431', fg: '#ffffff', label: 'BLUNDER',    short: '??',   big: true  },
+  };
+
+  function drawStar(cx, cy, rOuter, rInner) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawClassBadge(cx, cy, r, cls, alpha = 1.0, showGlow = false) {
+    const m = CLS_META[cls] || CLS_META.good;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.globalAlpha = alpha;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = m.color;
+    if (showGlow) { ctx.shadowColor = m.color; ctx.shadowBlur = r * 0.7; }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(1.5, r * 0.13);
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = m.fg;
+    ctx.strokeStyle = m.fg;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (cls === 'best') {
+      drawStar(0, 0.5, r * 0.58, r * 0.25);
+    } else if (cls === 'book') {
+      const bw = r * 0.50, bh = r * 0.36;
+      ctx.lineWidth = Math.max(1.4, r * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(0, -bh * 0.75);
+      ctx.lineTo(-bw, -bh * 0.95); ctx.lineTo(-bw, bh * 0.75); ctx.lineTo(0, bh);
+      ctx.lineTo(bw, bh * 0.75); ctx.lineTo(bw, -bh * 0.95); ctx.lineTo(0, -bh * 0.75);
+      ctx.lineTo(0, bh);
+      ctx.stroke();
+    } else if (cls === 'good') {
+      ctx.lineWidth = Math.max(1.8, r * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, r * 0.04);
+      ctx.lineTo(-r * 0.10, r * 0.38);
+      ctx.lineTo(r * 0.46, -r * 0.34);
+      ctx.stroke();
+    } else if (cls === 'excellent') {
+      // Crisp geometric thumbs-up silhouette
+      ctx.save();
+      ctx.scale(r / 18, r / 18);
+      ctx.beginPath();
+      // Wrist/palm block
+      ctx.rect(-7, -2, 4, 10);
+      ctx.moveTo(-2, 8); ctx.lineTo(5, 8); ctx.arc(6.5, 5, 2.5, Math.PI/2, -Math.PI/2, true);
+      ctx.lineTo(7, -3); ctx.lineTo(1.5, -3);
+      ctx.lineTo(2.5, -8.5); ctx.arc(1.2, -9.2, 1.8, 0, Math.PI, true);
+      ctx.lineTo(-2, -2); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (cls === 'miss') {
+      ctx.lineWidth = Math.max(2.0, r * 0.20);
+      const d = r * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(-d, -d); ctx.lineTo(d, d);
+      ctx.moveTo(d, -d); ctx.lineTo(-d, d);
+      ctx.stroke();
+    } else {
+      const txt = m.short;
+      ctx.font = `900 ${Math.round(r * (txt.length > 1 ? 0.96 : 1.18))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 0, 1);
+    }
+    ctx.restore();
+  }
+
+  // Pre-seeded ambient embers
+  const EMBERS = [];
+  {
+    const rnd = mulberry32(202608);
+    for (let i = 0; i < 58; i++) {
+      EMBERS.push({
+        x: rnd() * W, y: rnd() * H,
+        vx: (rnd() - 0.5) * 28, vy: -24 - rnd() * 54,
+        r: 1.5 + rnd() * 3.4, ph: rnd() * 6.28,
+        emerald: rnd() < 0.58, a: 0.24 + rnd() * 0.52,
+      });
+    }
+  }
+
+  function drawEmbers(t, mode = 'mixed', intensity = 1.0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const e of EMBERS) {
+      const px = ((e.x + e.vx * t) % W + W) % W;
+      const py = ((e.y + e.vy * t) % H + H) % H;
+      const fl = 0.55 + 0.45 * Math.sin(t * 4.4 + e.ph);
+      const a = e.a * fl * intensity;
+      let col = e.emerald ? 'rgba(16, 185, 129,' : 'rgba(245, 158, 11,';
+      if (mode === 'crimson') col = e.emerald ? 'rgba(239, 68, 68,' : 'rgba(251, 146, 60,';
+      else if (mode === 'gold') col = 'rgba(251, 191, 36,';
+      const g = ctx.createRadialGradient(px, py, 0, px, py, e.r * 3.2);
+      g.addColorStop(0, `${col} ${a})`);
+      g.addColorStop(1, `${col} 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, e.r * 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function getShards(ply, count, superMode) {
+    const k = `${ply}_${count}`;
+    if (SHARDS_CACHE.has(k)) return SHARDS_CACHE.get(k);
+    const rnd = mulberry32(ply * 8191 + 17);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const spd = (superMode ? 250 : 155) + rnd() * (superMode ? 480 : 280);
+      arr.push({
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - (40 + rnd() * 90),
+        rot: rnd() * 6.28, vrot: (rnd() - 0.5) * 16,
+        size: (superMode ? 7.5 : 5) + rnd() * (superMode ? 13 : 8),
+        spark: rnd() < 0.44, cType: rnd(), life: 0.36 + rnd() * 0.44,
+      });
+    }
+    SHARDS_CACHE.set(k, arr);
+    return arr;
+  }
+
+  function getBeatPulse(t) {
+    if (!TL) return 0;
+    let p = 0;
+    for (let i = 0; i < TL.heroHits.length; i++) {
+      const dt = t - TL.heroHits[i].t_sec;
+      if (dt >= -0.02 && dt < 0.25) {
+        const v = Math.max(0, 1 - Math.abs(dt) / 0.22) * TL.heroHits[i].strength;
+        if (v > p) p = v;
+      }
+    }
+    return clamp(p, 0, 1);
+  }
+
+  function drawLightning2D(x1, y1, x2, y2, seed, color, alpha, width = 4.5) {
+    if (alpha <= 0.02) return;
+    const rnd = mulberry32(seed);
+    const segs = 9;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const pts = [{ x: x1, y: y1 }];
+    for (let i = 1; i < segs; i++) {
+      const f = i / segs;
+      const j = (rnd() - 0.5) * 38 * Math.sin(f * Math.PI);
+      pts.push({ x: x1 + dx * f + nx * j, y: y1 + dy * f + ny * j });
+    }
+    pts.push({ x: x2, y: y2 });
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha * 0.58;
+    ctx.lineWidth = width * 3.8;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = color; ctx.shadowBlur = 24;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.lineWidth = width;
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrow2D(x1, y1, x2, y2, color, alpha, width = 14, dashed = false) {
+    if (alpha <= 0.02) return;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) return;
+    const ang = Math.atan2(dy, dx);
+    const headLen = Math.min(34, len * 0.35);
+    const ex = x2 - Math.cos(ang) * (headLen * 0.65);
+    const ey = y2 - Math.sin(ang) * (headLen * 0.65);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+    if (dashed) ctx.setLineDash([18, 12]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(ang - 0.48), y2 - headLen * Math.sin(ang - 0.48));
+    ctx.lineTo(x2 - headLen * Math.cos(ang + 0.48), y2 - headLen * Math.sin(ang + 0.48));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // SCENE 1A & 1B: FIXED FULL-STAGE 2-STAGE INTRO
+  // =========================================================================
+  function renderIntro(t, beatPulse) {
+    const splitT = TL.cues.introSplitCut;
+    const endT = TL.cues.boardIn;
+
+    // ── STAGE 0A: 3-Band Widescreen Arena Montage (ZERO player cropping!) ───
+    if (t < splitT) {
+      const p = clamp(t / splitT, 0, 1);
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle F1 telemetry grid
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.075)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 72) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 72) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      ctx.restore();
+
+      const slideIn = easeOutExpo(clamp(t / 0.25, 0, 1));
+
+      // TOP BAND: Dual Authentic Close-Up Portraits (Sindarov left + Gukesh right!)
+      const topY = 48, topH = 510, cardW = 488;
+      // Left Card: Sindarov
+      ctx.save();
+      drawRoundedRect(38, topY, cardW, topH, 20);
+      ctx.clip();
+      drawCover(IMGS.sindarovMid, 38, topY, cardW, topH, lerp(1.03, 1.12, p), (1 - slideIn) * -36, 0, 0.16);
+      const sg = ctx.createLinearGradient(0, topY + topH - 150, 0, topY + topH);
+      sg.addColorStop(0, 'rgba(6, 78, 59, 0)'); sg.addColorStop(1, 'rgba(4, 24, 20, 0.92)');
+      ctx.fillStyle = sg; ctx.fillRect(38, topY, cardW, topH);
+      ctx.restore();
+      drawRoundedRect(38, topY, cardW, topH, 20);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#10b981'; ctx.stroke();
+      ctx.save();
+      ctx.fillStyle = '#6ee7b7'; ctx.font = '800 22px "JetBrains Mono"';
+      ctx.fillText('SINDAROV • 2782', 62, topY + topH - 24);
+      ctx.restore();
+
+      // Right Card: Gukesh
+      ctx.save();
+      drawRoundedRect(W - 38 - cardW, topY, cardW, topH, 20);
+      ctx.clip();
+      drawCover(IMGS.gukeshChair, W - 38 - cardW, topY, cardW, topH, lerp(1.03, 1.12, p), (1 - slideIn) * 36, 0, 0.16);
+      const gg = ctx.createLinearGradient(0, topY + topH - 150, 0, topY + topH);
+      gg.addColorStop(0, 'rgba(69, 10, 10, 0)'); gg.addColorStop(1, 'rgba(35, 8, 8, 0.92)');
+      ctx.fillStyle = gg; ctx.fillRect(W - 38 - cardW, topY, cardW, topH);
+      ctx.restore();
+      drawRoundedRect(W - 38 - cardW, topY, cardW, topH, 20);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#ef4444'; ctx.stroke();
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fca5a5'; ctx.font = '800 22px "JetBrains Mono"';
+      ctx.fillText('GUKESH • 2710', W - 62, topY + topH - 24);
+      ctx.restore();
+
+      drawEmbers(t, 'mixed', 1.15);
+
+      // CENTER BAND: Massive Slam Typography
+      const pop = easeOutBack(clamp(t / 0.28, 0, 1), 1.32);
+      const exitZoom = p > 0.84 ? lerp(1.0, 1.10, easeInOutCubic((p - 0.84) / 0.16)) : 1.0;
+
+      ctx.save();
+      ctx.translate(W / 2, 875);
+      ctx.scale(pop * exitZoom, pop * exitZoom);
+      ctx.textAlign = 'center';
+
+      drawRoundedRect(-385, -264, 770, 48, 10);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)'; ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.font = '800 22px "JetBrains Mono"';
+      ctx.fillText(TL.meta.event, 0, -232);
+
+      ctx.font = '400 166px "Bebas Neue", Impact, sans-serif';
+      ctx.shadowColor = 'rgba(0,0,0,0.92)'; ctx.shadowBlur = 28;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('FINAL GAME.', 0, -54, 960);
+
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.72)'; ctx.shadowBlur = 40;
+      ctx.fillStyle = '#10b981';
+      ctx.fillText('WORLD TITLE.', 0, 110, 960);
+      ctx.shadowBlur = 0;
+
+      drawRoundedRect(-468, 152, 936, 54, 8);
+      ctx.fillStyle = '#dc2626'; ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 23px "JetBrains Mono"';
+      ctx.fillText(`69 MOVES  •  1 PROMOTION  •  CHESS.COM EXACT REVIEW  •  1 CROWN`, 0, 187, 900);
+      ctx.restore();
+
+      // BOTTOM BAND: Full-Width Uncropped Geneva Championship Arena Photograph (shows BOTH players!)
+      const bx = 38, by = 1188, bw = W - 76, bh = 634;
+      ctx.save();
+      drawRoundedRect(bx, by, bw, bh, 22);
+      ctx.clip();
+      drawContainWidth(IMGS.duelWide, bx, by, bw, bh, lerp(1.00, 1.06, p), 0.50);
+      const bVig = ctx.createLinearGradient(0, by, 0, by + bh);
+      bVig.addColorStop(0, 'rgba(6, 10, 18, 0.35)');
+      bVig.addColorStop(0.28, 'rgba(6, 10, 18, 0)');
+      bVig.addColorStop(0.80, 'rgba(6, 10, 18, 0)');
+      bVig.addColorStop(1, 'rgba(6, 10, 18, 0.45)');
+      ctx.fillStyle = bVig; ctx.fillRect(bx, by, bw, bh);
+      ctx.restore();
+
+      drawRoundedRect(bx, by, bw, bh, 22);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)'; ctx.stroke();
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 19px "JetBrains Mono"';
+      ctx.fillText('OFFICIAL FIDE PHOTO • SINDAROV VS GUKESH IN GENEVA', W / 2, by + bh + 34);
+      ctx.restore();
+      return;
+    }
+
+    // ── STAGE 0B: DIAGONAL SPLIT-SCREEN "SINDAROV VS GUKESH" ─────────────────
+    const p = clamp((t - splitT) / (endT - splitT), 0, 1);
+    const enter = easeOutExpo(clamp((t - splitT) / 0.24, 0, 1));
+    ctx.fillStyle = '#060a12';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top-Right: Sindarov
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(W, 0);
+    ctx.lineTo(W, H * 0.44); ctx.lineTo(0, H * 0.58);
+    ctx.closePath();
+    ctx.clip();
+    const sGrad = ctx.createLinearGradient(0, 0, W, H * 0.55);
+    sGrad.addColorStop(0, '#042f2e'); sGrad.addColorStop(0.55, '#0d9488'); sGrad.addColorStop(1, '#064e3b');
+    ctx.fillStyle = sGrad; ctx.fillRect(0, 0, W, H * 0.62);
+    ctx.globalAlpha = 0.94;
+    drawCover(IMGS.sindarovOpen, W * 0.22, 20, W * 0.80, H * 0.58, lerp(1.06, 1.18, p), (1 - enter) * 90, 0, 0.16);
+    const sMask = ctx.createLinearGradient(0, 0, W * 0.55, 0);
+    sMask.addColorStop(0, 'rgba(4, 34, 32, 0.90)'); sMask.addColorStop(1, 'rgba(4, 34, 32, 0)');
+    ctx.fillStyle = sMask; ctx.fillRect(0, 0, W, H * 0.62);
+    ctx.restore();
+
+    // Bottom-Left: Gukesh
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.58); ctx.lineTo(W, H * 0.44);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.clip();
+    const gGrad = ctx.createLinearGradient(0, H * 0.45, W, H);
+    gGrad.addColorStop(0, '#450a0a'); gGrad.addColorStop(0.55, '#b91c1c'); gGrad.addColorStop(1, '#7c2d12');
+    ctx.fillStyle = gGrad; ctx.fillRect(0, H * 0.42, W, H * 0.60);
+    ctx.globalAlpha = 0.94;
+    drawCover(IMGS.gukeshOpen, -W * 0.04, H * 0.46, W * 0.78, H * 0.56, lerp(1.06, 1.18, p), -(1 - enter) * 90, 0, 0.18);
+    const gMask = ctx.createLinearGradient(W * 0.45, 0, W, 0);
+    gMask.addColorStop(0, 'rgba(60, 10, 10, 0)'); gMask.addColorStop(1, 'rgba(35, 8, 8, 0.92)');
+    ctx.fillStyle = gMask; ctx.fillRect(0, H * 0.42, W, H * 0.60);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.58); ctx.lineTo(W, H * 0.44);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5 + beatPulse * 5;
+    ctx.shadowColor = '#10b981'; ctx.shadowBlur = 28;
+    ctx.stroke();
+    ctx.restore();
+
+    drawEmbers(t, 'mixed', 1.15);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
+    ctx.font = '800 24px "JetBrains Mono"';
+    ctx.fillText('GENEVA 2026  •  CHAMPIONSHIP MATCH POINT', W / 2, 104);
+
+    ctx.textAlign = 'left';
+    const sx = 56 - (1 - enter) * 80;
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = '800 24px "JetBrains Mono"';
+    ctx.fillText(`UZB  •  ELO ${TL.meta.whiteRating}`, sx, 224);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '400 124px "Bebas Neue", Impact, sans-serif';
+    ctx.shadowBlur = 22;
+    ctx.fillText('SINDAROV', sx, 326);
+    ctx.shadowBlur = 0;
+    drawRoundedRect(sx, 344, 344, 42, 6);
+    ctx.fillStyle = '#059669'; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 21px "JetBrains Mono"';
+    ctx.fillText('LEADS 7–5  •  NEEDS ½ PT', sx + 16, 372);
+
+    ctx.textAlign = 'right';
+    const gx = W - 56 + (1 - enter) * 80;
+    ctx.shadowColor = 'rgba(0,0,0,0.92)'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '800 24px "JetBrains Mono"';
+    ctx.fillText(`IND  •  WORLD CHAMP ${TL.meta.blackRating}`, gx, H - 304);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '400 124px "Bebas Neue", Impact, sans-serif';
+    ctx.shadowBlur = 22;
+    ctx.fillText('GUKESH', gx, H - 202);
+    ctx.shadowBlur = 0;
+    drawRoundedRect(gx - 354, H - 184, 354, 42, 6);
+    ctx.fillStyle = '#dc2626'; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 21px "JetBrains Mono"';
+    ctx.fillText('DEFENDING CHAMP  •  MUST WIN', gx - 16, H - 156);
+    ctx.restore();
+
+    const vsPop = easeOutBack(clamp((t - splitT) / 0.28, 0, 1), 1.8);
+    ctx.save();
+    ctx.translate(W / 2, H * 0.51);
+    ctx.scale(vsPop, vsPop);
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.fillStyle = '#060a12'; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff';
+    ctx.shadowColor = '#10b981'; ctx.shadowBlur = 26;
+    ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 72px "Bebas Neue"';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('VS', 0, 4);
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // SCENE 2: CUTAWAYS (Move 50 Fast Counter-Clockwise Turbo Clock + Move 56 Portrait)
+  // =========================================================================
+  function renderFideCutaway(t, item, beatPulse) {
+    const dur = item.cutawayEnd - item.cutawayStart;
+    const p = clamp((t - item.cutawayStart) / dur, 0, 1);
+    const isClimax = item.cutawayPlayer === 'climax';
+    const img = isClimax ? IMGS.climaxPortrait : IMGS.sindarovCrisis;
+    const accent = item.accent || (isClimax ? '#10b981' : '#ef4444');
+
+    ctx.fillStyle = '#070910';
+    ctx.fillRect(0, 0, W, H);
+
+    // Kinetic editorial background typography
+    ctx.save();
+    ctx.fillStyle = isClimax ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.13)';
+    ctx.font = '900 182px "Bebas Neue"';
+    ctx.textAlign = 'center';
+    const scrollX = lerp(-68, 68, p);
+    for (let row = 0; row < 9; row++) {
+      const dir = row % 2 === 0 ? 1 : -1;
+      ctx.fillText(item.cutawayTitle + '   ' + item.cutawayTitle, W / 2 + scrollX * dir, 170 + row * 215);
+    }
+    ctx.restore();
+
+    // Crisp authentic vertical portrait (ZERO chessboard center crop!)
+    ctx.save();
+    const sc = lerp(1.06, 1.24, easeOutQuart(p));
+    drawCover(img, 0, 0, W, H, sc, 0, 0, isClimax ? 0.16 : 0.20);
+    const vig = ctx.createRadialGradient(W / 2, H * 0.44, 170, W / 2, H * 0.46, 1120);
+    vig.addColorStop(0, 'rgba(0,0,0,0.06)');
+    vig.addColorStop(1, isClimax ? 'rgba(4, 24, 20, 0.90)' : 'rgba(42, 6, 10, 0.92)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    drawEmbers(t * 1.9, isClimax ? 'mixed' : 'crimson', 1.35);
+
+    // Top Editorial Headline
+    const pop = easeOutBack(clamp(p / 0.18, 0, 1), 1.45);
+    ctx.save();
+    ctx.translate(W / 2, 176);
+    ctx.scale(lerp(0.76, 1.0, pop), lerp(0.76, 1.0, pop));
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isClimax ? '#34d399' : '#ef4444';
+    ctx.font = '900 144px "Bebas Neue"';
+    ctx.shadowColor = 'rgba(0,0,0,0.88)'; ctx.shadowBlur = 28;
+    ctx.fillText(item.cutawayTitle, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 28px "JetBrains Mono"';
+    ctx.fillText(item.cutawaySub, 0, 56);
+    ctx.restore();
+
+    if (item.hasClockSpin) {
+      // ── FAST COUNTER-CLOCKWISE SPINNING RADIAL + DIGITAL TURBO CLOCK ──────
+      const cx = W / 2, cy = H - 368, R = 142;
+      const curSecFloat = lerp(item.clockStartSec || 225, item.clockEndSec || 15, Math.pow(p, 0.72));
+      const curSecInt = Math.max(1, Math.round(curSecFloat));
+      const mm = Math.floor(curSecInt / 60);
+      const ss = curSecInt % 60;
+      const clockText = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      const isUrgent = p >= 0.60;
+      const dialCol = isUrgent ? '#ef4444' : '#f97316';
+
+      // Fast counter-clockwise spin (~5 full rapid revolutions backwards!)
+      const handAng = -Math.PI / 2 - p * Math.PI * 10.0;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      const pulse = 1 + Math.sin(t * 24) * 0.025 + beatPulse * 0.03;
+      ctx.scale(pulse, pulse);
+
+      // Glass bezel
+      ctx.beginPath(); ctx.arc(0, 0, R + 16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+      ctx.shadowColor = dialCol; ctx.shadowBlur = 42;
+      ctx.fill(); ctx.shadowBlur = 0;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.stroke();
+
+      // 60 precision radial clock dial ticks
+      for (let k = 0; k < 60; k++) {
+        const a = (k / 60) * Math.PI * 2 - Math.PI / 2;
+        const maj = k % 5 === 0;
+        const rIn = maj ? R - 18 : R - 9;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+        ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+        ctx.strokeStyle = maj ? '#ffffff' : 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = maj ? 3.5 : 1.5;
+        ctx.stroke();
+      }
+
+      // Shrinking time-remaining neon arc
+      const remFrac = clamp(1.0 - p * 0.90, 0.08, 1.0);
+      ctx.beginPath();
+      ctx.arc(0, 0, R - 26, -Math.PI / 2, -Math.PI / 2 + remFrac * Math.PI * 2);
+      ctx.strokeStyle = dialCol;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = dialCol; ctx.shadowBlur = 18;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Motion-blur sweeping wedge behind the counter-clockwise hand (clearly shows spin direction!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R - 34, handAng, handAng + 1.05, false); // wedge trails clockwise behind CCW hand!
+      ctx.closePath();
+      const wg = ctx.createRadialGradient(0, 0, 12, 0, 0, R - 34);
+      wg.addColorStop(0, 'rgba(239, 68, 68, 0.04)');
+      wg.addColorStop(1, 'rgba(239, 68, 68, 0.50)');
+      ctx.fillStyle = wg;
+      ctx.fill();
+
+      // Rotating CCW needle
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(handAng) * (R - 22), Math.sin(handAng) * (R - 22));
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14;
+      ctx.stroke();
+      ctx.restore();
+
+      // Digital Countdown Banner Pill centered at bottom edge of dial
+      drawRoundedRect(-175, R - 18, 350, 96, 18);
+      ctx.fillStyle = isUrgent ? '#dc2626' : '#ea580c';
+      ctx.shadowColor = dialCol; ctx.shadowBlur = 28;
+      ctx.fill(); ctx.shadowBlur = 0;
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 72px "JetBrains Mono"';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(clockText, 0, R + 32);
+
+      // Rewind indicator tag
+      drawRoundedRect(-118, -R - 54, 236, 36, 18);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = dialCol; ctx.stroke();
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = '800 18px "JetBrains Mono"';
+      ctx.fillText('↺ TIME BURNING', 0, -R - 35);
+      ctx.restore();
+    } else {
+      // Crisp Climax Pill on Move 56 Cutaway
+      ctx.save();
+      ctx.translate(W / 2, H - 340);
+      ctx.scale(1 + beatPulse * 0.05, 1 + beatPulse * 0.05);
+      drawRoundedRect(-215, -62, 430, 124, 22);
+      ctx.fillStyle = '#059669';
+      ctx.shadowColor = '#10b981'; ctx.shadowBlur = 34;
+      ctx.fill(); ctx.shadowBlur = 0;
+      ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 78px "JetBrains Mono"';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(item.cutawayBadge || '56. Qxd1!', 0, 3);
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // SCENE 3: 3-BEAT CHAMPIONSHIP OUTRO (G3-Safe Motion + SF19 D24 Breakdown)
+  // =========================================================================
+  function renderOutro(t, beatPulse) {
+    const cues = TL.cues;
+    const isTrophy = t >= cues.trophyCut;
+    const isFlag = !isTrophy && t >= cues.flagCut;
+    const img = isTrophy ? IMGS.trophyPhoto : isFlag ? IMGS.flagPhoto : IMGS.handshakePhoto;
+    const segStart = isTrophy ? cues.trophyCut : isFlag ? cues.flagCut : cues.outroStart;
+    const segEnd = isTrophy ? TL.meta.duration : isFlag ? cues.trophyCut : cues.flagCut;
+    const segDur = Math.max(0.2, segEnd - segStart);
+    const p = clamp((t - segStart) / segDur, 0, 1);
+
+    ctx.fillStyle = '#060a12';
+    ctx.fillRect(0, 0, W, H);
+
+    // Living sweeping golden diagonal sheen on final trophy shot for first 70% (settles cleanly last 0.8s!)
+    const activeMotionP = clamp(p / 0.72, 0, 1);
+    if (isTrophy) {
+      ctx.save();
+      const beamX = lerp(-500, W + 450, easeInOutCubic(activeMotionP));
+      const bg = ctx.createLinearGradient(beamX - 280, 0, beamX + 280, H);
+      bg.addColorStop(0, 'rgba(251, 191, 36, 0)');
+      bg.addColorStop(0.5, 'rgba(251, 191, 36, 0.16)');
+      bg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Header & Huge Match Score
+    const pop = easeOutQuart(clamp(p / 0.25, 0, 1));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 21px "JetBrains Mono"';
+    ctx.fillText(TL.meta.event, W / 2, 102);
+
+    ctx.font = '900 144px "Bebas Neue"';
+    ctx.fillStyle = '#10b981'; ctx.fillText('7½', W / 2 - 122, 238);
+    ctx.fillStyle = '#64748b'; ctx.fillText('–', W / 2, 232);
+    ctx.fillStyle = '#f8fafc'; ctx.fillText('5½', W / 2 + 122, 238);
+
+    // SF19 D24 Accuracy Stat Bar
+    drawRoundedRect(74, 268, W - 148, 106, 16);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(16, 185, 129, 0.48)'; ctx.stroke();
+
+    ctx.fillStyle = '#10b981'; ctx.font = '800 40px "JetBrains Mono"';
+    ctx.fillText(`${TL.meta.whiteAccuracy.toFixed(1)}%`, 235, 320);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 17px Inter';
+    ctx.fillText('SINDAROV ACCURACY', 235, 354);
+
+    const wc = TL.meta.counts || {};
+    const greatTot = (wc.brilliant || 0) + (wc.great || 0);
+    const blunTot = wc.blunder || 0;
+    ctx.fillStyle = '#38bdf8'; ctx.font = '800 38px "JetBrains Mono"';
+    ctx.fillText(`${greatTot} !  •  ${blunTot} ??`, W / 2, 320);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 17px Inter';
+    ctx.fillText(`CHESS.COM EXACT • DEPTH ${TL.meta.minDepth}–${TL.meta.maxDepth}`, W / 2, 354);
+
+    ctx.fillStyle = '#f59e0b'; ctx.font = '800 40px "JetBrains Mono"';
+    ctx.fillText(`${TL.meta.blackAccuracy.toFixed(1)}%`, W - 235, 320);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 17px Inter';
+    ctx.fillText('GUKESH ACCURACY', W - 235, 354);
+    ctx.restore();
+
+    // Framed Official FIDE 3:2 Photograph (992 x 656 matches 3:2 aspect -> ZERO head/hand crop!)
+    const px = 44, py = 406, pw = W - 88, ph = 656;
+    ctx.save();
+    drawRoundedRect(px, py, pw, ph, 22);
+    ctx.clip();
+    const imgP = isTrophy ? activeMotionP : p;
+    drawCover(img, px, py, pw, ph, lerp(1.02, isTrophy ? 1.22 : 1.12, imgP), lerp(-24, 24, imgP), 0, isTrophy ? 0.22 : 0.30);
+    const pGrad = ctx.createLinearGradient(0, py + ph - 210, 0, py + ph);
+    pGrad.addColorStop(0, 'rgba(6,10,18,0)');
+    pGrad.addColorStop(1, 'rgba(6,10,18,0.82)');
+    ctx.fillStyle = pGrad; ctx.fillRect(px, py, pw, ph);
+    ctx.restore();
+
+    drawRoundedRect(px, py, pw, ph, 22);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = isTrophy ? '#fbbf24' : isFlag ? '#38bdf8' : '#10b981';
+    ctx.stroke();
+
+    // Full 10-Tier Chess.com Style Classification Breakdown Grid (y = 1094..1340)
+    const gx = 44, gy = 1094, gw = W - 88, gh = 248;
+    ctx.save();
+    drawRoundedRect(gx, gy, gw, gh, 18);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.88)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)'; ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 18px "JetBrains Mono"';
+    ctx.textAlign = 'left';
+    ctx.fillText('CHESS.COM CLASSIFICATIONS (SINDAROV  /  GUKESH)', gx + 24, gy + 32);
+
+    const tiers = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+    const wCnt = TL.meta.whiteCounts || {};
+    const bCnt = TL.meta.blackCounts || {};
+    for (let i = 0; i < tiers.length; i++) {
+      const colIdx = i % 5;
+      const rowIdx = Math.floor(i / 5);
+      const cellW = (gw - 36) / 5;
+      const cxCell = gx + 18 + (colIdx + 0.5) * cellW;
+      const cyCell = gy + 86 + rowIdx * 92;
+      const cls = tiers[i];
+      drawClassBadge(cxCell, cyCell - 14, 18, cls, 1.0, false);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 22px "JetBrains Mono"';
+      ctx.fillText(`${wCnt[cls] || 0} / ${bCnt[cls] || 0}`, cxCell, cyCell + 22);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 12px Inter';
+      ctx.fillText(CLS_META[cls].label, cxCell, cyCell + 41);
+    }
+    ctx.restore();
+
+    drawEmbers(isTrophy ? segStart + imgP * segDur * 0.72 : t, 'gold', isTrophy ? (1 - activeMotionP * 0.4) : 1.1);
+
+    // Bottom Coronation Banner
+    ctx.save();
+    ctx.translate(W / 2, 1510 + (1 - pop) * 26);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isTrophy ? '#fbbf24' : isFlag ? '#38bdf8' : '#10b981';
+    ctx.font = '900 112px "Bebas Neue"';
+    ctx.fillText(isTrophy ? '19TH WORLD CHAMPION' : isFlag ? 'PRIDE OF UZBEKISTAN' : 'DRAW AGREED • GAME 13', 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 84px "Bebas Neue"';
+    ctx.fillText('JAVOKHIR SINDAROV', 0, 92);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 20px "JetBrains Mono"';
+    ctx.fillText(`UZBEKISTAN  •  CHESS.COM EXACT REVIEW  •  OFFICIAL FIDE PHOTOS`, 0, 156);
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // SCENE 4: COMBO B BACKGROUND + RAZOR-SHARP 2D BOARD + V8 CHOREOGRAPHY
+  // =========================================================================
+  function getActiveState(t) {
+    const sched = TL.schedule;
+    let idx = -1;
+    for (let i = 0; i < sched.length; i++) {
+      if (t >= sched[i].tStart) idx = i;
+      else break;
+    }
+    if (idx < 0) return { ply: 0, item: null, state: TL.states[0], prevState: TL.states[0], moveP: 1, postT: 99 };
+    const item = sched[idx];
+    const st = TL.states[item.ply];
+    const prev = TL.states[item.ply - 1];
+    const dur = Math.max(0.05, item.tLand - item.tStart);
+    return { ply: item.ply, item, state: st, prevState: prev, moveP: clamp((t - item.tStart) / dur, 0, 1), postT: t - item.tLand };
+  }
+
+  function renderComboBBackground(t, curWin, curEval, isDanger, beatPulse) {
+    ctx.fillStyle = '#060a12';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < W; gx += 64) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (let gy = 0; gy < H; gy += 64) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    ctx.restore();
+
+    const winRatio = clamp(curWin / 100, 0.12, 0.88);
+    const midY = lerp(1280, 620, winRatio);
+
+    // Top Fluid (Gukesh)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, midY);
+    for (let x = W; x >= 0; x -= 24) {
+      const y = midY + Math.sin(x * 0.0065 + t * 2.4) * (34 + beatPulse * 18) + Math.cos(x * 0.011 - t * 1.7) * 16;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const gTop = ctx.createLinearGradient(0, 0, 0, midY + 80);
+    gTop.addColorStop(0, isDanger ? 'rgba(185, 28, 28, 0.42)' : 'rgba(127, 29, 29, 0.24)');
+    gTop.addColorStop(1, isDanger ? 'rgba(239, 68, 68, 0.30)' : 'rgba(234, 88, 12, 0.16)');
+    ctx.fillStyle = gTop; ctx.fill();
+    ctx.restore();
+
+    // Bottom Fluid (Sindarov)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H); ctx.lineTo(W, H); ctx.lineTo(W, midY);
+    for (let x = W; x >= 0; x -= 24) {
+      const y = midY + Math.sin(x * 0.0065 + t * 2.4 + 0.9) * (34 + beatPulse * 18) + Math.cos(x * 0.012 + t * 1.9) * 16;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const gBot = ctx.createLinearGradient(0, midY - 60, 0, H);
+    gBot.addColorStop(0, 'rgba(16, 185, 129, 0.26)');
+    gBot.addColorStop(1, 'rgba(6, 78, 59, 0.14)');
+    ctx.fillStyle = gBot; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const y = midY + Math.sin(x * 0.0065 + t * 2.4) * (34 + beatPulse * 18);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = isDanger ? 'rgba(239, 68, 68, 0.55)' : 'rgba(16, 185, 129, 0.48)';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = isDanger ? '#ef4444' : '#10b981';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.restore();
+
+    drawEmbers(t, isDanger ? 'crimson' : 'mixed', 0.85);
+  }
+
+  // Clamp focus coordinate safely inside zoomed viewport so rotated board borders NEVER show voids!
+  function clampFocus(coord, zoom, rotDeg = 0) {
+    const half = 4.0 / Math.max(1.0, zoom);
+    const rad = (Math.abs(rotDeg) * Math.PI) / 180;
+    const pad = Math.min(3.92, half * (Math.cos(rad) + Math.sin(rad)) + 0.04);
+    return clamp(coord, pad, 8.0 - pad);
+  }
+
+  function get2DCamera(t, active, boardX, boardY, boardSize) {
+    const sqSize = boardSize / 8;
+    const bcx = boardX + boardSize / 2;
+    const bcy = boardY + boardSize / 2;
+    let zoom = 1.0 + Math.sin(t * 1.1) * 0.008;
+    let fx = bcx, fy = bcy, rotDeg = 0;
+    let dimOthers = 0;
+    let rgbSplit = 0;
+
+    // 1. Opening-End Ceremonial Pulse
+    const cues = TL.cues;
+    if (t >= cues.openingEndStart && t <= cues.openingEndFinish) {
+      const wp = (t - cues.openingEndStart) / (cues.openingEndFinish - cues.openingEndStart);
+      zoom += Math.sin(wp * Math.PI) * 0.048;
+      rotDeg += Math.sin(wp * Math.PI) * 1.2;
+    }
+
+    // 2. Pressure Shift on ply 54 (27... Qxc8)
+    const psEv = TL.schedule.find((s) => s.tier === 'pressure_shift');
+    if (psEv && t >= psEv.tStart - 0.15 && t <= psEv.tLand + 0.72) {
+      const wIn = easeOutQuart(clamp((t - (psEv.tStart - 0.15)) / 0.20, 0, 1));
+      const wOut = easeInOutCubic(clamp((psEv.tLand + 0.72 - t) / 0.24, 0, 1));
+      const w = Math.min(wIn, wOut);
+      const fr = sqToFR('c8');
+      const tz = 1.24;
+      zoom = lerp(zoom, tz, w);
+      fx = lerp(fx, boardX + clampFocus(fr.f + 0.5, tz, 0) * sqSize, w);
+      fy = lerp(fy, boardY + clampFocus(fr.r + 0.5, tz, 0) * sqSize, w);
+      dimOthers = Math.max(dimOthers, 0.34 * w);
+    }
+
+    // 3. Turning Points (with Smooth Pre-Pan & Origin->Target Dual Framing!)
+    for (const ev of TL.schedule) {
+      if (!ev.zoom || !ev.focusSq) continue;
+      const zStart = ev.prePanStart ? ev.prePanStart : ev.cutawayEnd ? ev.cutawayEnd : ev.tStart - 0.18;
+      const zEnd = ev.holdUntil ? ev.holdUntil + 0.22 : ev.tLand + 0.45;
+      if (t >= zStart && t <= zEnd) {
+        // Immediate clean cut arrival if coming directly out of a cutaway, OR smooth 0.52s glide for Pre-Pan!
+        const inDur = ev.cutawayEnd ? 0.01 : (ev.prePanStart ? 0.52 : 0.22);
+        const wIn = easeInOutCubic(clamp((t - zStart) / inDur, 0, 1));
+        const wOut = easeInOutCubic(clamp((zEnd - t) / 0.26, 0, 1));
+        const w = Math.min(wIn, wOut);
+        if (w > 0.01) {
+          const toFR = sqToFR(ev.focusSq);
+          const fromFR = ev.focusFromSq ? sqToFR(ev.focusFromSq) : toFR;
+          const mvP = ev.tLand > ev.tStart ? clamp((t - ev.tStart) / (ev.tLand - ev.tStart), 0, 1) : 1;
+
+          let targetF, targetR, targetZ;
+          if (ev.zoomStart) {
+            // Tracking Queen sweep down d-file: starts wide showing d7+d1, zooms smoothly into d1!
+            const tr = easeInOutCubic(mvP);
+            targetZ = lerp(ev.zoomStart, ev.zoom, tr);
+            targetF = lerp(fromFR.f + 0.5, toFR.f + 0.5, tr);
+            targetR = lerp((fromFR.r + toFR.r) * 0.5 + 0.5, toFR.r + 0.5, tr);
+          } else if (ev.focusFromSq && ev.tier === 'turning_2d_cutaway') {
+            // Move 50: frame midpoint of d8 & e6 so origin d8 AND landing e6 are BOTH crisp inside viewport!
+            const drift = clamp((t - zStart) / Math.max(0.2, zEnd - zStart), 0, 1) * 0.05;
+            targetZ = ev.zoom + drift;
+            targetF = lerp((fromFR.f + toFR.f) * 0.5 + 0.5, toFR.f + 0.5, easeOutQuart(mvP) * 0.55);
+            targetR = lerp((fromFR.r + toFR.r) * 0.5 + 0.5, toFR.r + 0.5, easeOutQuart(mvP) * 0.45);
+          } else {
+            const drift = clamp((t - zStart) / Math.max(0.2, zEnd - zStart), 0, 1) * 0.06;
+            targetZ = ev.zoom + drift;
+            targetF = toFR.f + 0.5;
+            targetR = (fromFR.r + toFR.r) * 0.5 + 0.5;
+          }
+
+          const evTilt = ev.tiltDeg || 0;
+          const clampedF = clampFocus(targetF, targetZ, evTilt);
+          const clampedR = clampFocus(targetR, targetZ, evTilt);
+          zoom = lerp(zoom, targetZ, w);
+          fx = lerp(fx, boardX + clampedF * sqSize, w);
+          fy = lerp(fy, boardY + clampedR * sqSize, w);
+          rotDeg = lerp(rotDeg, ev.tiltDeg || 0, w);
+          dimOthers = Math.max(dimOthers, (ev.tier === 'tactical_check' || ev.tier === 'turning_2d_miss' ? 0.36 : 0.54) * w);
+        }
+      }
+    }
+
+    // 4. Directional Camera Shake on piece landing (triggered at Pawn->Queen flash OR normal tLand)
+    let shakeX = 0, shakeY = 0;
+    if (active.item && active.state.from && active.state.to) {
+      const impactT = active.state.promotion ? active.postT - 0.16 : active.postT;
+      if (impactT >= 0 && impactT < 0.24) {
+        const fFR = sqToFR(active.state.from), tFR = sqToFR(active.state.to);
+        const vx = tFR.f - fFR.f, vy = tFR.r - fFR.r;
+        const vlen = Math.hypot(vx, vy) || 1;
+        const decay = Math.pow(1 - impactT / 0.24, 2);
+        const isHero = active.item.tier && (active.item.tier.startsWith('turning') && active.item.tier !== 'turning_2d_miss');
+        const mag = isHero ? 16 : active.state.inCheck ? 11 : active.state.captured ? 7.5 : 1.5;
+        const osc = Math.cos(impactT * 135);
+        shakeX = ((vx / vlen) * osc + Math.sin(impactT * 170) * 0.35) * mag * decay;
+        shakeY = ((vy / vlen) * osc + Math.cos(impactT * 190) * 0.35) * mag * decay;
+        if (isHero && impactT < 0.14) rgbSplit = (1 - impactT / 0.14) * 7.0;
+      }
+    }
+
+    return { zoom, fx, fy, bcx, bcy, rotRad: (rotDeg * Math.PI) / 180, shakeX, shakeY, dimOthers, rgbSplit };
+  }
+
+  function renderBoardScene(t, beatPulse) {
+    const active = getActiveState(t);
+    const st = active.state;
+    const prev = active.prevState;
+    const smoothP = easeOutQuart(active.moveP);
+    const curEval = lerp(prev.evalPawns, st.evalPawns, smoothP);
+    const curWin = lerp(prev.winPct, st.winPct, smoothP);
+    const isDanger = st.inCheck || (active.ply >= 105 && active.ply <= 112) || curEval <= -0.65;
+
+    // 1. Background
+    renderComboBBackground(t, curWin, curEval, isDanger, beatPulse);
+
+    // 2. Top Telemetry + Dynamic Classification Headline
+    renderTopTelemetryAndHeadline(t, active, curEval, isDanger);
+
+    // 3. Top Player Strip (Gukesh 2710) with Phase-Reactive Avatar + Live Official Tournament Clock
+    const gAvatar = active.ply <= 9 ? IMGS.gukeshOpen : active.ply < 85 ? IMGS.gukeshMid : IMGS.gukeshCrisis;
+    drawBoardPlayerStrip(112, 396, 912, 48, {
+      name: 'GUKESH', flag: 'IND', elo: TL.meta.blackRating, acc: `${TL.meta.blackAccuracy.toFixed(1)}%`,
+      clock: st.blackClock || '2:00:00', clockSec: st.blackClockSec ?? 7200,
+      isTurn: st.color === 'w', accent: '#ef4444', score: '5', avatar: gAvatar,
+    });
+
+    // 4. Left Vertical Eval Bar
+    renderVerticalEvalBar(54, 458, 42, 912, curWin, curEval, beatPulse);
+
+    // 5. CLIPPED 2D CHESSBOARD
+    const boardX = 112, boardY = 458, boardSize = 912, sqSize = boardSize / 8;
+    const cam = get2DCamera(t, active, boardX, boardY, boardSize);
+
+    ctx.save();
+    drawRoundedRect(boardX - 6, boardY - 6, boardSize + 12, boardSize + 12, 16);
+    ctx.fillStyle = '#0f172a';
+    ctx.shadowColor = isDanger ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.35)';
+    ctx.shadowBlur = 30 + beatPulse * 14;
+    ctx.fill(); ctx.shadowBlur = 0;
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isDanger ? 'rgba(239, 68, 68, 0.72)' : 'rgba(16, 185, 129, 0.58)';
+    ctx.stroke();
+
+    drawRoundedRect(boardX, boardY, boardSize, boardSize, 12);
+    ctx.clip();
+
+    ctx.translate(cam.bcx + cam.shakeX, cam.bcy + cam.shakeY);
+    ctx.rotate(cam.rotRad);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.fx, -cam.fy);
+
+    const fromFR = st.from ? sqToFR(st.from) : null;
+    const toFR = st.to ? sqToFR(st.to) : null;
+    const kingFR = st.checkedKingSq ? sqToFR(st.checkedKingSq) : null;
+
+    // Look-ahead highlight before Move 50 & Move 56 launches right after cutaways!
+    let pendingItem = null;
+    for (const s of TL.schedule) {
+      if (s.cutawayEnd && t >= s.cutawayEnd && t < s.tStart) { pendingItem = s; break; }
+      if (s.prePanStart && t >= s.prePanStart && t < s.tStart) { pendingItem = s; break; }
+    }
+    const pendingState = pendingItem ? TL.states[pendingItem.ply] : null;
+    const pendFromFR = pendingState && pendingState.from ? sqToFR(pendingState.from) : null;
+    const pendToFR = pendingState && pendingState.to ? sqToFR(pendingState.to) : null;
+
+    const inOpenWave = t >= TL.cues.openingEndStart && t <= TL.cues.openingEndFinish;
+    const waveP = inOpenWave ? clamp((t - TL.cues.openingEndStart) / (TL.cues.openingEndFinish - TL.cues.openingEndStart), 0, 1) : -1;
+
+    const clsMeta = CLS_META[st.classification] || CLS_META.good;
+
+    // Draw 64 Crisp 2D Squares
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sx = boardX + f * sqSize;
+        const sy = boardY + r * sqSize;
+        const isLight = (r + f) % 2 === 0;
+        ctx.fillStyle = isLight ? '#ebecd0' : '#658c6c';
+        ctx.fillRect(sx, sy, sqSize, sqSize);
+
+        const isFrom = fromFR && fromFR.f === f && fromFR.r === r && active.ply > 0;
+        const isTo = toFR && toFR.f === f && toFR.r === r && active.ply > 0;
+        if (isFrom) {
+          ctx.fillStyle = st.classification === 'great' ? 'rgba(56, 189, 248, 0.42)' : 'rgba(245, 198, 56, 0.44)';
+          ctx.fillRect(sx, sy, sqSize, sqSize);
+        }
+        if (isTo) {
+          const flash = active.postT >= 0 ? clamp(1 - active.postT / 0.35, 0, 1) : 0;
+          ctx.fillStyle = clsMeta.color;
+          ctx.globalAlpha = 0.34 + flash * 0.32;
+          ctx.fillRect(sx, sy, sqSize, sqSize);
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Pre-launch pulsing corridor on Pending Turning Point (d8->e6, d2->d1, d7->d1)
+        if (pendingItem && pendFromFR && pendToFR) {
+          const isPF = pendFromFR.f === f && pendFromFR.r === r;
+          const isPT = pendToFR.f === f && pendToFR.r === r;
+          if (isPF || isPT) {
+            const pGlow = 0.35 + 0.25 * Math.sin(t * 22);
+            ctx.fillStyle = isPT ? `rgba(239, 68, 68, ${pGlow})` : `rgba(56, 189, 248, ${pGlow})`;
+            ctx.fillRect(sx, sy, sqSize, sqSize);
+          }
+        }
+
+        if (inOpenWave) {
+          const diag = (f + (7 - r)) / 14;
+          const d = Math.abs(waveP * 1.38 - 0.18 - diag);
+          if (d < 0.22) {
+            const wv = Math.cos((d / 0.22) * (Math.PI / 2));
+            ctx.fillStyle = `rgba(251, 191, 36, ${wv * 0.44})`;
+            ctx.fillRect(sx, sy, sqSize, sqSize);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${wv * 0.85})`;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(sx + 2, sy + 2, sqSize - 4, sqSize - 4);
+          }
+        }
+
+        if (kingFR && kingFR.f === f && kingFR.r === r && active.moveP >= 0.85) {
+          const pulse = 0.45 + 0.35 * Math.sin(t * 28);
+          ctx.fillStyle = `rgba(239, 68, 68, ${pulse})`;
+          ctx.fillRect(sx, sy, sqSize, sqSize);
+        }
+
+        const isPendInvolv = pendingItem && ((pendFromFR && pendFromFR.f === f && pendFromFR.r === r) || (pendToFR && pendToFR.f === f && pendToFR.r === r));
+        if (cam.dimOthers > 0.02 && !isFrom && !isTo && !isPendInvolv && !(kingFR && kingFR.f === f && kingFR.r === r)) {
+          ctx.fillStyle = `rgba(4, 8, 16, ${cam.dimOthers})`;
+          ctx.fillRect(sx, sy, sqSize, sqSize);
+        }
+      }
+    }
+
+    // Coordinates (a-h, 1-8)
+    ctx.save();
+    ctx.font = '800 18px "JetBrains Mono"';
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = (7 + i) % 2 === 0 ? '#507256' : '#ebecd0';
+      ctx.fillText(String.fromCharCode(97 + i), boardX + i * sqSize + sqSize - 17, boardY + boardSize - 8);
+      ctx.fillStyle = i % 2 === 0 ? '#507256' : '#ebecd0';
+      ctx.fillText(String(8 - i), boardX + 6, boardY + i * sqSize + 21);
+    }
+    ctx.restore();
+
+    // Glowing pre-launch arrow right before Move 50, 54 promotion, and Move 56 sweep!
+    if (pendingItem && pendFromFR && pendToFR) {
+      const px1 = boardX + (pendFromFR.f + 0.5) * sqSize, py1 = boardY + (pendFromFR.r + 0.5) * sqSize;
+      const px2 = boardX + (pendToFR.f + 0.5) * sqSize, py2 = boardY + (pendToFR.r + 0.5) * sqSize;
+      const pulse = 0.55 + 0.45 * Math.sin(t * 18);
+      drawArrow2D(px1, py1, px2, py2, pendingItem.accent || '#38bdf8', pulse, 15, true);
+    }
+
+    // Luminous Comet Ribbon & Tactical Arrow for Active Move (drawn UNDER pieces!)
+    if (fromFR && toFR && active.ply > 0) {
+      const x1 = boardX + (fromFR.f + 0.5) * sqSize, y1 = boardY + (fromFR.r + 0.5) * sqSize;
+      const x2 = boardX + (toFR.f + 0.5) * sqSize, y2 = boardY + (toFR.r + 0.5) * sqSize;
+      const isKnight = st.piece && st.piece[1] === 'N';
+      const ep = easeOutExpo(active.moveP);
+      const hop = isKnight ? -Math.sin(active.moveP * Math.PI) * sqSize * 0.42 : 0;
+      const cx = lerp(x1, x2, ep), cy = lerp(y1, y2, ep) + hop;
+      const fade = active.postT > 0 ? clamp(1 - active.postT / 0.50, 0, 1) : 1.0;
+
+      if (fade > 0.02) {
+        const col = st.promotion ? '#ef4444' : clsMeta.color;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createLinearGradient(x1, y1, cx, cy);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.65, col);
+        grad.addColorStop(1, '#ffffff');
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = 0.80 * fade;
+        ctx.lineWidth = (active.item && active.item.tier.startsWith('turning') ? 22 : 12) * fade;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        if (isKnight) {
+          ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5 - sqSize * 0.55, cx, cy);
+        } else {
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (active.item && (active.item.tier.startsWith('turning') || active.item.tier === 'pressure_shift') && active.postT >= 0 && active.postT < 0.92) {
+        const aFade = clamp(1 - active.postT / 0.92, 0, 1);
+        drawArrow2D(x1, y1, x2, y2, active.item.accent || clsMeta.color, aFade * 0.72, 13, false);
+      }
+
+      // Data-Driven SF19 D24 Best-Move Arrow on missed tactical chance (e.g. 56... Qe4+ -> BEST Bf8)
+      if (active.item && active.item.showBestArrow && st.bestUci && st.bestUci.length >= 4 && active.postT >= 0.06) {
+        const bf = sqToFR(st.bestUci.slice(0, 2)), bt = sqToFR(st.bestUci.slice(2, 4));
+        const bx1 = boardX + (bf.f + 0.5) * sqSize, by1 = boardY + (bf.r + 0.5) * sqSize;
+        const bx2 = boardX + (bt.f + 0.5) * sqSize, by2 = boardY + (bt.r + 0.5) * sqSize;
+        drawArrow2D(bx1, by1, bx2, by2, '#10b981', 0.92, 14, true);
+        if (st.bestSan) {
+          ctx.save();
+          const mx = (bx1 + bx2) * 0.5, my = (by1 + by2) * 0.5 - 22;
+          drawRoundedRect(mx - 62, my - 18, 124, 34, 17);
+          ctx.fillStyle = '#064e3b'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#10b981'; ctx.stroke();
+          ctx.fillStyle = '#6ee7b7'; ctx.font = '800 17px "JetBrains Mono"';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(`BEST ${st.bestSan}`, mx, my);
+          ctx.restore();
+        }
+      }
+
+      // UNDER-PIECE Promotion Rings & Crown Burst during Pawn->Queen Morph!
+      if (st.promotion && active.postT >= 0 && active.postT < 1.05) {
+        const morphHit = Math.max(0, active.postT - 0.16);
+        if (active.postT < 0.16) {
+          // Converging pre-morph energy ring
+          const cp = active.postT / 0.16;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = lerp(2, 10, cp);
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.arc(x2, y2, lerp(85, 22, cp), 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else {
+          const pp = clamp(morphHit / 0.88, 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 2; k++) {
+            const rp = clamp(pp * 1.35 - k * 0.22, 0, 1);
+            const rad = lerp(24, 164, easeOutQuart(rp));
+            ctx.strokeStyle = k === 0 ? '#ef4444' : '#fbbf24';
+            ctx.globalAlpha = (1 - rp) * 0.94;
+            ctx.lineWidth = lerp(12, 2, rp);
+            ctx.beginPath(); ctx.arc(x2, y2, rad, 0, Math.PI * 2); ctx.stroke();
+          }
+          const rnd = mulberry32(10877);
+          for (let i = 0; i < 20; i++) {
+            const ang = (i / 20) * Math.PI * 2 + morphHit * 4.8;
+            const rr = 58 + Math.sin(morphHit * 10 + i) * 14 + morphHit * 32;
+            ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#ef4444';
+            ctx.globalAlpha = (1 - pp) * 0.95;
+            ctx.beginPath(); ctx.arc(x2 + Math.cos(ang) * rr, y2 + Math.sin(ang) * rr, 3.5 + rnd() * 3.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    // Draw Stationary 2D Pieces (with true Pawn->Queen Morph on promotion!)
+    const list = active.moveP < 1 ? prev.pieces : st.pieces;
+    for (const pc of list) {
+      if (active.moveP < 1 && pc.sq === st.from) continue;
+      if (active.moveP < 1 && st.extraRookMove && pc.sq === st.extraRookMove.from) continue;
+
+      let codeToDraw = pc.code;
+      let scX = 1, scY = 1;
+      const px = boardX + (pc.file + 0.5) * sqSize;
+      const py = boardY + (pc.rank + 0.5) * sqSize;
+
+      if (active.moveP >= 1 && pc.sq === st.to && st.promotion && active.postT >= 0 && active.postT < 0.42) {
+        if (active.postT < 0.16) {
+          // Stage 1 of Morph: Pawn squashes in & glows gold before popping into Queen!
+          codeToDraw = st.piece; // bP
+          const mp = active.postT / 0.16;
+          scX = lerp(1.0, 0.10, easeInOutCubic(mp));
+          scY = lerp(1.0, 1.24, mp);
+        } else {
+          // Stage 2 of Morph: Jet-Black Queen springs into full majestic scale!
+          codeToDraw = st.promotion; // bQ
+          const mp = clamp((active.postT - 0.16) / 0.26, 0, 1);
+          scX = Math.max(0.15, easeOutBack(mp, 1.8));
+          scY = lerp(1.24, 1.0, easeOutQuart(mp));
+        }
+      } else if (active.moveP >= 1 && pc.sq === st.to && active.postT >= 0 && active.postT < 0.22) {
+        const sp = active.postT / 0.22;
+        const bump = Math.sin(sp * Math.PI) * 0.14 * (1 - sp);
+        scX = 1 + bump; scY = 1 - bump * 0.7;
+      }
+
+      const img = PIECES[codeToDraw];
+      if (!img) continue;
+      const sz = sqSize * 0.90;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(scX, scY);
+      ctx.shadowColor = 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+      if (cam.rgbSplit > 0.5 && pc.sq === st.to) {
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(img, -sz / 2 - cam.rgbSplit, -sz / 2, sz, sz);
+        ctx.drawImage(img, -sz / 2 + cam.rgbSplit, -sz / 2, sz, sz);
+        ctx.globalAlpha = 1.0;
+      }
+      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+
+    // Castling rook smooth glide
+    if (active.moveP < 1 && st.extraRookMove) {
+      const rf = sqToFR(st.extraRookMove.from), rt = sqToFR(st.extraRookMove.to);
+      const ep = easeOutExpo(active.moveP);
+      const rx = boardX + (lerp(rf.f, rt.f, ep) + 0.5) * sqSize;
+      const ry = boardY + (lerp(rf.r, rt.r, ep) + 0.5) * sqSize;
+      const img = PIECES[st.color + 'R'];
+      const sz = sqSize * 0.90;
+      if (img) ctx.drawImage(img, rx - sz / 2, ry - sz / 2, sz, sz);
+    }
+
+    // Active Moving 2D Piece (with Parabolic Knight Arc + Ghost Echoes!)
+    if (active.moveP < 1 && fromFR && toFR && st.piece) {
+      const img = PIECES[st.piece];
+      if (img) {
+        const x1 = boardX + (fromFR.f + 0.5) * sqSize, y1 = boardY + (fromFR.r + 0.5) * sqSize;
+        const x2 = boardX + (toFR.f + 0.5) * sqSize, y2 = boardY + (toFR.r + 0.5) * sqSize;
+        const isKnight = st.piece[1] === 'N';
+        const isHero = active.item && (active.item.tier.startsWith('turning') || st.captured || st.inCheck);
+
+        if (isHero) {
+          for (let g = 4; g >= 1; g--) {
+            const gp = clamp(active.moveP - g * 0.08, 0, 1);
+            const ge = easeOutExpo(gp);
+            const ghop = isKnight ? -Math.sin(gp * Math.PI) * sqSize * 0.42 : 0;
+            const gx = lerp(x1, x2, ge), gy = lerp(y1, y2, ge) + ghop;
+            const gsz = sqSize * 0.92;
+            ctx.save();
+            ctx.globalAlpha = 0.30 - g * 0.055;
+            ctx.drawImage(img, gx - gsz / 2, gy - gsz / 2, gsz, gsz);
+            ctx.restore();
+          }
+        }
+
+        const ep = easeOutExpo(active.moveP);
+        const hopY = isKnight ? -Math.sin(active.moveP * Math.PI) * sqSize * 0.42 : 0;
+        const mx = lerp(x1, x2, ep), my = lerp(y1, y2, ep) + hopY;
+        const liftScale = 1 + Math.sin(active.moveP * Math.PI) * (isKnight ? 0.24 : 0.14);
+        const sz = sqSize * 0.90 * liftScale;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.54)';
+        ctx.shadowBlur = 18; ctx.shadowOffsetY = 12;
+        ctx.drawImage(img, mx - sz / 2, my - sz / 2, sz, sz);
+        ctx.restore();
+      }
+    }
+
+    // OVER-PIECE 2D IMPACT VFX + FULL 10-TIER CHESS.COM CLASSIFICATION BADGES
+    if (active.ply > 0 && toFR && active.postT >= 0) {
+      const tx = boardX + (toFR.f + 0.5) * sqSize;
+      const ty = boardY + (toFR.r + 0.5) * sqSize;
+      const post = active.postT;
+      const isHero = active.item && active.item.tier.startsWith('turning') && active.item.tier !== 'turning_2d_miss';
+
+      // A. Circular Shockwave Ring
+      if (post < 0.40 && !st.promotion) {
+        const sp = post / 0.40;
+        const rad = lerp(18, isHero ? 172 : st.captured ? 120 : 76, easeOutQuart(sp));
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = clsMeta.color;
+        ctx.globalAlpha = (1 - sp) * (isHero ? 0.92 : 0.62);
+        ctx.lineWidth = lerp(isHero ? 9 : 5, 1, sp);
+        ctx.beginPath(); ctx.arc(tx, ty, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // B. 2D Capture Shatter Shards
+      if (st.captured && post < 0.78) {
+        const isSuper = active.ply === 111 || active.ply === 99;
+        const shards = getShards(active.ply, isSuper ? 34 : 16, isSuper);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const s of shards) {
+          if (post > s.life) continue;
+          const lp = post / s.life;
+          const sx = tx + s.vx * post;
+          const sy = ty + s.vy * post + 360 * post * post;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(s.rot + s.vrot * post);
+          ctx.globalAlpha = Math.pow(1 - lp, 1.4);
+          if (s.spark) {
+            ctx.fillStyle = s.cType < 0.5 ? '#ffffff' : '#fbbf24';
+            ctx.fillRect(-s.size * 0.85, -2, s.size * 1.7, 4);
+          } else {
+            ctx.fillStyle = isSuper ? (s.cType < 0.5 ? '#fbbf24' : '#38bdf8') : '#fde68a';
+            ctx.beginPath();
+            ctx.moveTo(0, -s.size); ctx.lineTo(s.size * 0.7, s.size * 0.4); ctx.lineTo(-s.size * 0.6, s.size * 0.7);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // C. Check Lightning Arc
+      if (st.inCheck && kingFR && post < 0.52) {
+        const kx = boardX + (kingFR.f + 0.5) * sqSize;
+        const ky = boardY + (kingFR.r + 0.5) * sqSize;
+        drawLightning2D(tx, ty, kx, ky, active.ply * 91 + Math.floor(t * 30), '#ef4444', clamp(1 - post / 0.52, 0, 1), 4.5);
+      }
+
+      // D. Chess.com 10-Tier Classification Badge on EVERY move's destination square (edge-clamped!)
+      const badgeDelay = st.promotion ? 0.16 : 0;
+      if (post >= badgeDelay && post < 1.15) {
+        const bp = post - badgeDelay;
+        const bRadius = (clsMeta.big || st.promotion) ? 23 : 17;
+        const pop = easeOutBack(clamp(bp / 0.15, 0, 1), 1.8);
+        const fade = bp > 0.90 ? clamp(1 - (bp - 0.90) / 0.20, 0, 1) : 1;
+        const bx = clamp(tx + sqSize * 0.34, boardX + bRadius + 4, boardX + boardSize - bRadius - 4);
+        const by = clamp(ty - sqSize * 0.34, boardY + bRadius + 4, boardY + boardSize - bRadius - 4);
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(pop, pop);
+        drawClassBadge(0, 0, bRadius, st.classification, fade, clsMeta.big);
+        // Optional subtle crown badge right underneath promo square badge
+        if (st.promotion) {
+          ctx.save();
+          ctx.translate(-sqSize * 0.68, 0);
+          ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444'; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px Inter';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('♛', 0, 1);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // E. Crisp 3-frame Morph/Impact Exposure Flash
+      const flashT = st.promotion ? post - 0.16 : post;
+      if ((isHero || st.promotion) && flashT >= 0 && flashT < 0.10) {
+        ctx.fillStyle = `rgba(255, 250, 235, ${(1 - flashT / 0.10) * 0.24})`;
+        ctx.fillRect(boardX - 400, boardY - 400, boardSize + 800, boardSize + 800);
+      }
+    }
+
+    ctx.restore(); // End clipped 2D board!
+
+    // 6. Bottom Player Strip (Sindarov 2782) with Phase-Reactive Avatar + Live Official Tournament Clock
+    const sAvatar = active.ply <= 9 ? IMGS.sindarovOpen : active.ply < 85 ? IMGS.sindarovMid : IMGS.sindarovCrisis;
+    drawBoardPlayerStrip(112, 1384, 912, 48, {
+      name: 'SINDAROV', flag: 'UZB', elo: TL.meta.whiteRating, acc: `${TL.meta.whiteAccuracy.toFixed(1)}%`,
+      clock: st.whiteClock || '2:00:00', clockSec: st.whiteClockSec ?? 7200,
+      isTurn: st.color === 'b' || active.ply === 0, accent: '#10b981', score: '7', avatar: sAvatar,
+    });
+
+    // 7. Bottom Move Tape + Live Chess.com Advantage Curve
+    renderBottomTelemetry(t, active, curEval, beatPulse);
+  }
+
+  function renderTopTelemetryAndHeadline(t, active, curEval, isDanger) {
+    const st = active.state;
+    const cues = TL.cues;
+    const clsKey = st.classification || 'book';
+    const clsMeta = CLS_META[clsKey] || CLS_META.good;
+
+    ctx.save();
+    ctx.fillStyle = isDanger ? '#f87171' : '#34d399';
+    ctx.font = '800 20px "JetBrains Mono"';
+    ctx.textAlign = 'left';
+    ctx.fillText(`TELEMETRY // CHESS.COM D${st.depth || 24} • PLY ${String(active.ply).padStart(3, '0')}/137`, 54, 72);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`TENSION ${Math.round(TL.meta.music.bpm)} BPM`, W - 54, 72);
+
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.fillRect(54, 86, W - 108, 4);
+    ctx.fillStyle = isDanger ? '#ef4444' : '#10b981';
+    ctx.fillRect(54, 86, (W - 108) * (active.ply / 137), 4);
+    ctx.restore();
+
+    let headline = st.moveLabel || 'GAME 13';
+    let subline = active.ply <= 9 ? 'SICILIAN ALAPIN — OPENING THEORY'
+      : active.ply < 85 ? 'MIDDLEGAME TENSION — ZERO BLUNDERS'
+      : active.ply < 108 ? 'ENDGAME SQUEEZE — ONLY-MOVE PRECISION'
+      : active.ply <= 112 ? 'CHAOS ON d1 — PROMOTION & COUNTER-STRIKE'
+      : 'PERPETUAL CHECK BARRAGE — CROWN IN SIGHT';
+    let clsTag = clsMeta.label;
+    let accent = st.promotion ? '#ef4444' : clsMeta.color;
+    let badgeCircleCls = clsKey;
+
+    if (t >= cues.openingEndStart && t <= cues.openingEndFinish + 0.15) {
+      headline = 'END OF OPENING';
+      subline = 'SICILIAN ALAPIN BOOK COMPLETE — MIDDLEGAME BEGINS';
+      clsTag = 'PHASE II';
+      accent = '#fbbf24';
+      badgeCircleCls = null;
+    } else if (t >= cues.statFlash && t < cues.statFlash + 0.90) {
+      headline = `${TL.meta.whiteAccuracy.toFixed(1)}% vs ${TL.meta.blackAccuracy.toFixed(1)}%`;
+      subline = `CHESS.COM EXACT REVIEW • 0 BLUNDERS`;
+      clsTag = `CHESS.COM`;
+      accent = '#10b981';
+      badgeCircleCls = null;
+    } else if (active.item && active.item.badge && active.postT >= -0.05 && (!active.item.holdUntil || t <= active.item.holdUntil)) {
+      headline = active.item.badge;
+      subline = active.item.subBadge || subline;
+      clsTag = active.item.clsTag || clsTag;
+      accent = active.item.accent || accent;
+      badgeCircleCls = clsKey;
+    }
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = st.promotion ? '#f87171' : (clsMeta.big ? clsMeta.color : '#ffffff');
+    if (badgeCircleCls === null) ctx.fillStyle = accent;
+    ctx.font = '900 122px "Bebas Neue"';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 22;
+    ctx.fillText(headline, W / 2, 244);
+    ctx.shadowBlur = 0;
+
+    // Classification Pill with embedded Vector Chess.com Icon!
+    ctx.font = '800 21px "JetBrains Mono"';
+    const labelStr = `${clsTag}  •  ${subline}`;
+    const txtW = ctx.measureText(labelStr).width;
+    const extraW = badgeCircleCls ? 44 : 10;
+    const pw = Math.min(980, txtW + 44 + extraW);
+    const px = W / 2 - pw / 2;
+    drawRoundedRect(px, 278, pw, 48, 24);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'; ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = accent; ctx.stroke();
+
+    if (badgeCircleCls) {
+      drawClassBadge(px + 26, 302, 15, badgeCircleCls, 1.0, false);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(labelStr, px + 50, 310, pw - 70);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(labelStr, W / 2, 310, pw - 36);
+    }
+    ctx.restore();
+  }
+
+  function drawBoardPlayerStrip(x, y, w, h, info) {
+    ctx.save();
+    drawRoundedRect(x, y, w, h, 8);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.88)'; ctx.fill();
+    ctx.lineWidth = info.isTurn ? 2 : 1;
+    ctx.strokeStyle = info.isTurn ? info.accent : 'rgba(148, 163, 184, 0.25)';
+    ctx.stroke();
+
+    // Circular Phase-Reactive Player Avatar
+    if (info.avatar) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x + 28, y + h / 2, 18, 0, Math.PI * 2); ctx.clip();
+      drawCover(info.avatar, x + 10, y + h / 2 - 18, 36, 36, 1.08, 0, 0, 0.16);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(x + 28, y + h / 2, 18, 0, Math.PI * 2);
+      ctx.lineWidth = 2; ctx.strokeStyle = info.isTurn ? info.accent : 'rgba(148,163,184,0.45)'; ctx.stroke();
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = info.accent;
+    ctx.font = '800 19px "JetBrains Mono"';
+    ctx.fillText(info.flag, x + 56, y + 31);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 30px "Bebas Neue"';
+    ctx.fillText(info.name, x + 108, y + 34);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 18px "JetBrains Mono"';
+    ctx.fillText(`${info.elo} • ACC ${info.acc}`, x + 236, y + 31);
+
+    // Live Official FIDE Tournament Clock Pill
+    const lowTime = (info.clockSec ?? 7200) < 600; // < 10:00 highlights amber/crimson!
+    const clkW = 128;
+    const clkX = x + w - 98 - clkW - 10;
+    drawRoundedRect(clkX, y + 6, clkW, h - 12, 6);
+    ctx.fillStyle = lowTime ? 'rgba(220, 38, 38, 0.28)' : 'rgba(15, 23, 42, 0.95)'; ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = lowTime ? '#ef4444' : (info.isTurn ? info.accent : 'rgba(148, 163, 184, 0.35)');
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = lowTime ? '#fca5a5' : '#f8fafc';
+    ctx.font = '800 20px "JetBrains Mono"';
+    ctx.fillText(info.clock || '2:00:00', clkX + clkW / 2, y + 31);
+
+    // Match score pill on far right
+    drawRoundedRect(x + w - 98, y + 6, 86, h - 12, 6);
+    ctx.fillStyle = info.isTurn ? info.accent : 'rgba(30, 41, 59, 0.9)'; ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = info.isTurn ? '#060a12' : '#e2e8f0';
+    ctx.font = '800 22px "JetBrains Mono"';
+    ctx.fillText(`PTS ${info.score}`, x + w - 55, y + 31);
+    ctx.restore();
+  }
+
+  function renderVerticalEvalBar(x, y, w, h, curWin, curEval, beatPulse) {
+    const whiteRatio = clamp(curWin / 100, 0.06, 0.94);
+    const whiteH = h * whiteRatio;
+    const splitY = y + h - whiteH;
+
+    ctx.save();
+    drawRoundedRect(x, y, w, h, 10);
+    ctx.clip();
+    ctx.fillStyle = '#1e2433'; ctx.fillRect(x, y, w, h);
+    const wg = ctx.createLinearGradient(x, splitY, x, y + h);
+    wg.addColorStop(0, '#f8fafc'); wg.addColorStop(1, '#d1fae5');
+    ctx.fillStyle = wg; ctx.fillRect(x, splitY, w, whiteH);
+
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.7)'; ctx.fillRect(x, y + h / 2 - 1.5, w, 3);
+    ctx.fillStyle = curEval >= 0 ? '#10b981' : '#ef4444'; ctx.fillRect(x, splitY - 3, w, 6);
+    ctx.restore();
+
+    drawRoundedRect(x, y, w, h, 10);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)'; ctx.stroke();
+
+    const txt = (curEval >= 0 ? '+' : '') + curEval.toFixed(1);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 15px "JetBrains Mono"';
+    if (curEval >= 0) {
+      ctx.fillStyle = '#064e3b'; ctx.fillText(txt, x + w / 2, y + h - 12);
+    } else {
+      ctx.fillStyle = '#fca5a5'; ctx.fillText(txt, x + w / 2, y + 22);
+    }
+    ctx.restore();
+  }
+
+  function renderBottomTelemetry(t, active, curEval, beatPulse) {
+    // 1. Live Move Tape Pill Bar WITH Chess.com Classification Icon Badges!
+    ctx.save();
+    drawRoundedRect(54, 1464, W - 108, 62, 31);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.88)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)'; ctx.stroke();
+
+    const startPly = Math.max(1, active.ply - 3);
+    const endPly = Math.max(1, active.ply);
+    const tapeItems = [];
+    for (let p = startPly; p <= endPly; p++) tapeItems.push(TL.states[p]);
+
+    const colW = (W - 156) / 4;
+    for (let i = 0; i < tapeItems.length; i++) {
+      const m = tapeItems[i];
+      const cx = 78 + (i + 0.5) * colW;
+      const isCur = m.ply === active.ply;
+      const mCls = CLS_META[m.classification] || CLS_META.good;
+      if (isCur) {
+        drawRoundedRect(cx - colW * 0.47, 1473, colW * 0.94, 44, 22);
+        ctx.fillStyle = m.promotion ? '#dc2626' : (mCls.big ? mCls.color : '#059669');
+        ctx.fill();
+      }
+      // Mini classification badge icon next to EVERY move in the tape!
+      drawClassBadge(cx - colW * 0.34, 1495, 11, m.classification, isCur ? 1.0 : 0.82, false);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isCur ? '#ffffff' : '#cbd5e1';
+      ctx.font = isCur ? '800 20px "JetBrains Mono"' : '700 19px "JetBrains Mono"';
+      ctx.fillText(m.moveLabel, cx - colW * 0.22, 1502, colW * 0.65);
+    }
+    ctx.restore();
+
+    // 2. Live Chess.com Evaluation Curve Card
+    const cx = 54, cy = 1554, cw = W - 108, ch = 296;
+    ctx.save();
+    drawRoundedRect(cx, cy, cw, ch, 20);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.86)'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(16, 185, 129, 0.32)'; ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 20px "JetBrains Mono"';
+    ctx.textAlign = 'left';
+    ctx.fillText(`LIVE CHESS.COM EVALUATION CURVE (D${active.state.depth || 24})`, cx + 28, cy + 40);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = curEval >= -0.05 ? '#34d399' : '#f87171';
+    ctx.font = '800 26px "JetBrains Mono"';
+    ctx.fillText(`EVAL ${(curEval >= 0 ? '+' : '') + curEval.toFixed(2)}`, cx + cw - 28, cy + 42);
+
+    const gx = cx + 28, gy = cy + 68, gw = cw - 56, gh = 150;
+    const midY = gy + gh / 2;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (active.ply > 0) {
+      ctx.beginPath();
+      ctx.moveTo(gx, midY);
+      for (let i = 0; i <= active.ply; i++) {
+        const px = gx + (i / 137) * gw;
+        const py = midY - (clamp(TL.states[i].evalPawns, -2.0, 2.0) / 2.0) * (gh * 0.44);
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(gx + (active.ply / 137) * gw, midY);
+      ctx.closePath();
+      ctx.fillStyle = curEval >= -0.05 ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      for (let i = 0; i <= active.ply; i++) {
+        const px = gx + (i / 137) * gw;
+        const py = midY - (clamp(TL.states[i].evalPawns, -2.0, 2.0) / 2.0) * (gh * 0.44);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = curEval >= -0.05 ? '#34d399' : '#f87171';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      const hx = gx + (active.ply / 137) * gw;
+      const hy = midY - (clamp(curEval, -2.0, 2.0) / 2.0) * (gh * 0.44);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = curEval >= -0.05 ? '#10b981' : '#ef4444'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(hx, hy, 6 + beatPulse * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    const secIdx = clamp(Math.floor(t), 0, TL.energy1Hz.length - 1);
+    const eLvl = TL.energy1Hz[secIdx] || 0.6;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 18px "JetBrains Mono"';
+    ctx.textAlign = 'left';
+    ctx.fillText('OPENING      MIDDLEGAME      ENDGAME      d1 CRISIS      DRAW', gx, cy + ch - 24);
+
+    for (let b = 0; b < 14; b++) {
+      const wv = 0.3 + 0.7 * Math.abs(Math.sin(t * (7 + b * 0.5) + b * 0.8));
+      const bh = clamp(8 + wv * 26 * eLvl + beatPulse * 10, 6, 36);
+      ctx.fillStyle = b % 3 === 0 ? '#10b981' : 'rgba(56, 189, 248, 0.72)';
+      drawRoundedRect(cx + cw - 208 + b * 13, cy + ch - 18 - bh, 7, bh, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // GLOBAL PLAYWRIGHT HOOKS
+  // =========================================================================
+  window.__initTimeline = async function(timeline) {
+    TL = timeline;
+    const loads = [];
+    for (const [key, uri] of Object.entries(TL.assets)) {
+      loads.push(loadImg(uri).then((i) => { IMGS[key] = i; }));
+    }
+    for (const [code, uri] of Object.entries(TL.pieceUris)) {
+      loads.push(loadImg(uri).then((i) => { PIECES[code] = i; }));
+    }
+    await Promise.all(loads);
+    await document.fonts.ready;
+    return true;
+  };
+
+  window.__seekTo = function(frameIdx) {
+    if (!TL) return;
+    const t = frameIdx / TL.meta.fps;
+    const beatPulse = getBeatPulse(t);
+
+    if (t < TL.cues.boardIn) { renderIntro(t, beatPulse); return; }
+    if (t >= TL.cues.outroStart) { renderOutro(t, beatPulse); return; }
+
+    for (const item of TL.schedule) {
+      if (item.tier === 'turning_2d_cutaway' && t >= item.cutawayStart && t < item.cutawayEnd) {
+        renderFideCutaway(t, item, beatPulse);
+        return;
+      }
+    }
+    renderBoardScene(t, beatPulse);
+  };
+})();
+</script>
+</body>
+</html>

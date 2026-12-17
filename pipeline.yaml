@@ -1,0 +1,26 @@
+name: chess-cinematic-shorts
+version: "1.0.0"
+reference: "https://youtube.com/shorts/i4kZ18hPO0A"
+format:
+  width: 1080
+  height: 1920
+  fps: 30
+  duration_sec: 59
+  codec: h264
+  pixel_format: yuv420p
+  audio_sample_rate: 48000
+  loudness_target: "-14 LUFS / -1 dBTP"
+
+stages:
+  - id: ingest
+    description: Validate PGN move legality via chess.js and compute move/eval/clock keyframes
+    script: src/build_timeline.mjs
+  - id: audio
+    description: Synthesize beat-synced 48kHz cinematic soundtrack + chess/clock/impact SFX and normalize to -14 LUFS
+    script: src/audio_synth.py
+  - id: render
+    description: Parallel Headless Chrome seek-and-capture (window.__seekTo) piped into FFmpeg H.264 chunks + mux with mastered AAC audio
+    script: src/render.mjs
+  - id: qa
+    description: Probe MP4 metadata and render 4x3 keyframe QA contact sheet for visual inspection
+    script: src/verify_qa.mjs

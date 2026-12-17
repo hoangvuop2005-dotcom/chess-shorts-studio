@@ -1,0 +1,1598 @@
+{
+  "audio_file": "/home/antigravity/chess-shorts-pipeline/assets/music/scott_buckley_legionnaire.mp3",
+  "total_duration_sec": 187.074,
+  "fps": 30,
+  "bpm": 86.13,
+  "beat_interval_sec": 0.6966,
+  "viral_window": {
+    "start_sec": 128.801,
+    "end_sec": 176.801,
+    "duration_sec": 48.0,
+    "drama_score": 0.77
+  },
+  "summary": {
+    "total_beats": 69,
+    "total_onsets": 132,
+    "hero_hit_count": 40,
+    "drop_count": 5,
+    "onset_density_per_sec": 2.75
+  },
+  "drops": [
+    {
+      "t_sec": 3.46,
+      "frame": 103,
+      "strength": 1.0,
+      "energy_jump": 0.0112,
+      "score": 0.5702,
+      "silence_pocket_start_sec": 3.14
+    },
+    {
+      "t_sec": 13.677,
+      "frame": 410,
+      "strength": 1.0,
+      "energy_jump": 0.023,
+      "score": 0.5914,
+      "silence_pocket_start_sec": 13.357
+    },
+    {
+      "t_sec": 19.365,
+      "frame": 580,
+      "strength": 0.854,
+      "energy_jump": 0.0088,
+      "score": 0.4855,
+      "silence_pocket_start_sec": 19.045
+    },
+    {
+      "t_sec": 29.234,
+      "frame": 877,
+      "strength": 0.968,
+      "energy_jump": 0.0114,
+      "score": 0.553,
+      "silence_pocket_start_sec": 28.914
+    },
+    {
+      "t_sec": 36.316,
+      "frame": 1089,
+      "strength": 1.0,
+      "energy_jump": 0.0194,
+      "score": 0.585,
+      "silence_pocket_start_sec": 35.996
+    }
+  ],
+  "beats": [
+    {
+      "t_sec": 0.209,
+      "frame": 6
+    },
+    {
+      "t_sec": 1.091,
+      "frame": 32
+    },
+    {
+      "t_sec": 1.788,
+      "frame": 53
+    },
+    {
+      "t_sec": 2.485,
+      "frame": 74
+    },
+    {
+      "t_sec": 3.228,
+      "frame": 96
+    },
+    {
+      "t_sec": 3.924,
+      "frame": 117
+    },
+    {
+      "t_sec": 4.621,
+      "frame": 138
+    },
+    {
+      "t_sec": 5.317,
+      "frame": 159
+    },
+    {
+      "t_sec": 6.037,
+      "frame": 181
+    },
+    {
+      "t_sec": 6.734,
+      "frame": 202
+    },
+    {
+      "t_sec": 7.43,
+      "frame": 222
+    },
+    {
+      "t_sec": 8.15,
+      "frame": 244
+    },
+    {
+      "t_sec": 8.87,
+      "frame": 266
+    },
+    {
+      "t_sec": 9.543,
+      "frame": 286
+    },
+    {
+      "t_sec": 10.263,
+      "frame": 307
+    },
+    {
+      "t_sec": 10.983,
+      "frame": 329
+    },
+    {
+      "t_sec": 11.703,
+      "frame": 351
+    },
+    {
+      "t_sec": 12.376,
+      "frame": 371
+    },
+    {
+      "t_sec": 13.073,
+      "frame": 392
+    },
+    {
+      "t_sec": 13.793,
+      "frame": 413
+    },
+    {
+      "t_sec": 14.512,
+      "frame": 435
+    },
+    {
+      "t_sec": 15.209,
+      "frame": 456
+    },
+    {
+      "t_sec": 15.906,
+      "frame": 477
+    },
+    {
+      "t_sec": 16.602,
+      "frame": 498
+    },
+    {
+      "t_sec": 17.322,
+      "frame": 519
+    },
+    {
+      "t_sec": 18.019,
+      "frame": 540
+    },
+    {
+      "t_sec": 18.739,
+      "frame": 562
+    },
+    {
+      "t_sec": 19.435,
+      "frame": 583
+    },
+    {
+      "t_sec": 20.155,
+      "frame": 604
+    },
+    {
+      "t_sec": 20.852,
+      "frame": 625
+    },
+    {
+      "t_sec": 21.548,
+      "frame": 646
+    },
+    {
+      "t_sec": 22.268,
+      "frame": 668
+    },
+    {
+      "t_sec": 22.988,
+      "frame": 689
+    },
+    {
+      "t_sec": 23.684,
+      "frame": 710
+    },
+    {
+      "t_sec": 24.381,
+      "frame": 731
+    },
+    {
+      "t_sec": 25.078,
+      "frame": 752
+    },
+    {
+      "t_sec": 25.797,
+      "frame": 773
+    },
+    {
+      "t_sec": 26.494,
+      "frame": 794
+    },
+    {
+      "t_sec": 27.214,
+      "frame": 816
+    },
+    {
+      "t_sec": 27.91,
+      "frame": 837
+    },
+    {
+      "t_sec": 28.63,
+      "frame": 858
+    },
+    {
+      "t_sec": 29.327,
+      "frame": 879
+    },
+    {
+      "t_sec": 30.023,
+      "frame": 900
+    },
+    {
+      "t_sec": 30.72,
+      "frame": 921
+    },
+    {
+      "t_sec": 31.44,
+      "frame": 943
+    },
+    {
+      "t_sec": 32.136,
+      "frame": 964
+    },
+    {
+      "t_sec": 32.856,
+      "frame": 985
+    },
+    {
+      "t_sec": 33.576,
+      "frame": 1007
+    },
+    {
+      "t_sec": 34.296,
+      "frame": 1028
+    },
+    {
+      "t_sec": 34.969,
+      "frame": 1049
+    },
+    {
+      "t_sec": 35.666,
+      "frame": 1069
+    },
+    {
+      "t_sec": 36.386,
+      "frame": 1091
+    },
+    {
+      "t_sec": 37.105,
+      "frame": 1113
+    },
+    {
+      "t_sec": 37.802,
+      "frame": 1134
+    },
+    {
+      "t_sec": 38.499,
+      "frame": 1154
+    },
+    {
+      "t_sec": 39.195,
+      "frame": 1175
+    },
+    {
+      "t_sec": 39.915,
+      "frame": 1197
+    },
+    {
+      "t_sec": 40.612,
+      "frame": 1218
+    },
+    {
+      "t_sec": 41.332,
+      "frame": 1239
+    },
+    {
+      "t_sec": 42.051,
+      "frame": 1261
+    },
+    {
+      "t_sec": 42.748,
+      "frame": 1282
+    },
+    {
+      "t_sec": 43.445,
+      "frame": 1303
+    },
+    {
+      "t_sec": 44.141,
+      "frame": 1324
+    },
+    {
+      "t_sec": 44.838,
+      "frame": 1345
+    },
+    {
+      "t_sec": 45.372,
+      "frame": 1361
+    },
+    {
+      "t_sec": 45.929,
+      "frame": 1377
+    },
+    {
+      "t_sec": 46.626,
+      "frame": 1398
+    },
+    {
+      "t_sec": 47.322,
+      "frame": 1419
+    },
+    {
+      "t_sec": 47.996,
+      "frame": 1439
+    }
+  ],
+  "hero_hits": [
+    {
+      "t_sec": 0.139,
+      "frame": 4,
+      "strength": 0.859,
+      "low_kick_strength": 0.854,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 1.022,
+      "frame": 30,
+      "strength": 1.0,
+      "low_kick_strength": 0.824,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 1.695,
+      "frame": 50,
+      "strength": 1.0,
+      "low_kick_strength": 0.671,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 2.415,
+      "frame": 72,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 3.46,
+      "frame": 103,
+      "strength": 1.0,
+      "low_kick_strength": 0.794,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 3.785,
+      "frame": 113,
+      "strength": 0.909,
+      "low_kick_strength": 0.463,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 4.528,
+      "frame": 135,
+      "strength": 0.925,
+      "low_kick_strength": 0.697,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 6.664,
+      "frame": 199,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 7.361,
+      "frame": 220,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 7.686,
+      "frame": 230,
+      "strength": 0.931,
+      "low_kick_strength": 0.768,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 8.081,
+      "frame": 242,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 9.149,
+      "frame": 274,
+      "strength": 1.0,
+      "low_kick_strength": 0.697,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 9.497,
+      "frame": 284,
+      "strength": 1.0,
+      "low_kick_strength": 0.947,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 10.17,
+      "frame": 305,
+      "strength": 0.939,
+      "low_kick_strength": 0.628,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 10.89,
+      "frame": 326,
+      "strength": 0.967,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 11.935,
+      "frame": 358,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 12.26,
+      "frame": 367,
+      "strength": 0.898,
+      "low_kick_strength": 0.87,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 12.98,
+      "frame": 389,
+      "strength": 0.974,
+      "low_kick_strength": 0.782,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 13.677,
+      "frame": 410,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 14.768,
+      "frame": 443,
+      "strength": 1.0,
+      "low_kick_strength": 0.492,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 15.163,
+      "frame": 454,
+      "strength": 0.885,
+      "low_kick_strength": 0.682,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 15.836,
+      "frame": 475,
+      "strength": 1.0,
+      "low_kick_strength": 0.522,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 16.509,
+      "frame": 495,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 17.531,
+      "frame": 525,
+      "strength": 0.817,
+      "low_kick_strength": 0.586,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 17.949,
+      "frame": 538,
+      "strength": 1.0,
+      "low_kick_strength": 0.721,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 18.646,
+      "frame": 559,
+      "strength": 0.989,
+      "low_kick_strength": 0.358,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 19.365,
+      "frame": 580,
+      "strength": 0.854,
+      "low_kick_strength": 0.499,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 24.288,
+      "frame": 728,
+      "strength": 0.932,
+      "low_kick_strength": 0.6,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 25.008,
+      "frame": 750,
+      "strength": 0.857,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 26.03,
+      "frame": 780,
+      "strength": 0.876,
+      "low_kick_strength": 0.575,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 29.234,
+      "frame": 877,
+      "strength": 0.968,
+      "low_kick_strength": 0.58,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 29.977,
+      "frame": 899,
+      "strength": 0.83,
+      "low_kick_strength": 0.763,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 35.596,
+      "frame": 1067,
+      "strength": 0.996,
+      "low_kick_strength": 0.623,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 36.316,
+      "frame": 1089,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 38.429,
+      "frame": 1152,
+      "strength": 0.957,
+      "low_kick_strength": 0.834,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 39.149,
+      "frame": 1174,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 40.194,
+      "frame": 1205,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 44.048,
+      "frame": 1321,
+      "strength": 0.908,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 45.813,
+      "frame": 1374,
+      "strength": 0.908,
+      "low_kick_strength": 0.623,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 47.578,
+      "frame": 1427,
+      "strength": 0.925,
+      "low_kick_strength": 0.407,
+      "band": "mid_snap"
+    }
+  ],
+  "strong_onsets": [
+    {
+      "t_sec": 0.139,
+      "frame": 4,
+      "strength": 0.859,
+      "low_kick_strength": 0.854,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 0.557,
+      "frame": 16,
+      "strength": 0.166,
+      "low_kick_strength": 0.408,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 1.022,
+      "frame": 30,
+      "strength": 1.0,
+      "low_kick_strength": 0.824,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 1.695,
+      "frame": 50,
+      "strength": 1.0,
+      "low_kick_strength": 0.671,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 2.067,
+      "frame": 61,
+      "strength": 0.53,
+      "low_kick_strength": 0.589,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 2.252,
+      "frame": 67,
+      "strength": 0.457,
+      "low_kick_strength": 0.372,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 2.415,
+      "frame": 72,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 2.786,
+      "frame": 83,
+      "strength": 0.442,
+      "low_kick_strength": 0.448,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 2.972,
+      "frame": 89,
+      "strength": 0.465,
+      "low_kick_strength": 0.388,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 3.158,
+      "frame": 94,
+      "strength": 0.39,
+      "low_kick_strength": 0.326,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 3.46,
+      "frame": 103,
+      "strength": 1.0,
+      "low_kick_strength": 0.794,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 3.785,
+      "frame": 113,
+      "strength": 0.909,
+      "low_kick_strength": 0.463,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 4.226,
+      "frame": 126,
+      "strength": 0.396,
+      "low_kick_strength": 0.327,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 4.528,
+      "frame": 135,
+      "strength": 0.925,
+      "low_kick_strength": 0.697,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 4.876,
+      "frame": 146,
+      "strength": 0.74,
+      "low_kick_strength": 0.279,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 5.085,
+      "frame": 152,
+      "strength": 0.466,
+      "low_kick_strength": 0.592,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 5.248,
+      "frame": 157,
+      "strength": 0.785,
+      "low_kick_strength": 0.714,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 5.619,
+      "frame": 168,
+      "strength": 0.406,
+      "low_kick_strength": 0.196,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 5.805,
+      "frame": 174,
+      "strength": 0.589,
+      "low_kick_strength": 0.522,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 5.991,
+      "frame": 179,
+      "strength": 0.702,
+      "low_kick_strength": 0.891,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 6.339,
+      "frame": 190,
+      "strength": 0.758,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 6.664,
+      "frame": 199,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 7.059,
+      "frame": 211,
+      "strength": 0.392,
+      "low_kick_strength": 0.223,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 7.361,
+      "frame": 220,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 7.686,
+      "frame": 230,
+      "strength": 0.931,
+      "low_kick_strength": 0.768,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 7.848,
+      "frame": 235,
+      "strength": 0.433,
+      "low_kick_strength": 0.302,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 8.081,
+      "frame": 242,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 8.452,
+      "frame": 253,
+      "strength": 0.496,
+      "low_kick_strength": 0.33,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 8.615,
+      "frame": 258,
+      "strength": 0.473,
+      "low_kick_strength": 0.654,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 8.824,
+      "frame": 264,
+      "strength": 0.42,
+      "low_kick_strength": 0.433,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 9.149,
+      "frame": 274,
+      "strength": 1.0,
+      "low_kick_strength": 0.697,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 9.497,
+      "frame": 284,
+      "strength": 1.0,
+      "low_kick_strength": 0.947,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 9.868,
+      "frame": 296,
+      "strength": 0.339,
+      "low_kick_strength": 0.397,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 10.17,
+      "frame": 305,
+      "strength": 0.939,
+      "low_kick_strength": 0.628,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 10.588,
+      "frame": 317,
+      "strength": 0.456,
+      "low_kick_strength": 0.502,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 10.89,
+      "frame": 326,
+      "strength": 0.967,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 11.285,
+      "frame": 338,
+      "strength": 0.445,
+      "low_kick_strength": 0.417,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 11.447,
+      "frame": 343,
+      "strength": 0.411,
+      "low_kick_strength": 0.596,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 11.61,
+      "frame": 348,
+      "strength": 0.37,
+      "low_kick_strength": 0.369,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 11.935,
+      "frame": 358,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 12.26,
+      "frame": 367,
+      "strength": 0.898,
+      "low_kick_strength": 0.87,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 12.98,
+      "frame": 389,
+      "strength": 0.974,
+      "low_kick_strength": 0.782,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 13.328,
+      "frame": 399,
+      "strength": 0.508,
+      "low_kick_strength": 0.294,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 13.677,
+      "frame": 410,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 14.118,
+      "frame": 423,
+      "strength": 0.508,
+      "low_kick_strength": 0.201,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 14.28,
+      "frame": 428,
+      "strength": 0.56,
+      "low_kick_strength": 0.917,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 14.466,
+      "frame": 433,
+      "strength": 0.356,
+      "low_kick_strength": 0.424,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 14.768,
+      "frame": 443,
+      "strength": 1.0,
+      "low_kick_strength": 0.492,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 15.163,
+      "frame": 454,
+      "strength": 0.885,
+      "low_kick_strength": 0.682,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 15.836,
+      "frame": 475,
+      "strength": 1.0,
+      "low_kick_strength": 0.522,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 16.231,
+      "frame": 486,
+      "strength": 0.4,
+      "low_kick_strength": 0.28,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 16.37,
+      "frame": 491,
+      "strength": 0.318,
+      "low_kick_strength": 0.375,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 16.509,
+      "frame": 495,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 16.927,
+      "frame": 507,
+      "strength": 0.339,
+      "low_kick_strength": 0.367,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 17.09,
+      "frame": 512,
+      "strength": 0.581,
+      "low_kick_strength": 0.904,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 17.276,
+      "frame": 518,
+      "strength": 0.405,
+      "low_kick_strength": 0.256,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 17.531,
+      "frame": 525,
+      "strength": 0.817,
+      "low_kick_strength": 0.586,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 17.949,
+      "frame": 538,
+      "strength": 1.0,
+      "low_kick_strength": 0.721,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 18.344,
+      "frame": 550,
+      "strength": 0.33,
+      "low_kick_strength": 0.351,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 18.646,
+      "frame": 559,
+      "strength": 0.989,
+      "low_kick_strength": 0.358,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 19.04,
+      "frame": 571,
+      "strength": 0.697,
+      "low_kick_strength": 0.31,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 19.203,
+      "frame": 576,
+      "strength": 0.489,
+      "low_kick_strength": 0.238,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 19.365,
+      "frame": 580,
+      "strength": 0.854,
+      "low_kick_strength": 0.499,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 19.9,
+      "frame": 596,
+      "strength": 0.315,
+      "low_kick_strength": 0.505,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 20.434,
+      "frame": 613,
+      "strength": 0.465,
+      "low_kick_strength": 0.876,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 20.805,
+      "frame": 624,
+      "strength": 0.728,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 21.177,
+      "frame": 635,
+      "strength": 0.36,
+      "low_kick_strength": 0.17,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 21.455,
+      "frame": 643,
+      "strength": 0.781,
+      "low_kick_strength": 0.617,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 22.198,
+      "frame": 665,
+      "strength": 0.768,
+      "low_kick_strength": 0.828,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 22.732,
+      "frame": 681,
+      "strength": 0.422,
+      "low_kick_strength": 0.58,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 23.22,
+      "frame": 696,
+      "strength": 0.66,
+      "low_kick_strength": 0.709,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 23.591,
+      "frame": 707,
+      "strength": 0.809,
+      "low_kick_strength": 0.938,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 23.963,
+      "frame": 718,
+      "strength": 0.314,
+      "low_kick_strength": 0.459,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 24.288,
+      "frame": 728,
+      "strength": 0.932,
+      "low_kick_strength": 0.6,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 24.66,
+      "frame": 739,
+      "strength": 0.452,
+      "low_kick_strength": 0.528,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 24.845,
+      "frame": 745,
+      "strength": 0.38,
+      "low_kick_strength": 0.617,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 25.008,
+      "frame": 750,
+      "strength": 0.857,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 25.426,
+      "frame": 762,
+      "strength": 0.319,
+      "low_kick_strength": 0.445,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 25.751,
+      "frame": 772,
+      "strength": 0.405,
+      "low_kick_strength": 0.479,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 26.03,
+      "frame": 780,
+      "strength": 0.876,
+      "low_kick_strength": 0.575,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 26.424,
+      "frame": 792,
+      "strength": 0.582,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 26.819,
+      "frame": 804,
+      "strength": 0.371,
+      "low_kick_strength": 0.551,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 27.144,
+      "frame": 814,
+      "strength": 0.679,
+      "low_kick_strength": 0.795,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 27.446,
+      "frame": 823,
+      "strength": 0.682,
+      "low_kick_strength": 0.338,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 27.864,
+      "frame": 835,
+      "strength": 0.737,
+      "low_kick_strength": 0.725,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 28.352,
+      "frame": 850,
+      "strength": 0.507,
+      "low_kick_strength": 0.48,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 28.491,
+      "frame": 854,
+      "strength": 0.383,
+      "low_kick_strength": 0.318,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 28.909,
+      "frame": 867,
+      "strength": 0.6,
+      "low_kick_strength": 0.767,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 29.234,
+      "frame": 877,
+      "strength": 0.968,
+      "low_kick_strength": 0.58,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 29.977,
+      "frame": 899,
+      "strength": 0.83,
+      "low_kick_strength": 0.763,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 30.302,
+      "frame": 909,
+      "strength": 0.654,
+      "low_kick_strength": 0.421,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 30.627,
+      "frame": 918,
+      "strength": 0.799,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 31.695,
+      "frame": 950,
+      "strength": 0.699,
+      "low_kick_strength": 0.708,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 32.067,
+      "frame": 962,
+      "strength": 0.593,
+      "low_kick_strength": 0.596,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 32.787,
+      "frame": 983,
+      "strength": 0.64,
+      "low_kick_strength": 0.661,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 33.321,
+      "frame": 999,
+      "strength": 0.378,
+      "low_kick_strength": 0.391,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 33.46,
+      "frame": 1003,
+      "strength": 0.71,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 34.505,
+      "frame": 1035,
+      "strength": 0.682,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 34.923,
+      "frame": 1047,
+      "strength": 0.642,
+      "low_kick_strength": 0.592,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 35.596,
+      "frame": 1067,
+      "strength": 0.996,
+      "low_kick_strength": 0.623,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 35.991,
+      "frame": 1079,
+      "strength": 0.422,
+      "low_kick_strength": 0.061,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 36.177,
+      "frame": 1085,
+      "strength": 0.47,
+      "low_kick_strength": 0.464,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 36.316,
+      "frame": 1089,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 36.873,
+      "frame": 1106,
+      "strength": 0.333,
+      "low_kick_strength": 0.618,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 37.384,
+      "frame": 1121,
+      "strength": 0.662,
+      "low_kick_strength": 0.722,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 37.709,
+      "frame": 1131,
+      "strength": 0.793,
+      "low_kick_strength": 0.929,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 38.429,
+      "frame": 1152,
+      "strength": 0.957,
+      "low_kick_strength": 0.834,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 38.801,
+      "frame": 1164,
+      "strength": 0.374,
+      "low_kick_strength": 0.416,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 39.149,
+      "frame": 1174,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 39.706,
+      "frame": 1191,
+      "strength": 0.402,
+      "low_kick_strength": 0.926,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 40.194,
+      "frame": 1205,
+      "strength": 1.0,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 40.472,
+      "frame": 1214,
+      "strength": 0.749,
+      "low_kick_strength": 0.991,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 41.262,
+      "frame": 1237,
+      "strength": 0.743,
+      "low_kick_strength": 0.555,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 41.517,
+      "frame": 1245,
+      "strength": 0.348,
+      "low_kick_strength": 0.246,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 41.982,
+      "frame": 1259,
+      "strength": 0.699,
+      "low_kick_strength": 0.819,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 42.493,
+      "frame": 1274,
+      "strength": 0.325,
+      "low_kick_strength": 0.436,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 43.003,
+      "frame": 1290,
+      "strength": 0.486,
+      "low_kick_strength": 0.647,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 43.398,
+      "frame": 1301,
+      "strength": 0.688,
+      "low_kick_strength": 0.746,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 43.584,
+      "frame": 1307,
+      "strength": 0.342,
+      "low_kick_strength": 0.279,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 43.746,
+      "frame": 1312,
+      "strength": 0.364,
+      "low_kick_strength": 0.264,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 44.048,
+      "frame": 1321,
+      "strength": 0.908,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 44.42,
+      "frame": 1332,
+      "strength": 0.393,
+      "low_kick_strength": 0.457,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 44.791,
+      "frame": 1343,
+      "strength": 0.777,
+      "low_kick_strength": 1.0,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 45.163,
+      "frame": 1354,
+      "strength": 0.455,
+      "low_kick_strength": 0.322,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 45.325,
+      "frame": 1359,
+      "strength": 0.762,
+      "low_kick_strength": 0.949,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 45.813,
+      "frame": 1374,
+      "strength": 0.908,
+      "low_kick_strength": 0.623,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 46.161,
+      "frame": 1384,
+      "strength": 0.685,
+      "low_kick_strength": 0.782,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 46.37,
+      "frame": 1391,
+      "strength": 0.374,
+      "low_kick_strength": 0.357,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 46.533,
+      "frame": 1395,
+      "strength": 0.369,
+      "low_kick_strength": 0.292,
+      "band": "mid_snap"
+    },
+    {
+      "t_sec": 46.881,
+      "frame": 1406,
+      "strength": 0.704,
+      "low_kick_strength": 0.579,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 47.392,
+      "frame": 1421,
+      "strength": 0.569,
+      "low_kick_strength": 0.452,
+      "band": "low_kick"
+    },
+    {
+      "t_sec": 47.578,
+      "frame": 1427,
+      "strength": 0.925,
+      "low_kick_strength": 0.407,
+      "band": "mid_snap"
+    }
+  ],
+  "energy_curve_1hz": [
+    0.652,
+    0.555,
+    0.579,
+    0.6,
+    0.635,
+    0.541,
+    0.587,
+    0.58,
+    0.68,
+    0.541,
+    0.624,
+    0.683,
+    0.613,
+    0.679,
+    0.759,
+    0.636,
+    0.651,
+    0.655,
+    0.643,
+    0.706,
+    0.651,
+    0.646,
+    0.704,
+    0.696,
+    0.721,
+    0.852,
+    0.64,
+    0.562,
+    0.686,
+    0.665,
+    0.722,
+    0.747,
+    0.609,
+    0.76,
+    0.785,
+    0.742,
+    0.853,
+    0.752,
+    0.819,
+    0.775,
+    0.649,
+    0.775,
+    0.858,
+    0.7,
+    0.639,
+    0.667,
+    0.736,
+    0.89
+  ]
+}
