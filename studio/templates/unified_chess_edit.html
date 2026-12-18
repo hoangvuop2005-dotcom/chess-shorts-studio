@@ -114,7 +114,7 @@
     pointer-events: none;
   }
   #top-hud-slot {
-    position: absolute; top: 96px; left: 0; right: 0;
+    position: absolute; top: 138px; left: 0; right: 0;
     display: flex; flex-direction: column; align-items: center; gap: 14px;
     padding: 0 36px;
   }
@@ -128,12 +128,12 @@
     position: absolute; left: 44px; right: 44px;
     display: flex; flex-direction: column; align-items: center; text-align: center;
   }
-  #story-banner-slot.top { top: 215px; }
-  #story-banner-slot.bottom { bottom: 185px; }
+  #story-banner-slot.top { top: 232px; }
+  #story-banner-slot.bottom { bottom: 305px; }
   #story-banner-slot.center { top: 50%; transform: translateY(-50%); }
 
   #bottom-cta-slot {
-    position: absolute; bottom: 105px; left: 0; right: 0;
+    position: absolute; bottom: 315px; left: 0; right: 0;
     display: flex; justify-content: center;
   }
   #speech-bubble-slot {
@@ -476,8 +476,11 @@ function renderHudAndBanners(seg, t, getSqScreen) {
   if (hud.speech && hud.speech.sq && hud.speech.text) {
     const pt = getSqScreen(hud.speech.sq);
     speechEl.style.display = 'block';
-    speechEl.style.left = `${Math.min(820, Math.max(40, pt.x - 10))}px`;
-    speechEl.style.top = `${Math.max(120, pt.y - 125)}px`;
+    const bubbleLeft = pt.x > 580
+      ? Math.max(40, pt.x - 265)
+      : Math.min(620, Math.max(40, pt.x - 20));
+    speechEl.style.left = `${bubbleLeft}px`;
+    speechEl.style.top = `${Math.max(150, pt.y - 130)}px`;
     speechEl.innerHTML = `
       <div style="background:#FFFFFF;color:#111111;border:4px solid #111111;border-radius:18px;padding:10px 20px;font-family:JetBrainsMono,monospace;font-weight:900;font-size:26px;box-shadow:6px 6px 0 #111;">
         ${hud.speech.text}
@@ -603,20 +606,28 @@ window.__seekTo = function(frameIdx) {
     // Badges & comic overlays on board
     overlaysLayerEl.innerHTML = '';
     for (const b of (seg.badges || [])) {
+      if (b.tStart !== undefined && t < b.tStart) continue;
+      const popS = b.tStart !== undefined
+        ? Math.max(0.01, EASINGS.backOut(Math.min(1, (t - b.tStart) / 0.22)))
+        : 1;
       const pt = sqToStageXY(b.sq, BOARD_PX, flipped);
       const wrap = document.createElement('div');
-      wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.14}px;top:${pt.y - SQ_PX*0.58}px;transform:scale(${b.scale ?? 1});filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
+      wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.14}px;top:${pt.y - SQ_PX*0.58}px;transform:scale(${((b.scale ?? 1) * popS).toFixed(3)});filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
       wrap.innerHTML = getBadgeSvg(b.type, 56);
       overlaysLayerEl.appendChild(wrap);
     }
     for (const ov of (seg.pieceOverlays || [])) {
+      if (ov.tStart !== undefined && t < ov.tStart) continue;
       const pt = sqToStageXY(ov.sq, BOARD_PX, flipped);
       const wrap = document.createElement('div');
+      const bob = (ov.type === 'hanging_q' || ov.type === 'dizzy' || ov.type === 'sweat' || ov.type === 'white_flag')
+        ? Math.sin(t * 7.5) * 4
+        : 0;
       if (ov.type === 'hanging_q' || ov.type === 'padlock' || ov.type === 'white_flag') {
-        wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.16}px;top:${pt.y - SQ_PX*0.55}px;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
+        wrap.style.cssText = `position:absolute;left:${pt.x + SQ_PX*0.16}px;top:${(pt.y - SQ_PX*0.55 + bob).toFixed(1)}px;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.75));`;
         wrap.innerHTML = getBadgeSvg(ov.type, 58);
       } else {
-        wrap.style.cssText = `position:absolute;left:${pt.x - 42}px;top:${pt.y - SQ_PX*0.82}px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.75));`;
+        wrap.style.cssText = `position:absolute;left:${pt.x - 42}px;top:${(pt.y - SQ_PX*0.82 + bob).toFixed(1)}px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.75));`;
         wrap.innerHTML = getComicPieceOverlaySvg(ov.type, 84);
       }
       overlaysLayerEl.appendChild(wrap);
@@ -647,8 +658,62 @@ window.__seekTo = function(frameIdx) {
     drawPinLaser(vfxCtx, a.x, a.y, b.x, b.y, t, pin.color || '#FF8C1A', { mx: m.x, my: m.y });
   }
 
+  // Draw tactical arrows (seg.arrows)
+  for (const arr of (seg.arrows || [])) {
+    if (arr.tStart !== undefined && t < arr.tStart) continue;
+    if (arr.tEnd !== undefined && t > arr.tEnd) continue;
+    const a = getSqScreen(arr.from);
+    const b = getSqScreen(arr.to);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) continue;
+    const ux = dx / len;
+    const uy = dy / len;
+    const sx = a.x + ux * 22;
+    const sy = a.y + uy * 22;
+    const lw = arr.width ?? 11;
+    const headLen = lw * 2.5;
+    const tipX = b.x - ux * 18;
+    const tipY = b.y - uy * 18;
+    const lineEndX = tipX - ux * (headLen * 0.72);
+    const lineEndY = tipY - uy * (headLen * 0.72);
+    const col = arr.color || '#FF2E3B';
+
+    vfxCtx.save();
+    vfxCtx.globalAlpha = arr.alpha ?? 0.88;
+    vfxCtx.strokeStyle = col;
+    vfxCtx.fillStyle = col;
+    vfxCtx.lineWidth = lw;
+    vfxCtx.lineCap = 'round';
+    vfxCtx.shadowColor = col;
+    vfxCtx.shadowBlur = 16;
+    if (arr.dashed) {
+      vfxCtx.setLineDash([18, 12]);
+      vfxCtx.lineDashOffset = -(t * 75);
+    }
+    vfxCtx.beginPath();
+    vfxCtx.moveTo(sx, sy);
+    vfxCtx.lineTo(lineEndX, lineEndY);
+    vfxCtx.stroke();
+
+    vfxCtx.setLineDash([]);
+    const nx = -uy;
+    const ny = ux;
+    const hw = lw * 1.45;
+    vfxCtx.beginPath();
+    vfxCtx.moveTo(tipX, tipY);
+    vfxCtx.lineTo(lineEndX + nx * hw, lineEndY + ny * hw);
+    vfxCtx.lineTo(lineEndX - nx * hw, lineEndY - ny * hw);
+    vfxCtx.closePath();
+    vfxCtx.fill();
+    vfxCtx.restore();
+  }
+
   const allVfx = [...(seg.vfx || []), ...((currentScript.globalVfx || []).filter((v) => t >= v.tStart && t <= v.tEnd))];
   for (const fx of allVfx) {
+    if (fx.tStart !== undefined && t < fx.tStart) continue;
+    if (fx.tEnd !== undefined && t > fx.tEnd) continue;
     const u = fx.tStart !== undefined && fx.tEnd !== undefined
       ? Math.max(0, Math.min(1, (t - fx.tStart) / Math.max(0.001, fx.tEnd - fx.tStart)))
       : 0.45;
@@ -685,6 +750,15 @@ window.__seekTo = function(frameIdx) {
       vfxCtx.fillStyle = g;
       vfxCtx.fillRect(pt.x - (pt.size || 110) * 0.45, 0, (pt.size || 110) * 0.9, 1920);
       vfxCtx.restore();
+    } else if (fx.type === 'flash') {
+      const flashA = (fx.alpha ?? 0.55) * Math.pow(1 - u, 1.8);
+      if (flashA > 0.005) {
+        vfxTopCtx.save();
+        vfxTopCtx.fillStyle = fx.color || '#FFFFFF';
+        vfxTopCtx.globalAlpha = flashA;
+        vfxTopCtx.fillRect(0, 0, 1080, 1920);
+        vfxTopCtx.restore();
+      }
     }
   }
 

@@ -73,11 +73,17 @@ echo "[setup] Verifying Stockfish 19:"
 ./bin/stockfish19 <<< "uci" | head -n 3
 
 echo "[setup] 4/5 Ensuring studio SFX & beat-mapped music WAVs..."
-if [ ! -f assets/sfx_studio/glass_shatter.wav ] || [ ! -f assets/sfx_studio/combo_12.wav ]; then
+if [ ! -f assets/sfx_studio/glass_shatter.wav ] || [ ! -f assets/sfx_studio/combo_12.wav ] || [ ! -f assets/sfx_studio/promotion_chime.wav ] || [ ! -f assets/sfx_studio/clock_tick.wav ]; then
   python3 studio/audio/sfx_bank.py
 fi
 if [ ! -f assets/music/studio/fur_elise_edit.wav ] || [ ! -f assets/music/studio/vivaldi_winter_boss.wav ] || [ ! -f assets/music/studio/dark_phonk_pulse.wav ]; then
   python3 studio/audio/music_studio.py
+fi
+if [ ! -f assets/music/phonk/favela_bass_48s_scc.wav ]; then
+  python3 studio/audio/arrange_phonk_edit.py
+fi
+if [ ! -f assets/music/phonk/drift_bullet_58s_scc.wav ]; then
+  python3 studio/audio/arrange_bullet_edit.py
 fi
 
 if [ "$WITH_REF_SKILLS" -eq 1 ]; then

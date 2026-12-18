@@ -17,63 +17,83 @@ import { startStaticServer, launchStudioBrowser } from './engine/browser_launch.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-async function renderRangeChunk(workerId, browser, baseUrl, script, startIdx, endIdx, fps, chunkOutPath, width, height) {
+async function renderRangeChunk(workerId, browsers, baseUrl, script, startIdx, endIdx, fps, chunkOutPath, width, height) {
+  const browser = await launchStudioBrowser();
+  browsers.add(browser);
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  page.on('pageerror', (err) => console.error(`[worker ${workerId} pageerror]`, err));
-  await page.goto(`${baseUrl}/studio/templates/unified_chess_edit.html`, { waitUntil: 'networkidle' });
-  await page.evaluate(async (s) => await window.__initEdit(s), script);
+  try {
+    const page = await context.newPage();
+    page.on('pageerror', (err) => console.error(`[worker ${workerId} pageerror]`, err));
+    const templateFile = script.meta?.template || 'unified_chess_edit.html';
+    await page.goto(`${baseUrl}/studio/templates/${templateFile}`, { waitUntil: 'networkidle' });
+    await page.evaluate(async (s) => await window.__initEdit(s), script);
 
-  const client = await context.newCDPSession(page);
-  const ff = spawn('ffmpeg', [
-    '-y', '-v', 'error',
-    '-f', 'image2pipe',
-    '-vcodec', 'mjpeg',
-    '-framerate', String(fps),
-    '-i', 'pipe:0',
-    '-c:v', 'libx264',
-    '-preset', 'fast',
-    '-crf', '21',
-    '-maxrate', '2300k',
-    '-bufsize', '4600k',
-    '-pix_fmt', 'yuv420p',
-    chunkOutPath,
-  ], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const client = await context.newCDPSession(page);
+    const ff = spawn('ffmpeg', [
+      '-y', '-v', 'error',
+      '-f', 'image2pipe',
+      '-vcodec', 'mjpeg',
+      '-framerate', String(fps),
+      '-i', 'pipe:0',
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', '21',
+      '-maxrate', '2300k',
+      '-bufsize', '4600k',
+      '-pix_fmt', 'yuv420p',
+      chunkOutPath,
+    ], { stdio: ['pipe', 'inherit', 'inherit'] });
 
-  const ffDone = new Promise((resolve, reject) => {
-    ff.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`FFmpeg worker ${workerId} exited ${code}`))));
-    ff.on('error', reject);
-  });
-
-  const total = endIdx - startIdx;
-  for (let f = startIdx; f < endIdx; f++) {
-    await page.evaluate((idx) => window.__seekTo(idx), f);
-    const { data } = await client.send('Page.captureScreenshot', {
-      format: 'jpeg',
-      quality: 92,
-      fromSurface: true,
+    const ffDone = new Promise((resolve, reject) => {
+      ff.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`FFmpeg worker ${workerId} exited ${code}`))));
+      ff.on('error', reject);
     });
-    const buf = Buffer.from(data, 'base64');
-    if (!ff.stdin.write(buf)) {
-      await new Promise((r) => ff.stdin.once('drain', r));
-    }
-    const done = f - startIdx + 1;
-    if (done % 90 === 0 || done === total) {
-      console.log(`  [worker ${workerId}] ${done}/${total} frames (${Math.round((done / total) * 100)}%)`);
-    }
-  }
 
-  ff.stdin.end();
-  await ffDone;
-  await context.close();
+    const total = endIdx - startIdx;
+    for (let f = startIdx; f < endIdx; f++) {
+      await page.evaluate((idx) => window.__seekTo(idx), f);
+      const { data } = await client.send('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: 92,
+        fromSurface: true,
+      });
+      const buf = Buffer.from(data, 'base64');
+      if (!ff.stdin.write(buf)) {
+        await new Promise((r) => ff.stdin.once('drain', r));
+      }
+      const done = f - startIdx + 1;
+      if (done % 90 === 0 || done === total) {
+        console.log(`  [worker ${workerId}] ${done}/${total} frames (${Math.round((done / total) * 100)}%)`);
+      }
+    }
+
+    ff.stdin.end();
+    await ffDone;
+  } finally {
+    try { await context.close(); } catch {}
+    browsers.delete(browser);
+    try { await browser.close(); } catch {}
+  }
 }
 
 async function main() {
-  const scriptArg = process.argv[2];
-  const outArg = process.argv[3];
-  const audioArg = process.argv[4] || null;
+  let workersOverride = null;
+  const pos = [];
+  for (let i = 2; i < process.argv.length; i++) {
+    const a = process.argv[i];
+    if (a === '--workers' && process.argv[i + 1]) {
+      workersOverride = Math.max(1, parseInt(process.argv[++i], 10));
+    } else if (a.startsWith('--workers=')) {
+      workersOverride = Math.max(1, parseInt(a.split('=')[1], 10));
+    } else {
+      pos.push(a);
+    }
+  }
+  const scriptArg = pos[0];
+  const outArg = pos[1];
+  const audioArg = pos[2] || null;
   if (!scriptArg || !outArg) {
-    console.error('Usage: node studio/render_edit.mjs <edit_script.json> <out.mp4> [audio.wav]');
+    console.error('Usage: node studio/render_edit.mjs [--workers N] <edit_script.json> <out.mp4> [audio.wav]');
     process.exit(1);
   }
 
@@ -88,17 +108,20 @@ async function main() {
   const totalFrames = Math.max(1, Math.round(duration * fps));
   const width = script.meta?.width || 1080;
   const height = script.meta?.height || 1920;
-  const workers = totalFrames >= 60 ? 2 : 1;
+  const defaultWorkers = totalFrames >= 120
+    ? Math.min(4, os.cpus().length || 2)
+    : (totalFrames >= 60 ? 2 : 1);
+  const workers = Math.max(1, Math.min(totalFrames, workersOverride || defaultWorkers));
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chess-edit-render-'));
   const { server, baseUrl } = await startStaticServer(REPO_ROOT);
-  const browser = await launchStudioBrowser();
+  const browsers = new Set();
 
   let cleaned = false;
   const cleanup = async () => {
     if (cleaned) return;
     cleaned = true;
-    try { await browser.close(); } catch {}
+    await Promise.allSettled([...browsers].map((b) => b.close()));
     try { server.close(); } catch {}
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
   };
@@ -109,7 +132,7 @@ async function main() {
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
 
-  console.log(`[render_edit] Rendering ${totalFrames} frames (${duration}s @ ${fps}fps, ${workers} CDP-piped workers)...`);
+  console.log(`[render_edit] Rendering ${totalFrames} frames (${duration}s @ ${fps}fps, ${workers} isolated browser workers)...`);
   const t0 = Date.now();
   try {
     const chunkSize = Math.ceil(totalFrames / workers);
@@ -121,7 +144,7 @@ async function main() {
       if (s < e) {
         const chunkOut = path.join(tmpDir, `chunk_${w}.mp4`);
         chunkPaths.push(chunkOut);
-        jobs.push(renderRangeChunk(w, browser, baseUrl, script, s, e, fps, chunkOut, width, height));
+        jobs.push(renderRangeChunk(w, browsers, baseUrl, script, s, e, fps, chunkOut, width, height));
       }
     }
     await Promise.all(jobs);

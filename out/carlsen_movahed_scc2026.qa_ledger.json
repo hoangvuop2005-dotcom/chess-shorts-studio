@@ -1,0 +1,1594 @@
+{
+  "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+  "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+  "status": "PASSED_VERIFIED",
+  "currentIteration": 3,
+  "iterations": [
+    {
+      "iteration": 1,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+      "videoSha256": "cf61bb52498bcd4a3d78a48f051500fd7a84b3ed824d9ad0f8caadcda4842773",
+      "auditedAt": "2026-12-18T05:06:30.991Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_1fps.jpg",
+        "sheetDrop6fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_drop_6fps.jpg"
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+        "autoPassed": false,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 48,
+              "script_duration_sec": 48,
+              "size_mb": 11.319
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": false,
+            "failures": [
+              "true peak 2.80 dBTP > -0.5 dBTP",
+              "max digital peak 1.2263 >= 0.999 (clipping)"
+            ],
+            "metrics": {
+              "lufs_i": -14.1,
+              "true_peak_db": 2.8,
+              "max_digital_peak": 1.2263,
+              "max_silence_run_sec": 0,
+              "max_silence_at_sec": null,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.196
+                },
+                {
+                  "t": 1,
+                  "rms": 0.2046
+                },
+                {
+                  "t": 2,
+                  "rms": 0.2025
+                },
+                {
+                  "t": 3,
+                  "rms": 0.2095
+                },
+                {
+                  "t": 4,
+                  "rms": 0.2001
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1974
+                },
+                {
+                  "t": 6,
+                  "rms": 0.2105
+                },
+                {
+                  "t": 7,
+                  "rms": 0.2081
+                },
+                {
+                  "t": 8,
+                  "rms": 0.2027
+                },
+                {
+                  "t": 9,
+                  "rms": 0.1668
+                },
+                {
+                  "t": 10,
+                  "rms": 0.0821
+                },
+                {
+                  "t": 11,
+                  "rms": 0.0849
+                },
+                {
+                  "t": 12,
+                  "rms": 0.0847
+                },
+                {
+                  "t": 13,
+                  "rms": 0.0985
+                },
+                {
+                  "t": 14,
+                  "rms": 0.0767
+                },
+                {
+                  "t": 15,
+                  "rms": 0.0734
+                },
+                {
+                  "t": 16,
+                  "rms": 0.0837
+                },
+                {
+                  "t": 17,
+                  "rms": 0.099
+                },
+                {
+                  "t": 18,
+                  "rms": 0.0967
+                },
+                {
+                  "t": 19,
+                  "rms": 0.0906
+                },
+                {
+                  "t": 20,
+                  "rms": 0.0962
+                },
+                {
+                  "t": 21,
+                  "rms": 0.1003
+                },
+                {
+                  "t": 22,
+                  "rms": 0.0685
+                },
+                {
+                  "t": 23,
+                  "rms": 0.0858
+                },
+                {
+                  "t": 24,
+                  "rms": 0.144
+                },
+                {
+                  "t": 25,
+                  "rms": 0.2009
+                },
+                {
+                  "t": 26,
+                  "rms": 0.2079
+                },
+                {
+                  "t": 27,
+                  "rms": 0.1568
+                },
+                {
+                  "t": 28,
+                  "rms": 0.0713
+                },
+                {
+                  "t": 29,
+                  "rms": 0.0756
+                },
+                {
+                  "t": 30,
+                  "rms": 0.1063
+                },
+                {
+                  "t": 31,
+                  "rms": 0.2071
+                },
+                {
+                  "t": 32,
+                  "rms": 0.2009
+                },
+                {
+                  "t": 33,
+                  "rms": 0.2072
+                },
+                {
+                  "t": 34,
+                  "rms": 0.2003
+                },
+                {
+                  "t": 35,
+                  "rms": 0.2011
+                },
+                {
+                  "t": 36,
+                  "rms": 0.1956
+                },
+                {
+                  "t": 37,
+                  "rms": 0.1885
+                },
+                {
+                  "t": 38,
+                  "rms": 0.072
+                },
+                {
+                  "t": 39,
+                  "rms": 0.0547
+                },
+                {
+                  "t": 40,
+                  "rms": 0.1989
+                },
+                {
+                  "t": 41,
+                  "rms": 0.1931
+                },
+                {
+                  "t": 42,
+                  "rms": 0.1958
+                },
+                {
+                  "t": 43,
+                  "rms": 0.2043
+                },
+                {
+                  "t": 44,
+                  "rms": 0.2033
+                },
+                {
+                  "t": 45,
+                  "rms": 0.196
+                },
+                {
+                  "t": 46,
+                  "rms": 0.1941
+                },
+                {
+                  "t": 47,
+                  "rms": 0.1528
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 123.05,
+              "target_bpm": 123.05,
+              "matched_harmonic": 1,
+              "bpm_rel_error": 0,
+              "drops": [
+                {
+                  "label": "Main Drop 23. Nxd3!!",
+                  "t": 24.925,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0365,
+                  "nearest_beat_dist": 0.1957,
+                  "local_max_onset": 5.925,
+                  "pre_rms": 0.0822,
+                  "post_rms": 0.2002,
+                  "rms_ratio": 2.437,
+                  "min_rms_ratio": 1.55,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #2 24. Qa4! (0.2s)",
+                  "t": 30.9058,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0232,
+                  "nearest_beat_dist": 0.0232,
+                  "local_max_onset": 6.502,
+                  "pre_rms": 0.0742,
+                  "post_rms": 0.1926,
+                  "rms_ratio": 2.596,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #3 33. Re8+!",
+                  "t": 40.175,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0187,
+                  "nearest_beat_dist": 0.2135,
+                  "local_max_onset": 5.949,
+                  "pre_rms": 0.0752,
+                  "post_rms": 0.1958,
+                  "rms_ratio": 2.602,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "introWipe",
+                  "t": 1.37,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "vsSplit",
+                  "t": 3.2972,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "vsPart",
+                  "t": 3.7616,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "boardIn",
+                  "t": 4.7137,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "rxd4Sac",
+                  "t": 12.8174,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count3",
+                  "t": 20.4336,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count2",
+                  "t": 21.85,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "count1",
+                  "t": 23.2896,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "nxd3Land",
+                  "t": 24.925,
+                  "dist_s": 0.0365,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1In",
+                  "t": 27.0977,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1Out",
+                  "t": 29.9537,
+                  "dist_s": 0.0233,
+                  "aligned": true
+                },
+                {
+                  "label": "qa4Land",
+                  "t": 30.9058,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "bh3Trap",
+                  "t": 37.5699,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "re8Land",
+                  "t": 40.175,
+                  "dist_s": 0.0187,
+                  "aligned": true
+                },
+                {
+                  "label": "outroSweep",
+                  "t": 43.282,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "outroStart",
+                  "t": 43.7696,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "outroCrown",
+                  "t": 45.6737,
+                  "dist_s": 0.0464,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "frames_5fps": 240,
+              "min_mean_luma": 33.42,
+              "max_mean_luma": 139.37,
+              "max_black_run_sec": 0,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 1.2,
+              "max_unintentional_freeze_at_sec": 25.8
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 2,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": [
+                {
+                  "label": "Hero Carlsen",
+                  "t": 0.9,
+                  "expect_full_bleed": true,
+                  "left_spike": 3.95,
+                  "right_spike": 2.12,
+                  "left_strip_luma": 29.99,
+                  "right_strip_luma": 27.42,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Hero Movahed",
+                  "t": 2.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.74,
+                  "right_spike": 4.39,
+                  "left_strip_luma": 46.26,
+                  "right_strip_luma": 40.51,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "29-Sec Shock Cutaway",
+                  "t": 28.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.9,
+                  "right_spike": 2.82,
+                  "left_strip_luma": 92.28,
+                  "right_strip_luma": 71.86,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Victory Outro",
+                  "t": 46.2,
+                  "expect_full_bleed": true,
+                  "left_spike": 4.44,
+                  "right_spike": 2.26,
+                  "left_strip_luma": 32.74,
+                  "right_strip_luma": 16.06,
+                  "boxed_card_detected": false,
+                  "pass": true
+                }
+              ]
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": false,
+      "status": "AUTO_FAILED",
+      "watchVerdict": null
+    },
+    {
+      "iteration": 2,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+      "videoSha256": "af589ebd54c45508c3f3d606851b151b1aca406cfaffd2b38c3008540cf4a70c",
+      "auditedAt": "2026-12-18T05:10:16.241Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_1fps.jpg",
+        "sheetDrop6fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_drop_6fps.jpg"
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 48,
+              "script_duration_sec": 48,
+              "size_mb": 11.313
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -14.2,
+              "true_peak_db": -2.6,
+              "max_digital_peak": 0.7367,
+              "max_silence_run_sec": 0,
+              "max_silence_at_sec": null,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1953
+                },
+                {
+                  "t": 1,
+                  "rms": 0.2043
+                },
+                {
+                  "t": 2,
+                  "rms": 0.2025
+                },
+                {
+                  "t": 3,
+                  "rms": 0.2088
+                },
+                {
+                  "t": 4,
+                  "rms": 0.1999
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1976
+                },
+                {
+                  "t": 6,
+                  "rms": 0.2098
+                },
+                {
+                  "t": 7,
+                  "rms": 0.207
+                },
+                {
+                  "t": 8,
+                  "rms": 0.2023
+                },
+                {
+                  "t": 9,
+                  "rms": 0.167
+                },
+                {
+                  "t": 10,
+                  "rms": 0.0816
+                },
+                {
+                  "t": 11,
+                  "rms": 0.0849
+                },
+                {
+                  "t": 12,
+                  "rms": 0.0846
+                },
+                {
+                  "t": 13,
+                  "rms": 0.0981
+                },
+                {
+                  "t": 14,
+                  "rms": 0.0763
+                },
+                {
+                  "t": 15,
+                  "rms": 0.0728
+                },
+                {
+                  "t": 16,
+                  "rms": 0.0836
+                },
+                {
+                  "t": 17,
+                  "rms": 0.0984
+                },
+                {
+                  "t": 18,
+                  "rms": 0.0959
+                },
+                {
+                  "t": 19,
+                  "rms": 0.0901
+                },
+                {
+                  "t": 20,
+                  "rms": 0.0958
+                },
+                {
+                  "t": 21,
+                  "rms": 0.1
+                },
+                {
+                  "t": 22,
+                  "rms": 0.0685
+                },
+                {
+                  "t": 23,
+                  "rms": 0.0857
+                },
+                {
+                  "t": 24,
+                  "rms": 0.1436
+                },
+                {
+                  "t": 25,
+                  "rms": 0.2002
+                },
+                {
+                  "t": 26,
+                  "rms": 0.2073
+                },
+                {
+                  "t": 27,
+                  "rms": 0.1567
+                },
+                {
+                  "t": 28,
+                  "rms": 0.0713
+                },
+                {
+                  "t": 29,
+                  "rms": 0.0753
+                },
+                {
+                  "t": 30,
+                  "rms": 0.1058
+                },
+                {
+                  "t": 31,
+                  "rms": 0.2069
+                },
+                {
+                  "t": 32,
+                  "rms": 0.2005
+                },
+                {
+                  "t": 33,
+                  "rms": 0.2064
+                },
+                {
+                  "t": 34,
+                  "rms": 0.2002
+                },
+                {
+                  "t": 35,
+                  "rms": 0.202
+                },
+                {
+                  "t": 36,
+                  "rms": 0.1948
+                },
+                {
+                  "t": 37,
+                  "rms": 0.1892
+                },
+                {
+                  "t": 38,
+                  "rms": 0.0722
+                },
+                {
+                  "t": 39,
+                  "rms": 0.0545
+                },
+                {
+                  "t": 40,
+                  "rms": 0.1984
+                },
+                {
+                  "t": 41,
+                  "rms": 0.1927
+                },
+                {
+                  "t": 42,
+                  "rms": 0.1965
+                },
+                {
+                  "t": 43,
+                  "rms": 0.2033
+                },
+                {
+                  "t": 44,
+                  "rms": 0.2031
+                },
+                {
+                  "t": 45,
+                  "rms": 0.1972
+                },
+                {
+                  "t": 46,
+                  "rms": 0.1941
+                },
+                {
+                  "t": 47,
+                  "rms": 0.1531
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 123.05,
+              "target_bpm": 123.05,
+              "matched_harmonic": 1,
+              "bpm_rel_error": 0,
+              "drops": [
+                {
+                  "label": "Main Drop 23. Nxd3!!",
+                  "t": 24.925,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0365,
+                  "nearest_beat_dist": 0.1957,
+                  "local_max_onset": 6.999,
+                  "pre_rms": 0.0823,
+                  "post_rms": 0.2,
+                  "rms_ratio": 2.432,
+                  "min_rms_ratio": 1.55,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #2 24. Qa4! (0.2s)",
+                  "t": 30.9058,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0464,
+                  "nearest_beat_dist": 0.0232,
+                  "local_max_onset": 5.69,
+                  "pre_rms": 0.0739,
+                  "post_rms": 0.1926,
+                  "rms_ratio": 2.605,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #3 33. Re8+!",
+                  "t": 40.175,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0187,
+                  "nearest_beat_dist": 0.2135,
+                  "local_max_onset": 6.235,
+                  "pre_rms": 0.0756,
+                  "post_rms": 0.1964,
+                  "rms_ratio": 2.598,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "introWipe",
+                  "t": 1.37,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "vsSplit",
+                  "t": 3.2972,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "vsPart",
+                  "t": 3.7616,
+                  "dist_s": 0.0233,
+                  "aligned": true
+                },
+                {
+                  "label": "boardIn",
+                  "t": 4.7137,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "rxd4Sac",
+                  "t": 12.8174,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count3",
+                  "t": 20.4336,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count2",
+                  "t": 21.85,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "count1",
+                  "t": 23.2896,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "nxd3Land",
+                  "t": 24.925,
+                  "dist_s": 0.0365,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1In",
+                  "t": 27.0977,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1Out",
+                  "t": 29.9537,
+                  "dist_s": 0.0233,
+                  "aligned": true
+                },
+                {
+                  "label": "qa4Land",
+                  "t": 30.9058,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "bh3Trap",
+                  "t": 37.5699,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "re8Land",
+                  "t": 40.175,
+                  "dist_s": 0.0187,
+                  "aligned": true
+                },
+                {
+                  "label": "outroSweep",
+                  "t": 43.282,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "outroStart",
+                  "t": 43.7696,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "outroCrown",
+                  "t": 45.6737,
+                  "dist_s": 0.0464,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "frames_5fps": 240,
+              "min_mean_luma": 33.42,
+              "max_mean_luma": 139.37,
+              "max_black_run_sec": 0,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 1.2,
+              "max_unintentional_freeze_at_sec": 25.8
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 2,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": [
+                {
+                  "label": "Hero Carlsen",
+                  "t": 0.9,
+                  "expect_full_bleed": true,
+                  "left_spike": 3.95,
+                  "right_spike": 2.12,
+                  "left_strip_luma": 29.99,
+                  "right_strip_luma": 27.42,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Hero Movahed",
+                  "t": 2.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.74,
+                  "right_spike": 4.39,
+                  "left_strip_luma": 46.26,
+                  "right_strip_luma": 40.51,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "29-Sec Shock Cutaway",
+                  "t": 28.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.9,
+                  "right_spike": 2.82,
+                  "left_strip_luma": 92.28,
+                  "right_strip_luma": 71.86,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Victory Outro",
+                  "t": 46.2,
+                  "expect_full_bleed": true,
+                  "left_spike": 4.44,
+                  "right_spike": 2.26,
+                  "left_strip_luma": 32.74,
+                  "right_strip_luma": 16.06,
+                  "boxed_card_detected": false,
+                  "pass": true
+                }
+              ]
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "NEEDS_FIX_LOOP",
+      "watchVerdict": {
+        "videoSha256": "af589ebd54c45508c3f3d606851b151b1aca406cfaffd2b38c3008540cf4a70c",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-4.7s",
+            "visualNotes": "Full-bleed portraits of Magnus Carlsen (BLITZ 3337->3340 odometer) and 16-year-old Sina Movahed (IRI BLITZ 3285) load cleanly with zero boxed borders, cutting via diagonal slash VS split into the green/ivory board.",
+            "audioNotes": "Phonk synth pulse opens tightly; swoosh and metallic slash align smoothly with hero card transition and board reveal."
+          },
+          {
+            "range": "4.7s-14.0s",
+            "visualNotes": "Sicilian rapid blitz opening transitions to 13... Rad8?? blunder badge and top-edge BEST Rfe8 arrow (no rank-8 overlap), then 18. c7! and 18... Rxd4. However, 13... Rad8?? subline states LEAVES a5 UNGUARDED even though a5 is empty at move 13.",
+            "audioNotes": "Crisp wood snaps lock to 123.05 BPM grid through the pawn storm; thud marks 13... Rad8 blunder."
+          },
+          {
+            "range": "14.0s-24.9s",
+            "visualNotes": "Center complications (19. cxd4..22. Bxf6! -> 22... gxf6) build smoothly into WHAT DID MAGNUS FIND? countdown 3-2-1 with bold Anton numerals over the center squares.",
+            "audioNotes": "Tension riser and clean low-energy pocket dip (0.085 RMS) during 3-2-1 countdown clock ticks build anticipation cleanly."
+          },
+          {
+            "range": "24.9s-33.5s",
+            "visualNotes": "23. Nxd3!! hits with cyan starburst + multi-branch lightning + IF Bxd3 arrow, but flat full-screen white impact flash washes the frame gray briefly and subline cites unverified COMMENTATORS LEFT SPEECHLESS. 29 SECONDS IN SHOCK cutaway ticks smoothly 01:10->00:42 without boxing. On 24. Qa4!, red PINNED padlock on e7 lacks a vertical e1->e8 pin laser and subline says TRIPLE FORK rather than double fork on e8/a5.",
+            "audioNotes": "Main Phonk drop + thunder crack hits cleanly at 24.925s (2.39x RMS jump, zero clipping); LPF cutaway pocket drops neatly for clock ticks before slamming into 24.Qa4! drop (2.60x RMS jump)."
+          },
+          {
+            "range": "33.5s-43.8s",
+            "visualNotes": "25. Qxa5->26. Qxa7! sweep, 28... Rd1+ counterplay, accurate 30... Bh3 f1 PINNED bishop trap with dual red lasers, 33. Re8+! counter-check lightning, and 34. Qe1 1-0 golden resolution render cleanly.",
+            "audioNotes": "Third drop at 33.Re8+! lands hard on beat (2.61x RMS jump) cleanly driving through resignation."
+          },
+          {
+            "range": "43.8s-48.0s",
+            "visualNotes": "1-0 Carlsen Strikes Back and 14-7 Advances to Quarterfinals endcards show exact SF19 67-ply counts, 2.1s think, +5.60 only move, and 0.2s Qa4 fork cleanly inside safe zones.",
+            "audioNotes": "Final outro impacts hit on Beat A/B without distortion (-14.2 LUFS, -2.6 dBFS true peak)."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Phonk soundtrack + LPF tension dips + thunder/wood/tick SFX gel cleanly at -14.2 LUFS with zero clipping (-2.6 dBTP)."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "93%+ aligned to 123.05 BPM grid; drops at 23. Nxd3!! (2.39x), 24. Qa4! (2.60x), and 33. Re8+! (2.61x) punch cleanly."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "Carlsen intro/outro and Movahed shock cutaway are genuinely full-bleed with natural vignette blending and smooth 01:10->00:42 clock tick."
+          },
+          "transitions_and_motion": {
+            "pass": false,
+            "notes": "Overall camera motion and starburst/lightning are strong, but the full-screen white impact flash at 24.93s turns the whole background flat gray instead of a crisp radial energy burst."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Rank-8 BEST arrow neatly dodges top row and dual fork/trap lasers are clear once e7 padlock clutter is removed."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Zero corner or safe-zone overlap; clocks, eval bar, and headlines read sharply at phone scale."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": false,
+            "notes": "Caught 3 copy/tactic inaccuracies on watch: 13... Rad8?? claims LEAVES a5 UNGUARDED while a5 is empty; 23. Nxd3!! cites unverified COMMENTATORS LEFT SPEECHLESS; 24. Qa4! puts PINNED on e7 without e1-e8 pin laser and labels double fork as TRIPLE FORK."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "Fast opening storm, 3-2-1 puzzle tease, and 29s clock reaction create strong vertical retention."
+          }
+        },
+        "defects": [
+          {
+            "timestamp": "8.30s-9.47s",
+            "severity": "major",
+            "category": "chess_data_and_san_accuracy",
+            "description": "13... Rad8?? subline says BLUNDER (+4.04) — LEAVES a5 UNGUARDED, but square a5 is empty on move 13 (Knight reaches a5 on move 14 after 14. b5 Na5).",
+            "fixPlan": "Update 13... Rad8?? subline to BLUNDER (+4.04) — ALLOWS 14. b5 QUEENSIDE COLLAPSE in build_carlsen_movahed_scc.mjs."
+          },
+          {
+            "timestamp": "30.56s-33.30s",
+            "severity": "major",
+            "category": "chess_data_and_san_accuracy",
+            "description": "24. Qa4! displays red PINNED padlock on e7 even though a4-e8 diagonal bypasses e7 and no e1-e8 vertical pin ray is drawn, while subline claims INSTANT TRIPLE FORK — ROOK e8, KNIGHT a5 & PIN.",
+            "fixPlan": "Remove ambiguous pinLockSq: 'e7' on 24. Qa4! and update subline to INSTANT DOUBLE FORK — ROOK e8 & KNIGHT a5 (keeping true pinLockSq: 'f1' on 30... Bh3)."
+          },
+          {
+            "timestamp": "24.93s",
+            "severity": "minor",
+            "category": "transitions_and_motion",
+            "description": "23. Nxd3!! uses unverified claim COMMENTATORS LEFT SPEECHLESS and full-screen flat white flash washes the dark obsidian background to flat gray for ~2 frames.",
+            "fixPlan": "Replace 23. Nxd3!! subline with factual PLAYED IN 2.1s • ONLY WINNING MOVE (+5.60), update chaos subline to CARLSEN BURNS 45s SETTING UP THE SACRIFICE, and convert impact-flash in scc_viral_cinema.html to radial board-centered bloom so borders stay rich dark."
+          }
+        ]
+      },
+      "recordedAt": "2026-12-18T05:12:45.601Z"
+    },
+    {
+      "iteration": 3,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+      "videoSha256": "1cb7225b597d147ad26b94bb37e38d8bb38faadfb2480e4e22cc52d81b9e7f78",
+      "auditedAt": "2026-12-18T05:24:29.613Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_1fps.jpg",
+        "sheetDrop6fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026_qa_drop_6fps.jpg"
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_scc2026.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/carlsen_movahed_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 48,
+              "script_duration_sec": 48,
+              "size_mb": 11.045
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -14.2,
+              "true_peak_db": -2.8,
+              "max_digital_peak": 0.7271,
+              "max_silence_run_sec": 0,
+              "max_silence_at_sec": null,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1958
+                },
+                {
+                  "t": 1,
+                  "rms": 0.2046
+                },
+                {
+                  "t": 2,
+                  "rms": 0.2027
+                },
+                {
+                  "t": 3,
+                  "rms": 0.2087
+                },
+                {
+                  "t": 4,
+                  "rms": 0.1997
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1966
+                },
+                {
+                  "t": 6,
+                  "rms": 0.2101
+                },
+                {
+                  "t": 7,
+                  "rms": 0.2079
+                },
+                {
+                  "t": 8,
+                  "rms": 0.2025
+                },
+                {
+                  "t": 9,
+                  "rms": 0.1662
+                },
+                {
+                  "t": 10,
+                  "rms": 0.0819
+                },
+                {
+                  "t": 11,
+                  "rms": 0.0848
+                },
+                {
+                  "t": 12,
+                  "rms": 0.0844
+                },
+                {
+                  "t": 13,
+                  "rms": 0.0983
+                },
+                {
+                  "t": 14,
+                  "rms": 0.0762
+                },
+                {
+                  "t": 15,
+                  "rms": 0.073
+                },
+                {
+                  "t": 16,
+                  "rms": 0.0836
+                },
+                {
+                  "t": 17,
+                  "rms": 0.0987
+                },
+                {
+                  "t": 18,
+                  "rms": 0.0962
+                },
+                {
+                  "t": 19,
+                  "rms": 0.0907
+                },
+                {
+                  "t": 20,
+                  "rms": 0.0959
+                },
+                {
+                  "t": 21,
+                  "rms": 0.1
+                },
+                {
+                  "t": 22,
+                  "rms": 0.0683
+                },
+                {
+                  "t": 23,
+                  "rms": 0.0854
+                },
+                {
+                  "t": 24,
+                  "rms": 0.1435
+                },
+                {
+                  "t": 25,
+                  "rms": 0.2003
+                },
+                {
+                  "t": 26,
+                  "rms": 0.2077
+                },
+                {
+                  "t": 27,
+                  "rms": 0.157
+                },
+                {
+                  "t": 28,
+                  "rms": 0.0713
+                },
+                {
+                  "t": 29,
+                  "rms": 0.0754
+                },
+                {
+                  "t": 30,
+                  "rms": 0.1059
+                },
+                {
+                  "t": 31,
+                  "rms": 0.2066
+                },
+                {
+                  "t": 32,
+                  "rms": 0.2006
+                },
+                {
+                  "t": 33,
+                  "rms": 0.207
+                },
+                {
+                  "t": 34,
+                  "rms": 0.2001
+                },
+                {
+                  "t": 35,
+                  "rms": 0.2007
+                },
+                {
+                  "t": 36,
+                  "rms": 0.1955
+                },
+                {
+                  "t": 37,
+                  "rms": 0.1885
+                },
+                {
+                  "t": 38,
+                  "rms": 0.072
+                },
+                {
+                  "t": 39,
+                  "rms": 0.0546
+                },
+                {
+                  "t": 40,
+                  "rms": 0.1985
+                },
+                {
+                  "t": 41,
+                  "rms": 0.1931
+                },
+                {
+                  "t": 42,
+                  "rms": 0.1957
+                },
+                {
+                  "t": 43,
+                  "rms": 0.204
+                },
+                {
+                  "t": 44,
+                  "rms": 0.2032
+                },
+                {
+                  "t": 45,
+                  "rms": 0.1962
+                },
+                {
+                  "t": 46,
+                  "rms": 0.194
+                },
+                {
+                  "t": 47,
+                  "rms": 0.1521
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 123.05,
+              "target_bpm": 123.05,
+              "matched_harmonic": 1,
+              "bpm_rel_error": 0,
+              "drops": [
+                {
+                  "label": "Main Drop 23. Nxd3!!",
+                  "t": 24.925,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0365,
+                  "nearest_beat_dist": 0.1957,
+                  "local_max_onset": 5.908,
+                  "pre_rms": 0.082,
+                  "post_rms": 0.2002,
+                  "rms_ratio": 2.442,
+                  "min_rms_ratio": 1.55,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #2 24. Qa4! (0.2s)",
+                  "t": 30.9058,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0232,
+                  "nearest_beat_dist": 0.0232,
+                  "local_max_onset": 6.516,
+                  "pre_rms": 0.0741,
+                  "post_rms": 0.1922,
+                  "rms_ratio": 2.594,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                },
+                {
+                  "label": "Drop #3 33. Re8+!",
+                  "t": 40.175,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0187,
+                  "nearest_beat_dist": 0.2135,
+                  "local_max_onset": 5.84,
+                  "pre_rms": 0.0753,
+                  "post_rms": 0.196,
+                  "rms_ratio": 2.603,
+                  "min_rms_ratio": 1.45,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "introWipe",
+                  "t": 1.37,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "vsSplit",
+                  "t": 3.2972,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "vsPart",
+                  "t": 3.7616,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "boardIn",
+                  "t": 4.7137,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "rxd4Sac",
+                  "t": 12.8174,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count3",
+                  "t": 20.4336,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "count2",
+                  "t": 21.85,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "count1",
+                  "t": 23.2896,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "nxd3Land",
+                  "t": 24.925,
+                  "dist_s": 0.0365,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1In",
+                  "t": 27.0977,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "cw1Out",
+                  "t": 29.9537,
+                  "dist_s": 0.0233,
+                  "aligned": true
+                },
+                {
+                  "label": "qa4Land",
+                  "t": 30.9058,
+                  "dist_s": 0.0232,
+                  "aligned": true
+                },
+                {
+                  "label": "bh3Trap",
+                  "t": 37.5699,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "re8Land",
+                  "t": 40.175,
+                  "dist_s": 0.0187,
+                  "aligned": true
+                },
+                {
+                  "label": "outroSweep",
+                  "t": 43.282,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "outroStart",
+                  "t": 43.7696,
+                  "dist_s": 0,
+                  "aligned": true
+                },
+                {
+                  "label": "outroCrown",
+                  "t": 45.6737,
+                  "dist_s": 0.0464,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "frames_5fps": 240,
+              "min_mean_luma": 33.42,
+              "max_mean_luma": 106.03,
+              "max_black_run_sec": 0,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 1.2,
+              "max_unintentional_freeze_at_sec": 25.8
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 2,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": [
+                {
+                  "label": "Hero Carlsen",
+                  "t": 0.9,
+                  "expect_full_bleed": true,
+                  "left_spike": 3.95,
+                  "right_spike": 2.12,
+                  "left_strip_luma": 29.99,
+                  "right_strip_luma": 27.42,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Hero Movahed",
+                  "t": 2.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.74,
+                  "right_spike": 4.39,
+                  "left_strip_luma": 46.26,
+                  "right_strip_luma": 40.51,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "29-Sec Shock Cutaway",
+                  "t": 28.5,
+                  "expect_full_bleed": true,
+                  "left_spike": 5.69,
+                  "right_spike": 2.68,
+                  "left_strip_luma": 92.27,
+                  "right_strip_luma": 71.8,
+                  "boxed_card_detected": false,
+                  "pass": true
+                },
+                {
+                  "label": "Victory Outro",
+                  "t": 46.2,
+                  "expect_full_bleed": true,
+                  "left_spike": 4.44,
+                  "right_spike": 2.31,
+                  "left_strip_luma": 32.76,
+                  "right_strip_luma": 16.05,
+                  "boxed_card_detected": false,
+                  "pass": true
+                }
+              ]
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "PASSED_VERIFIED",
+      "watchVerdict": {
+        "videoSha256": "1cb7225b597d147ad26b94bb37e38d8bb38faadfb2480e4e22cc52d81b9e7f78",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-4.7s",
+            "visualNotes": "Full-bleed portrait intro transitions cleanly from Magnus Carlsen (BLITZ 3337->3340 odometer) to 16-year-old Sina Movahed (IRI BLITZ 3285) with zero boxed edges, cutting via golden diagonal VS split into the Sicilian blitz board.",
+            "audioNotes": "TikTok Phonk Beat enters crisply with subtle air/whoosh accents locked to the hero wipe and diagonal VS slash."
+          },
+          {
+            "range": "4.7s-14.0s",
+            "visualNotes": "Fast opening blitz flows directly into 13... Rad8?? (updated factual copy ALLOWS 14. b5 QUEENSIDE COLLAPSE, crisp green BEST Rfe8 arrow above rank 8), followed by 14..18 pawn storm, 18. c7! electric aura, and 18... Rxd4 exchange sacrifice.",
+            "audioNotes": "Wood snaps track the 123.05 BPM grid tightly across the pawn storm with clean blunder thud at 13... Rad8??."
+          },
+          {
+            "range": "14.0s-24.9s",
+            "visualNotes": "19..21 center skirmish (CARLSEN BURNS 45s SETTING UP THE SACRIFICE) leads cleanly into 22. Bxf6! -> 22... gxf6 -> static puzzle WHAT DID MAGNUS FIND? countdown 3-2-1 with factual footer WHITE TO MOVE • FIND MAGNUS’S ONLY WINNING MOVE.",
+            "audioNotes": "Tension riser and clean low-energy drop pocket precede crisp beat-locked clock ticks on 3, 2, 1."
+          },
+          {
+            "range": "24.9s-33.5s",
+            "visualNotes": "23. Nxd3!! lands with radial cyan center energy blast (dark perimeter intact, zero flat gray wash), jagged multi-branch lightning, 24-ray starburst, factual PLAYED IN 2.1s • ONLY WINNING MOVE (+5.60) copy, and IF 23... Bxd3 -> 24. Bf1! arrow. Full-bleed 29 SECONDS IN SHOCK cutaway ticks 01:10->00:42 before crisp 24. Qa4! double fork (a4->e8, a4->a5) without misplaced e7 padlock.",
+            "audioNotes": "Main Phonk drop + thunder strike hits squarely on beat at 24.925s (2.442x RMS jump, -2.8 dBTP clean); LPF pocket drops cleanly under clock ticks before slamming back into 24. Qa4! (2.594x RMS jump)."
+          },
+          {
+            "range": "33.5s-43.8s",
+            "visualNotes": "25. Qxa5->26. Qxa7! cleanup, 28... Rd1+ back-rank counterplay, accurate 30... Bh3 f1 PINNED bishop trap with dual crimson lasers, 33. Re8+! counter-check lightning, and golden 34. Qe1 1-0 hold read crisply.",
+            "audioNotes": "Third drop at 33. Re8+! lands hard on 40.175s (2.603x RMS jump) carrying straight into final resignation."
+          },
+          {
+            "range": "43.8s-48.0s",
+            "visualNotes": "1-0 CARLSEN STRIKES BACK and 14-7 MAGNUS CARLSEN ADVANCES TO QUARTERFINALS full-bleed outro cards present verified 67-ply SF19 depth-15 counts, 2.1s think, +5.60 eval, and 0.2s Qa4 fork cleanly inside phone safe zones.",
+            "audioNotes": "Final impacts align cleanly with Beat A/B at -14.2 LUFS with zero clipping (-2.8 dBTP, digital peak 0.7271)."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Dramatic Phonk groove, LPF cutaway pocket, riser tension dips, thunder/lightning and wood/tick SFX master cleanly at -14.2 LUFS with -2.8 dBTP headroom."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "17/17 cues aligned to 123.05 BPM (0% drift); 23. Nxd3!! (2.442x), 24. Qa4! (2.594x), and 33. Re8+! (2.603x) drops slam tightly on acoustic kick peaks."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "All portrait intros, Movahed 29s clock shock cutaway, and Victory Outro portraits blend edge-to-edge full-bleed (boxed_card_detected=false across all 4 checks)."
+          },
+          "transitions_and_motion": {
+            "pass": true,
+            "notes": "Radial screen-blended impact flash at 23. Nxd3!! preserves dark contrast (max_mean_luma=106.03) while starburst, lightning, focus zoom, and cutaway portal feel dynamic."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Rank-8 BEST arrow neatly dodges top row, 24. Qa4! dual fork lasers (a4->e8, a4->a5) are unambiguous, and 30... Bh3 f1 PINNED visual clearly communicates the back-rank threat."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Top/bottom edges spotless (max_top_edge=0, max_bot_edge=0), Anton/Oswald/Inter/JetBrainsMono load cleanly from frame 0 through 1440."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": true,
+            "notes": "Every move, clock, SF19 depth-15 eval, 13... Rad8?? explanation, 23. Nxd3!! (2.1s / +5.60), and 24. Qa4! (0.2s double fork) copy strictly matches verified PGN + SF19 data."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "High-contrast prodigy-vs-GOAT hook, 12-move Sicilian setup, 3-2-1 puzzle tension, shocking clock reaction, and fast endcard recap deliver crisp Shorts pacing."
+          }
+        },
+        "defects": []
+      },
+      "recordedAt": "2026-12-18T05:26:21.044Z"
+    }
+  ]
+}

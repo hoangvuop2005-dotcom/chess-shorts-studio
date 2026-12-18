@@ -227,6 +227,31 @@ def make_combo_chime(step_idx: int) -> np.ndarray:
     return sig * attack
 
 
+def make_clock_tick() -> np.ndarray:
+    dur = 0.055
+    n = int(SR * dur)
+    t = np.linspace(0, dur, n, endpoint=False)
+    rng = np.random.default_rng(1105)
+    body = np.sin(2 * np.pi * 1180 * t) * np.exp(-t * 145)
+    click = np.sin(2 * np.pi * 2740 * t) * np.exp(-t * 210)
+    transient = bp_noise(rng, n, 9, 3) * np.exp(-t * 190)
+    return 0.62 * body + 0.45 * click + 0.35 * transient
+
+
+def make_promotion_chime() -> np.ndarray:
+    dur = 0.56
+    n = int(SR * dur)
+    t = np.linspace(0, dur, n, endpoint=False)
+    # Regal D-minor / octave brass-bell swell (fits Vivaldi Summer Presto in G/D minor cleanly)
+    freqs = [587.33, 880.00, 1174.66, 1760.00]
+    sig = np.zeros(n, dtype=np.float32)
+    for idx, f0 in enumerate(freqs):
+        tau = 5.2 + idx * 1.4
+        sig += (0.55 / (1 + idx * 0.45)) * np.sin(2 * np.pi * f0 * t) * np.exp(-t * tau)
+    atk = np.minimum(1.0, t / 0.012)
+    return sig * atk
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     files = []
@@ -242,6 +267,8 @@ def main():
     files.append(norm_save("sub_drop.wav", make_sub_drop(), stereo=False, peak=0.92))
     files.append(norm_save("whip_whoosh.wav", make_whip_whoosh(), stereo=True, peak=0.88))
     files.append(norm_save("riser_850ms.wav", make_riser_850ms(), stereo=False, peak=0.88))
+    files.append(norm_save("clock_tick.wav", make_clock_tick(), stereo=False, peak=0.86))
+    files.append(norm_save("promotion_chime.wav", make_promotion_chime(), stereo=False, peak=0.90))
     for i in range(12):
         files.append(norm_save(f"combo_{i + 1:02d}.wav", make_combo_chime(i), stereo=False, peak=0.88))
     print(f"Generated {len(files)} procedural SFX WAV files in {OUT_DIR}")

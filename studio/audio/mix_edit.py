@@ -134,23 +134,25 @@ def main():
         is_chk = bool(mv.get("inCheck"))
         combo_idx = int(mv.get("comboCount") or 0)
 
+        cap_gain = float(mv.get("gain", 0.40))
+        mv_gain = float(mv.get("gain", 0.28))
         if is_cap and "wood_capture" in bank:
-            mix_sfx(sfx, bank["wood_capture"], t_land, gain=0.40, pan=pan)
+            mix_sfx(sfx, bank["wood_capture"], t_land, gain=cap_gain, pan=pan)
         elif "wood_move" in bank:
-            mix_sfx(sfx, bank["wood_move"], t_land, gain=0.28, pan=pan)
+            mix_sfx(sfx, bank["wood_move"], t_land, gain=mv_gain, pan=pan)
 
         if is_chk and "check_sting" in bank:
-            mix_sfx(sfx, bank["check_sting"], t_land, gain=0.34, pan=pan)
+            mix_sfx(sfx, bank["check_sting"], t_land, gain=float(mv.get("checkGain", 0.34)), pan=pan)
 
         if combo_idx >= 1:
             ckey = f"combo_{min(12, combo_idx):02d}"
             if ckey in bank:
                 mix_sfx(sfx, bank[ckey], t_land, gain=0.46, pan=pan)
 
-        if cls in ("brilliant", "great") or mv.get("heroImpact"):
-            carve_pocket(t_land, dip=0.16, pre_ms=95.0)
+        if (mv.get("autoImpact", True) and cls in ("brilliant", "great")) or mv.get("heroImpact"):
+            carve_pocket(t_land, dip=float(mv.get("pocketDip", 0.16)), pre_ms=float(mv.get("pocketPreMs", 95.0)))
             if "sub_drop" in bank:
-                mix_sfx(sfx, bank["sub_drop"], t_land, gain=0.62, pan=pan)
+                mix_sfx(sfx, bank["sub_drop"], t_land, gain=float(mv.get("subGain", 0.62)), pan=pan)
 
     # Mix explicit script SFX events (glass_shatter, katana_slash, lightning_strike, pin_lock, etc.)
     impact_types = {"glass_shatter", "katana_slash", "lightning_strike", "sub_drop", "king_topple", "boss_hp_tick"}
@@ -167,10 +169,12 @@ def main():
         mix_sfx(sfx, bank[name], t_ev, gain=gain, pan=pan)
 
     # Clean fade-in & fade-out on music bed
-    fin = min(n // 4, int(0.18 * SR))
-    fout = min(n // 3, int(0.95 * SR))
-    gain_env[:fin] *= np.linspace(0.0, 1.0, fin, dtype=np.float32)
-    gain_env[-fout:] *= np.linspace(1.0, 0.0, fout, dtype=np.float32)
+    fin = min(n // 4, int(float(audio_cfg.get("fadeInSec", 0.18)) * SR))
+    fout = min(n // 3, int(float(audio_cfg.get("fadeOutSec", 0.95)) * SR))
+    if fin > 0:
+        gain_env[:fin] *= np.linspace(0.0, 1.0, fin, dtype=np.float32)
+    if fout > 0:
+        gain_env[-fout:] *= np.linspace(1.0, 0.0, fout, dtype=np.float32)
 
     mixed = music * gain_env[:, None] + sfx
     mixed = np.tanh(mixed * 0.88) / np.tanh(0.88)

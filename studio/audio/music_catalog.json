@@ -1,0 +1,261 @@
+{
+  "version": "2.0",
+  "description": "Curated 6-style music catalog and tournament pairing matrix for Chess Edit Studio viral vertical shorts.",
+  "styles": {
+    "brazilian_phonk": {
+      "label": "Brazilian Phonk / Favela Bass",
+      "energy": "Ultra High (Sub-bass punch + Breakdown -> Drop slam)",
+      "bestFor": [
+        "Speed Chess Championship (SCC)",
+        "Bullet Brawl & Time Scrambles",
+        "Double Sacrifices & Tactical Knockouts"
+      ],
+      "recommendedThemes": ["scc_broadcast", "scc_neon_cyber", "chesscom_purple_bullet"],
+      "localTracks": [
+        {
+          "path": "assets/music/phonk/favela_bass_48s_scc.wav",
+          "title": "Favela Bass — 48s Pre-Arranged Breakdown -> Drop",
+          "durationSec": 48.0,
+          "bpm": 130.814,
+          "notes": "Pre-arranged 48s structure with Drop1@3.55s, Breakdown@26.05s, Drop2@33.51s; verified RMS jumps 2.6x-3.1x."
+        },
+        {
+          "path": "assets/music/phonk/favela_bass_brazilian_phonk.mp3",
+          "title": "Favela Bass (Full Source Master)",
+          "durationSec": 123.7,
+          "bpm": 129.2,
+          "notes": "Raw source for custom slice lengths via studio/audio/arrange_phonk_edit.py."
+        }
+      ],
+      "freeExpansionCandidates": [
+        { "title": "Vigilance [Phonk X Wave]", "artist": "Ghostrifter Official", "source": "Chosic (Free w/ attribution)", "url": "https://www.chosic.com/download-audio/42083/" },
+        { "title": "Brazilian Street Fight", "artist": "Punch Deck", "source": "Chosic (Free w/ attribution)", "url": "https://www.chosic.com/download-audio/25861/" }
+      ]
+    },
+    "dark_drift_phonk": {
+      "label": "Dark Drift Phonk / Menacing 808",
+      "energy": "Hypnotic & Ruthless (Cowbell + Heavy 808 drive)",
+      "bestFor": [
+        "Relentless Positional Crush",
+        "Young Prodigy Upsets",
+        "High-tempo Blitz Combinations"
+      ],
+      "recommendedThemes": ["chesscom_glass_midnight", "chesscom_icy_sea", "scc_broadcast"],
+      "localTracks": [
+        {
+          "path": "assets/music/phonk/drift_bullet_58s_scc.wav",
+          "title": "Drift Bullet 58s SCC (Bar-Spliced Arrangement)",
+          "durationSec": 58.0,
+          "bpm": 165.4,
+          "notes": "Seamless 165 BPM bullet Phonk edit (Drop1@4.25s, Cowbell Breakdown@39.74s, Drop2@46.78s) arranged via studio/audio/arrange_bullet_edit.py; proven on Keymer vs Abdusattorov SCC XI G18."
+        },
+        {
+          "path": "assets/music/phonk/lite_saturation_phonk_beat.mp3",
+          "title": "Lite Saturation — Phonk Beat",
+          "durationSec": 109.8,
+          "bpm": 161.5,
+          "notes": "Crisp fast drift Phonk pulse; strong fit for Game 13 / rapid blitz combos."
+        },
+        {
+          "path": "assets/music/phonk/soundore_tiktok_phonk.mp3",
+          "title": "Soundore — TikTok Phonk Beat",
+          "durationSec": 145.3,
+          "bpm": 123.05,
+          "notes": "Mid-tempo menacing Phonk; note: use LPF breakdown + arranged drop or limit to <40s so groove never feels repetitive."
+        },
+        {
+          "path": "assets/music/studio/dark_phonk_pulse.wav",
+          "title": "Studio Procedural Dark Phonk Pulse",
+          "durationSec": 46.0,
+          "bpm": 136.0,
+          "notes": "Locally synthesized stem from studio/audio/music_studio.py."
+        }
+      ],
+      "freeExpansionCandidates": [
+        { "title": "Aggressive Phonk – Metaphonk", "artist": "Alex-Productions", "source": "Chosic", "url": "https://www.chosic.com/free-music/Fast/page/4/" },
+        { "title": "Dark Phonk Beat Catalog", "artist": "StockTune", "source": "StockTune (CC0 / No attribution)", "url": "https://stocktune.com/free-songs/dark-phonk-beat" }
+      ]
+    },
+    "classical_bass_remix": {
+      "label": "Classical × Bass / Opera-Trap Remix",
+      "energy": "Majestic, Tragic & Royal (Strings/Choir + 808 Drops)",
+      "bestFor": [
+        "World Chess Championship & Candidates",
+        "Immortal Historical Brilliancies (Tal, Kasparov, Torre, Fischer)",
+        "Endgame Grinding & Blunder Tragedies"
+      ],
+      "recommendedThemes": ["chesscom_walnut", "titled_tuesday_gold", "chesscom_tournament"],
+      "localTracks": [
+        {
+          "path": "assets/music/remixes/mozart_requiem_bass_58s.mp3",
+          "title": "Mozart Requiem × Sub-Bass 58s Edit",
+          "durationSec": 57.8,
+          "bpm": 90.0,
+          "notes": "Custom opera-bass remix built via studio/audio/opera_bass_remix.py; dramatic choir drops."
+        },
+        {
+          "path": "assets/music/classical/vivaldi_winter_mvt1.mp3",
+          "title": "Vivaldi — Four Seasons: Winter (Presto Strings)",
+          "durationSec": 208.9,
+          "bpm": 144.0,
+          "notes": "Ideal for fast tactical windmills or Archetype C Classical Combo edits."
+        },
+        {
+          "path": "assets/music/classical/vivaldi_summer_presto.mp3",
+          "title": "Vivaldi — Four Seasons: Summer Presto",
+          "durationSec": 159.0,
+          "bpm": 152.0,
+          "notes": "Relentless descending violin storms; matches sharp king hunts."
+        },
+        {
+          "path": "assets/music/studio/vivaldi_winter_boss.wav",
+          "title": "Vivaldi Winter Boss Studio Arrangement",
+          "durationSec": 58.0,
+          "bpm": 144.0,
+          "notes": "Beat-mapped studio stem generated via studio/audio/music_studio.py."
+        },
+        {
+          "path": "assets/music/studio/fur_elise_edit.wav",
+          "title": "Für Elise Edit Studio Stem",
+          "durationSec": 38.0,
+          "bpm": 120.0,
+          "notes": "Classic viral motif stem for combo chains."
+        },
+        {
+          "path": "assets/music/classical/mozart_requiem_dies_irae_pd.flac",
+          "title": "Mozart Requiem — Dies Irae (PD Master)",
+          "durationSec": 110.0,
+          "bpm": 116.0,
+          "notes": "Pure classical source for remixing."
+        },
+        {
+          "path": "assets/music/classical/mozart_requiem_lacrimosa_pd.flac",
+          "title": "Mozart Requiem — Lacrimosa (PD Master)",
+          "durationSec": 233.0,
+          "bpm": 66.0,
+          "notes": "Tragic heartbreak blunder buildup source."
+        }
+      ],
+      "freeExpansionCandidates": [
+        { "title": "Grieg: In the Hall of the Mountain King / Beethoven Moonlight Mvt 3 (Trap/Bass arrangement)", "artist": "Public Domain / studio remix via opera_bass_remix.py", "source": "Public Domain", "notes": "Accelerating tempo builds natural escalation without artificial repetition." },
+        { "title": "Circus / Classical Trap Variations", "artist": "Alexander Nakarada", "source": "Chosic", "url": "https://www.chosic.com/free-music/trap/" }
+      ]
+    },
+    "dark_synthwave_cyberpunk": {
+      "label": "Dark Synthwave / Cyberpunk Bass",
+      "energy": "Sleek, Tense & Futuristic (Analog Arp + Heavy Kick)",
+      "bestFor": [
+        "SCC Neon / Futuristic Blitz",
+        "Algorithmic Engine Top-Line Punishments",
+        "Cool-headed Calculation Mysteries"
+      ],
+      "recommendedThemes": ["scc_neon_cyber", "chesscom_icy_sea", "chesscom_glass_midnight"],
+      "localTracks": [],
+      "freeExpansionCandidates": [
+        { "title": "Epic Cyberpunk | Glory", "artist": "Alex-Productions", "source": "Chosic (02:44)", "url": "https://www.chosic.com/download-audio/53216/" },
+        { "title": "Aggressive Electro Cyberpunk | Hidden", "artist": "Alex-Productions", "source": "Chosic (03:22)", "url": "https://www.chosic.com/free-music/action/page/2/" },
+        { "title": "Cyberpunk Phonk / Dark Cyberpunk", "artist": "StockTune", "source": "StockTune (CC0 / No attribution)", "url": "https://stocktune.com/free-songs/cyberpunk-phonk" }
+      ]
+    },
+    "epic_hybrid_orchestral": {
+      "label": "Epic Trailer / Hybrid Orchestral Brass",
+      "energy": "Anthemic, Heroic & Stately (Braams + Taiko Drums)",
+      "bestFor": [
+        "Knockout Match Deciders & Armageddon Tiebreaks",
+        "Grandmaster Underdog Upsets",
+        "Rivalry Mini-Documentaries"
+      ],
+      "recommendedThemes": ["chesscom_tournament", "titled_tuesday_gold", "chesscom_walnut"],
+      "localTracks": [
+        {
+          "path": "assets/music/scott_buckley_ignis.mp3",
+          "title": "Scott Buckley — Ignis",
+          "durationSec": 191.8,
+          "bpm": 120.0,
+          "notes": "Cinematic orchestral swell with big percussion rises."
+        },
+        {
+          "path": "assets/music/scott_buckley_legionnaire.mp3",
+          "title": "Scott Buckley — Legionnaire",
+          "durationSec": 187.1,
+          "bpm": 130.0,
+          "notes": "Driving military brass/strings march."
+        },
+        {
+          "path": "assets/music/black_vortex.mp3",
+          "title": "Kevin MacLeod — Black Vortex",
+          "durationSec": 169.7,
+          "bpm": 128.0,
+          "notes": "Dark pulsing thriller score."
+        },
+        {
+          "path": "assets/music/clash_defiant.mp3",
+          "title": "Kevin MacLeod — Clash Defiant",
+          "durationSec": 375.6,
+          "bpm": 138.0,
+          "notes": "Fast boss battle hybrid strings."
+        }
+      ],
+      "freeExpansionCandidates": [
+        { "title": "Action Epic", "artist": "Komiku", "source": "Chosic (CC0 / No attribution)", "url": "https://www.chosic.com/download-audio/24208/" },
+        { "title": "All Out Attack", "artist": "Makai Symphony", "source": "Chosic", "url": "https://www.chosic.com/free-music/Epic/page/5/" }
+      ]
+    },
+    "high_bpm_bullet_electronic": {
+      "label": "High-BPM Hyper-Action / Trap-Electro",
+      "energy": "Chaotic 150-175 BPM (Rapid Bullet Time Scrambles)",
+      "bestFor": [
+        "1+1 Bullet & Pre-move Wars",
+        "Time-trouble Flagging Dramas (<5s left)"
+      ],
+      "recommendedThemes": ["chesscom_purple_bullet", "scc_neon_cyber", "chesscom_green"],
+      "localTracks": [
+        {
+          "path": "assets/music/volatile_reaction.mp3",
+          "title": "Kevin MacLeod — Volatile Reaction",
+          "durationSec": 165.4,
+          "bpm": 140.0,
+          "notes": "High-urgency escalating thriller synth/percussion."
+        }
+      ],
+      "freeExpansionCandidates": [
+        { "title": "Extreme Trap Racing Music | Power", "artist": "Alex-Productions", "source": "Chosic (01:43)", "url": "https://www.chosic.com/free-music/trap/" },
+        { "title": "Dark Trap | DARKNESS", "artist": "Alex-Productions", "source": "Chosic (02:31)", "url": "https://www.chosic.com/free-music/trap/" }
+      ]
+    }
+  },
+  "pairingMatrix": [
+    {
+      "scenario": "Speed Chess Championship XI (Blitz 5+1 / 3+1)",
+      "boardTheme": "scc_broadcast",
+      "altTheme": "scc_neon_cyber",
+      "musicStyle": "brazilian_phonk",
+      "altMusicStyle": "dark_synthwave_cyberpunk",
+      "pacingNote": "Micro-climax every 3-4s; bright neon/amber shatter rays against dark steel squares; crown/#/# flag on final move."
+    },
+    {
+      "scenario": "Speed Chess Championship XI (Bullet 1+1 / Time Scramble)",
+      "boardTheme": "chesscom_purple_bullet",
+      "altTheme": "scc_neon_cyber",
+      "musicStyle": "high_bpm_bullet_electronic",
+      "altMusicStyle": "dark_drift_phonk",
+      "pacingNote": "BeatPunch pulses on opening moves, low-clock red dial cutaway, timeout clock icon or checkmate # on King."
+    },
+    {
+      "scenario": "World Championship / FIDE Candidates (Classical)",
+      "boardTheme": "chesscom_walnut",
+      "altTheme": "titled_tuesday_gold",
+      "musicStyle": "classical_bass_remix",
+      "altMusicStyle": "epic_hybrid_orchestral",
+      "pacingNote": "Use evalSurge + calloutPill for subtle positional breakthroughs so long openings feel gripping."
+    },
+    {
+      "scenario": "Chess.com Titled Tuesday / Viral Online Review",
+      "boardTheme": "chesscom_green",
+      "altTheme": "chesscom_tournament",
+      "musicStyle": "dark_drift_phonk",
+      "altMusicStyle": "brazilian_phonk",
+      "pacingNote": "Instant Chess.com visual recognition (classic green/cream squares + authentic move badges + King crown/resign flag)."
+    }
+  ]
+}

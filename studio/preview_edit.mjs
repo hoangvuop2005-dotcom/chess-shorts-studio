@@ -55,7 +55,8 @@ async function main() {
       if (msg.type() === 'error') console.error('[preview console error]', msg.text());
     });
 
-    await page.goto(`${baseUrl}/studio/templates/unified_chess_edit.html`, { waitUntil: 'networkidle' });
+    const templateFile = script.meta?.template || 'unified_chess_edit.html';
+    await page.goto(`${baseUrl}/studio/templates/${templateFile}`, { waitUntil: 'networkidle' });
     await page.evaluate(async (s) => {
       return await window.__initEdit(s);
     }, script);

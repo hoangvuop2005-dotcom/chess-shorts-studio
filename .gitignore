@@ -5,13 +5,16 @@ bin/stockfish*
 bin/*.tar.gz
 bin/*.zip
 
-# Generated video/render outputs (preserve analyzed JSONs and showcase QA sheet)
+# Generated video/render outputs (preserve analyzed JSONs, metadata, ledgers, and showcase QA sheet)
 out/*
 !out/*.json
+!out/*.metadata.md
 !out/studio_showcase_sheet.jpg
+out/*_verdict_*.json
 
-# Regenerable studio music WAVs (beat maps, MP3 beds, and procedural SFX WAVs stay tracked)
+# Regenerable studio & phonk arrangement WAVs (beat maps, source MP3 beds, and procedural SFX WAVs stay tracked)
 assets/music/studio/*.wav
+assets/music/phonk/*_scc.wav
 
 # External third-party reference skill clones (restorable via ./setup.sh --with-ref-skills)
 .agents/skills/ai-3d-animator-skill/

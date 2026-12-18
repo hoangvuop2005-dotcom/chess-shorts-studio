@@ -1,35 +1,93 @@
 /**
- * Modular HUD Overlays, Vector Classification Badges, Comic Piece Overlays,
- * and Unified 10-Theme Color Palettes for Chess Edit Studio.
+ * Modular HUD Overlays, Vector Classification Badges, End-of-Game King Badges,
+ * Comic Piece Overlays, and Unified 19-Theme Board Palettes for Chess Edit Studio.
  */
+import { BOARD_THEMES, resolveBoardTheme } from './board_themes.mjs';
 
-export const BOARD_THEMES = {
-  neutral_slate: { light: '#DFE4EA', dark: '#7C8798', glow: '#00E5FF', frame: '#232934', bg: '#0E1218' },
-  sage_green: { light: '#EEEED2', dark: '#769656', glow: '#A9E34B', frame: '#2B3322', bg: '#10150E' },
-  crimson_rage: { light: '#F4C7C3', dark: '#9B2226', glow: '#FF3B30', frame: '#380D10', bg: '#160709' },
-  cyber_cyan: { light: '#D6F5FA', dark: '#156A87', glow: '#00F0FF', frame: '#0A2533', bg: '#071018' },
-  dark_spotlight: { light: '#656E80', dark: '#272D3B', glow: '#FFD43B', frame: '#11141B', bg: '#05070B' },
-  golden_finale: { light: '#FFF2B2', dark: '#CC8A14', glow: '#FFE066', frame: '#3B2806', bg: '#161106' },
-  emerald_space: { light: '#B8F2D0', dark: '#0B875B', glow: '#20C997', frame: '#072A1E', bg: '#03080B' },
-  magenta_neon: { light: '#FBCFE0', dark: '#9D174D', glow: '#F472B6', frame: '#32081B', bg: '#0E040C' },
-  classic_wood: { light: '#F0D9B5', dark: '#B58863', glow: '#FF922B', frame: '#3D2614', bg: '#120D0A' },
-  space_charcoal: { light: '#687385', dark: '#262D3B', glow: '#38BDF8', frame: '#0F141D', bg: '#04060A' },
-};
+export { BOARD_THEMES, resolveBoardTheme };
 
 const BADGE_CONFIG = {
-  brilliant: { bg: '#1B9AAA', ring: '#7BF1FF', text: '!!', fs: 28 },
-  great: { bg: '#4E8DF5', ring: '#A8CCFF', text: '!', fs: 32 },
-  best: { bg: '#68A829', ring: '#C4F08B', text: '★', fs: 28 },
-  excellent: { bg: '#7CB342', ring: '#D0F0A8', text: '✓', fs: 28 },
-  good: { bg: '#6B9955', ring: '#BDE0A8', text: '✓', fs: 26 },
-  book: { bg: '#8D6E63', ring: '#D7CCC8', text: '📖', fs: 22 },
+  brilliant:  { bg: '#1B9AAA', ring: '#7BF1FF', text: '!!', fs: 28 },
+  great:      { bg: '#4E8DF5', ring: '#A8CCFF', text: '!',  fs: 32 },
+  best:       { bg: '#68A829', ring: '#C4F08B', text: '★',  fs: 28 },
+  excellent:  { bg: '#7CB342', ring: '#D0F0A8', text: '✓',  fs: 28 },
+  good:       { bg: '#6B9955', ring: '#BDE0A8', text: '✓',  fs: 26 },
+  book:       { bg: '#8D6E63', ring: '#D7CCC8', text: '📖', fs: 22 },
   inaccuracy: { bg: '#E6B422', ring: '#FFF099', text: '?!', fs: 26 },
-  mistake: { bg: '#E67E22', ring: '#FFD099', text: '?', fs: 30 },
-  miss: { bg: '#EB5A46', ring: '#FFB4A8', text: '✕', fs: 26 },
-  blunder: { bg: '#CA2E2E', ring: '#FF9999', text: '??', fs: 26 },
-  checkmate: { bg: '#B71C1C', ring: '#FFD43B', text: '#', fs: 32 },
-  crown: { bg: '#D49A00', ring: '#FFF1A8', text: '♛', fs: 28 },
+  mistake:    { bg: '#E67E22', ring: '#FFD099', text: '?',  fs: 30 },
+  miss:       { bg: '#EB5A46', ring: '#FFB4A8', text: '✕',  fs: 26 },
+  blunder:    { bg: '#CA2E2E', ring: '#FF9999', text: '??', fs: 26 },
+  checkmate:  { bg: '#B71C1C', ring: '#FFD43B', text: '#',  fs: 32 },
+  crown:      { bg: '#D49A00', ring: '#FFF1A8', text: '♛',  fs: 28 },
 };
+
+export const GAME_END_BADGE_META = {
+  win_crown:      { label: 'WIN',       bg: '#81B64C', ring: '#FDE047' },
+  loss_checkmate: { label: 'CHECKMATE', bg: '#CA3431', ring: '#FCA5A5' },
+  loss_resign:    { label: 'RESIGNED',  bg: '#475569', ring: '#F8FAFC' },
+  loss_timeout:   { label: 'TIMEOUT',   bg: '#DC2626', ring: '#FDE68A' },
+  loss_abandoned: { label: 'ABANDONED', bg: '#334155', ring: '#CBD5E1' },
+  draw_half:      { label: 'DRAW',      bg: '#64748B', ring: '#E2E8F0' },
+};
+
+/**
+ * Returns crisp inner SVG markup (viewBox="0 0 44 44") for Chess.com-style
+ * end-of-game King badges: Crown (Win), # (Checkmate), Flag (Resign), Clock (Timeout), X (Abandoned), 1/2 (Draw).
+ */
+export function getGameEndBadgeInner(kind = 'win_crown') {
+  const m = GAME_END_BADGE_META[kind] || GAME_END_BADGE_META.win_crown;
+  const baseCircle = `<circle cx="22" cy="22" r="20" fill="${m.bg}" stroke="${m.ring}" stroke-width="2.8"/>`;
+
+  if (kind === 'win_crown') {
+    return `${baseCircle}
+      <path d="M11 29 L9.5 16.5 L16.5 22 L22 12.5 L27.5 22 L34.5 16.5 L33 29 Z" fill="#FDE047" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="11" y="30.5" width="22" height="3" rx="1.5" fill="#FFFFFF"/>`;
+  }
+  if (kind === 'loss_checkmate') {
+    return `${baseCircle}
+      <text x="22" y="23.5" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="Anton, Oswald, sans-serif" font-weight="900" font-size="26">#</text>`;
+  }
+  if (kind === 'loss_resign') {
+    return `${baseCircle}
+      <rect x="13" y="10" width="3.2" height="24" rx="1.6" fill="#E2E8F0"/>
+      <path d="M16.2 11.5 C21 9.5, 26 14.5, 32 12.5 L30.5 23 C25 25, 21 20, 16.2 22 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.3" stroke-linejoin="round"/>`;
+  }
+  if (kind === 'loss_timeout') {
+    return `${baseCircle}
+      <circle cx="22" cy="23" r="10.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+      <rect x="19" y="9" width="6" height="2.4" rx="1" fill="#FDE68A"/>
+      <line x1="22" y1="23" x2="22" y2="16.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="22" y1="23" x2="27.2" y2="25.8" stroke="#FDE68A" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  if (kind === 'loss_abandoned') {
+    return `${baseCircle}
+      <line x1="15" y1="15" x2="29" y2="29" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+      <line x1="29" y1="15" x2="15" y2="29" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>`;
+  }
+  return `${baseCircle}
+    <text x="22" y="23.5" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="19" letter-spacing="-0.5">½</text>`;
+}
+
+export function getGameEndBadgeSvg(kind = 'win_crown', size = 48) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">${getGameEndBadgeInner(kind)}</svg>`;
+}
+
+export function resolveGameEndBadges(result = '1-0', reason = 'resignation') {
+  if (result === '1/2-1/2') {
+    return { white: 'draw_half', black: 'draw_half', winner: null };
+  }
+  const normReason = String(reason || 'resignation').toLowerCase();
+  const lossKind =
+    normReason === 'checkmate' || normReason === 'mate' ? 'loss_checkmate'
+    : normReason === 'timeout' || normReason === 'time' || normReason === 'flag' ? 'loss_timeout'
+    : normReason === 'abandoned' ? 'loss_abandoned'
+    : 'loss_resign';
+
+  if (result === '0-1') {
+    return { white: lossKind, black: 'win_crown', winner: 'b' };
+  }
+  return { white: 'win_crown', black: lossKind, winner: 'w' };
+}
 
 export function getBadgeSvg(type = 'brilliant', size = 64) {
   const cfg = BADGE_CONFIG[type] || BADGE_CONFIG.brilliant;
@@ -52,7 +110,7 @@ export function getBadgeSvg(type = 'brilliant', size = 64) {
   if (type === 'white_flag') {
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
       <rect x="14" y="10" width="5" height="46" rx="2" fill="#D9D9D9" stroke="#111" stroke-width="2"/>
-      <path d="M19 12 C28 9, 36 16, 48 13 L46 31 C36 34, 28 27, 19 30 Z" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+      <path d="M19 12 C28 9, 36 16, 48 13 L46 31 C36 34, 28 27, 19 30 Z" fill="#FFFFFF" stroke="#111" stroke-width="3"/>
     </svg>`;
   }
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">

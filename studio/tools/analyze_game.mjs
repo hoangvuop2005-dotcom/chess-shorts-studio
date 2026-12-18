@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -15,13 +16,14 @@ const PIECE_MAT_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 function parseArgs(argv) {
   const args = {
     pgn: null,
-    depth: 14,
+    depth: 20,
     archetype: 'classical_combo',
     out: null,
-    openingPlies: 6,
-    multipv: 3,
-    threads: 2,
-    hash: 128,
+    openingPlies: null,
+    multipv: 2,
+    threads: 4,
+    hash: 256,
+    workers: Math.min(4, os.cpus().length || 2),
   };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
@@ -32,16 +34,44 @@ function parseArgs(argv) {
     else if (k === '--out' && v) { args.out = v; i++; }
     else if (k === '--opening-plies' && v) { args.openingPlies = parseInt(v, 10); i++; }
     else if (k === '--multipv' && v) { args.multipv = parseInt(v, 10); i++; }
+    else if (k === '--threads' && v) { args.threads = Math.max(1, parseInt(v, 10)); i++; }
+    else if (k === '--hash' && v) { args.hash = Math.max(16, parseInt(v, 10)); i++; }
+    else if (k === '--workers' && v) { args.workers = Math.max(1, parseInt(v, 10)); i++; }
   }
   if (!args.pgn || !args.out) {
-    console.error('Usage: node studio/tools/analyze_game.mjs --pgn <file.pgn> [--depth 14] [--archetype classical_combo] --out <out.json>');
+    console.error('Usage: node studio/tools/analyze_game.mjs --pgn <file.pgn> [--depth 20] [--threads 4] [--hash 256] [--workers 4] [--multipv 2] [--archetype classical_combo] --out <out.json>');
     process.exit(1);
+  }
+  if (args.depth < 20) {
+    console.warn(`[analyze_game] WARNING: depth=${args.depth} < 20. Production Chess Shorts standard requires --depth >= 20.`);
   }
   return args;
 }
 
+function parseEcoUrlBookPlies(ecoUrl) {
+  if (!ecoUrl || typeof ecoUrl !== 'string') return null;
+  const slug = ecoUrl.split('/').pop().split(/[?#]/)[0] || '';
+  const clean = slug.replace(/O-O-O/g, 'OOO').replace(/O-O/g, 'OO');
+  const fullMatches = [...clean.matchAll(/(\d+)\.(?!\.\.)([^]*?)(?=(?:\d+\.)|$)/g)];
+  if (fullMatches.length > 0) {
+    const last = fullMatches[fullMatches.length - 1];
+    const moveNum = parseInt(last[1], 10);
+    const tokens = last[2].split('-').map((t) => t.trim()).filter(Boolean);
+    if (moveNum >= 1 && tokens.length >= 1) {
+      return (moveNum - 1) * 2 + (tokens.length >= 2 ? 2 : 1);
+    }
+  }
+  const blackMatches = [...clean.matchAll(/(\d+)\.\.\.([^-]+)/g)];
+  if (blackMatches.length > 0) {
+    const lastB = blackMatches[blackMatches.length - 1];
+    const moveNum = parseInt(lastB[1], 10);
+    if (moveNum >= 1) return moveNum * 2;
+  }
+  return null;
+}
+
 class StockfishEngine {
-  constructor(binPath, { threads = 2, hash = 128, multipv = 3 } = {}) {
+  constructor(binPath, { threads = 2, hash = 128, multipv = 2 } = {}) {
     this.binPath = binPath;
     this.threads = threads;
     this.hash = hash;
@@ -398,33 +428,86 @@ async function main() {
   game.loadPgn(pgnText);
   const headers = game.header();
   const verboseMoves = game.history({ verbose: true });
-
-  console.log(`[analyze_game] Loaded ${verboseMoves.length} plies (${headers.White || 'White'} vs ${headers.Black || 'Black'}). Analyzing with Stockfish 19 depth=${args.depth}...`);
-
-  const engine = new StockfishEngine(STOCKFISH_BIN, {
-    threads: args.threads,
-    hash: args.hash,
-    multipv: args.multipv,
-  });
-  await engine.init();
+  const detectedBookPlies = parseEcoUrlBookPlies(headers.ECOUrl);
+  const resolvedOpeningPlies = Number.isInteger(args.openingPlies)
+    ? args.openingPlies
+    : Math.min(verboseMoves.length, detectedBookPlies || 6);
+  console.log(`[analyze_game] Opening book depth: ${resolvedOpeningPlies} plies (${detectedBookPlies ? 'from ECOUrl' : 'default fallback'}).`);
 
   const replay = new Chess();
-  const positions = [];
   const startFen = replay.fen();
-  const startEval = await engine.evaluateFen(startFen, args.depth);
-  positions.push({ fen: startFen, eval: startEval, map: buildBoardMap(replay) });
-
+  const metaPositions = [{ fen: startFen, map: buildBoardMap(replay), inCheck: replay.inCheck(), isCheckmate: replay.isCheckmate(), ply: 0, label: 'Start' }];
   for (let i = 0; i < verboseMoves.length; i++) {
     const m = verboseMoves[i];
     replay.move(m.san);
     const fen = replay.fen();
-    const ev = await engine.evaluateFen(fen, args.depth);
-    positions.push({ fen, eval: ev, map: buildBoardMap(replay), inCheck: replay.inCheck(), isCheckmate: replay.isCheckmate() });
-    if ((i + 1) % 10 === 0 || i === verboseMoves.length - 1) {
-      console.log(`  ply ${i + 1}/${verboseMoves.length}: ${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san} (${formatEvalText(ev.cp, ev.mate)})`);
-    }
+    metaPositions.push({
+      fen,
+      map: buildBoardMap(replay),
+      inCheck: replay.inCheck(),
+      isCheckmate: replay.isCheckmate(),
+      ply: i + 1,
+      label: `${Math.floor(i / 2) + 1}${m.color === 'w' ? '.' : '...'} ${m.san}`,
+    });
   }
-  engine.close();
+
+  const numWorkers = Math.max(1, Math.min(args.workers, metaPositions.length));
+  const threadsPerWorker = Math.max(1, Math.floor(args.threads / numWorkers));
+  const hashPerWorker = Math.max(64, Math.floor(args.hash / numWorkers));
+  console.log(`[analyze_game] Loaded ${verboseMoves.length} plies (${headers.White || 'White'} vs ${headers.Black || 'Black'}). Analyzing with Stockfish 19 depth=${args.depth} (workers=${numWorkers}, threads=${threadsPerWorker}/w, hash=${hashPerWorker}MB/w, multipv=${args.multipv})...`);
+
+  const engines = [];
+  const closeAll = () => {
+    for (const eng of engines) {
+      try { eng.close(); } catch {}
+    }
+  };
+  const onSig = () => {
+    closeAll();
+    process.exit(130);
+  };
+  process.on('SIGINT', onSig);
+  process.on('SIGTERM', onSig);
+
+  const positions = new Array(metaPositions.length);
+  let nextIdx = 0;
+  let completed = 0;
+
+  try {
+    for (let w = 0; w < numWorkers; w++) {
+      const eng = new StockfishEngine(STOCKFISH_BIN, {
+        threads: threadsPerWorker,
+        hash: hashPerWorker,
+        multipv: args.multipv,
+      });
+      await eng.init();
+      engines.push(eng);
+    }
+
+    await Promise.all(engines.map(async (eng) => {
+      while (true) {
+        const idx = nextIdx++;
+        if (idx >= metaPositions.length) break;
+        const meta = metaPositions[idx];
+        const ev = await eng.evaluateFen(meta.fen, args.depth);
+        positions[idx] = {
+          fen: meta.fen,
+          eval: ev,
+          map: meta.map,
+          inCheck: meta.inCheck,
+          isCheckmate: meta.isCheckmate,
+        };
+        completed++;
+        if (completed % 10 === 0 || completed === metaPositions.length) {
+          console.log(`  progress ${completed}/${metaPositions.length}: ply ${meta.ply} ${meta.label} (${formatEvalText(ev.cp, ev.mate)})`);
+        }
+      }
+    }));
+  } finally {
+    process.off('SIGINT', onSig);
+    process.off('SIGTERM', onSig);
+    closeAll();
+  }
 
   const movesOut = [];
   let streakColor = null;
@@ -465,7 +548,7 @@ async function main() {
     const moverMatDelta = m.color === 'w' ? material.diffWhite : -material.diffWhite;
 
     let classification = 'good';
-    if (ply <= args.openingPlies && epLoss <= 0.03 && !sacInfo && !after.inCheck) {
+    if (ply <= resolvedOpeningPlies && epLoss <= 0.03 && !sacInfo && !after.inCheck) {
       classification = 'book';
     } else if (sacInfo && !after.isCheckmate) {
       classification = 'brilliant';
@@ -570,6 +653,8 @@ async function main() {
       depth: args.depth,
       engine: 'Stockfish 19',
       headers,
+      bookPlies: resolvedOpeningPlies,
+      outOfBookPly: resolvedOpeningPlies < movesOut.length ? resolvedOpeningPlies + 1 : null,
       totalPlies: movesOut.length,
       startFen,
     },

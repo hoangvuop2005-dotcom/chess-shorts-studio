@@ -47,3 +47,17 @@ When resuming in a new chat, the project is ready to immediately generate any of
 2. **Full 45–55s Endgame Hunt Puzzle** in **Archetype A** (Manga speedlines intro -> Target Hunt HUD + Katana slash + glass shatter -> crimson Boss HP 3D king topple).
 3. **Full 40–45s Queen Sacrifice / Checkmate Trap** in **Archetype B** (3D Cosmic starfield board dissolve + vertical threat laser + multi-branch lightning + monochrome legend tribute outro).
 4. **Remaster Sindarov vs Gukesh Game 13** using the new modular `studio/` effects.
+
+---
+
+## 4. Milestone Log (#15–#22 — 2026-12-18)
+
+- **#15–#16 (`viral_phonk_cinema.html` & Breakdown→Drop Phonk Engine)**: Analyzed the Drive viral short reference, built Archetype D (`studio/templates/viral_phonk_cinema.html`) with 3D hover tilt, multi-axis trauma shake (`X+Y+rotateZ`), full-screen `#vfx-canvas` shatter webs over `#000`, neon beams, RGB glitch, and B&W diagonal-watermarked portraits; built beat-grid bar-spliced phonk arrangers (`studio/audio/arrange_phonk_edit.py` -> `favela_bass_48s_scc.wav`).
+- **#17 (`qa_harness.mjs` & SCC XI Showcases)**: Implemented mandatory stateful MP4 watch-fix-loop QA (`studio/qa_harness.mjs` + `studio/qa_audio_visual.py`), produced verified SCC XI renders for *Carlsen vs Movahed* and *Sindarov vs Caruana* (`PASSED_VERIFIED`), and standardized viral English YouTube title/description generation (`out/*.metadata.md`).
+- **#18–#19 (Studio V2 — Tournament Cohesive Identity & Pacing)**: Unified 19 board palettes in `studio/engine/board_themes.mjs` (9 Chess.com/Tournament themes including `scc_broadcast`), built curated 6-style `studio/audio/music_catalog.json`, enforced 3–5s anti-boredom pattern interrupts (`calloutPill`, `evalSurge`, `focusSq`, `beatPunch`), added 6 Chess.com-style `gameEnd` King termination badges in `studio/engine/hud_overlays.mjs`, and added advisory pacing + game-end validation to `studio/qa_audio_visual.py`.
+- **#20–#22 (Studio V2.1 — Parallel SF19 Depth 20, Full 10-Classification Badges & 4-Browser Renderer)**:
+  - Upgraded `studio/tools/analyze_game.mjs` to parallel `--workers 4 --multipv 2` Stockfish 19 (`--depth 20` default) + PGN `[ECOUrl]` real Opening Book depth extraction (`bookPlies` / `outOfBookPly`).
+  - Upgraded `studio/templates/viral_phonk_cinema.html` with `meta.showAllMoveBadges: true`, crisp vector SVG badges for all 10 Chess.com classifications (`brilliant`, `great`, `best`, `excellent`, `good`, `book`, `inaccuracy`, `mistake`, `miss`, `blunder`), zero-flicker `calloutSpans` sustained commentary, `GER` flag, and a `5×2` 10-tier Game Review outro grid.
+  - Upgraded `studio/audio/arrange_bullet_edit.py` to seamless 58.00s (`drift_bullet_58s_scc.wav`) and `studio/render_edit.mjs` to 4 isolated Chromium SwiftShader browser workers (`--workers 4`).
+  - Produced & verified 58s *Keymer vs Abdusattorov (SCC XI G18)* (`out/abdusattorov_keymer_scc2026.mp4`, `17.63 MB`, `PASSED_VERIFIED` at Iteration 2 with breathable tactical dwell: `Out of Book >= 1.2s`, `Mistake >= 1.6s`, `Blunder`/`Brilliant >= 2.2s–2.9s`).
+
