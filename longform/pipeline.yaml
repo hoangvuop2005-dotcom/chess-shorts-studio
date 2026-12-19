@@ -1,0 +1,32 @@
+name: cdmedia-longform-doc
+version: "1.0.0"
+reference: "https://youtube.com/@cdmediawhy"
+format:
+  width: 1920
+  height: 1080
+  fps: 30
+  codec: h264
+  pixel_format: yuv420p
+  audio_sample_rate: 48000
+  loudness_target: "-14 LUFS / -1.0 dBTP"
+  default_voice: "vi-VN-NamMinhNeural"
+
+stages:
+  - id: voiceover
+    description: Generate per-beat Vietnamese neural TTS audio via edge-tts (SHA-256 cached), measure exact durations, and write SRT/ASS captions
+    script: longform/tools/tts_voiceover.py
+  - id: timeline
+    description: Build VO-driven deterministic 16:9 timeline.json and YouTube chapters.txt
+    script: longform/tools/build_timeline.mjs
+  - id: audio
+    description: Stitch VO beats with 30ms anti-pop fades, dynamically ducked music bed, procedural documentary SFX, and EBU R128 -14 LUFS mastering
+    script: longform/tools/audio_master.py
+  - id: preview
+    description: Capture 1 key frame per scene into a contact sheet JPEG for visual QA before full render
+    script: longform/preview_doc.mjs
+  - id: render
+    description: Parallel Headless Chromium CDP capture of doc_stage_16x9.html -> FFmpeg H.264 chunks -> mux mastered AAC 192k + optional ASS subtitles
+    script: longform/render_doc.mjs
+  - id: qa
+    description: Probe final MP4 (1920x1080, 30fps, duration, LUFS/TP, black/freeze checks, chapters validation)
+    script: longform/tools/qa_doc.py

@@ -201,16 +201,17 @@ const T_INTRO_WIPE = round3(beats[3]);                            // 1.461s -> S
 const T_VS_SPLIT = round3(beats[7]);                              // 2.880s -> Diagonal VS Split
 const T_VS_PART = round3(beats[9]);                               // 3.541s -> Parting + Tilted 2.5D Board Rise
 const T_BOARD_IN = round3(beats[11]);                             // 4.267s -> Drop #1 Board Slam (right on 4.2491s!)
+const T_FIRST_MOVE = round3(T_BOARD_IN + 0.85);                   // 5.117s -> 0.85s hold showing full 32-piece board before 1. Nf3
 
 const T_BREAK_START = round3(beatsDoc.anchors.outBreakStartSec);  // 39.737s (Right after 30... d1=Q+!!)
 
 const CW1 = {
   id: 'cutaway_keymer_trouble',
   theme: 'crimson',
-  zoomInStart: round3(beats[116]),                                // 41.547s
-  inEnd: round3(beats[116] + 0.30),                               // 41.847s
-  zoomOutStart: round3(beats[123] - 0.28),                        // 43.709s
-  outEnd: round3(beats[123]),                                     // 43.989s
+  zoomInStart: 41.050,                                            // Tight cutaway right before exact 3.000s countdown
+  inEnd: 41.320,
+  zoomOutStart: 42.580,
+  outEnd: 42.850,
   portalX: 936,                                                   // TOP-RIGHT White clock (#b-clock) when flipped: true
   portalY: 467,
   headline: 'KEYMER\nDOWN TO 15s',
@@ -224,14 +225,14 @@ const CW1 = {
   note: 'CHESS.COM 60+1 BULLET CLOCK • 00:20 → 00:15',
 };
 
-// Cowbell Breakdown -> 3-2-1 Countdown -> Main Drop #2 (32... Qf3+ on exact outDrop2Sec 46.7756s)
-const T_PUZZLE_START = round3(beats[126]);                        // 45.088s
-const T_COUNT_3 = round3(beats[126]);                             // 45.088s -> "3"
-const T_COUNT_2 = round3(beats[127]);                             // 45.451s -> "2"
-const T_COUNT_1 = round3(beats[129]);                             // 46.133s -> "1"
+// Cowbell Breakdown -> EXACT 3.000s 3-2-1 Countdown (1.000s each!) -> Main Drop #2 (32... Qf3+ on outDrop2Sec 46.7756s)
 const T_HERO_LAND = round3(beatsDoc.anchors.outDrop2Sec);         // 46.776s -> Exact Main Drop peak!
 const T_HERO_START = round3(T_HERO_LAND - 0.332);                 // 46.444s
 const T_PUZZLE_END = T_HERO_START;
+const T_COUNT_1 = round3(T_PUZZLE_END - 1.000);                   // 45.444s -> "1" (exact 1.000s)
+const T_COUNT_2 = round3(T_PUZZLE_END - 2.000);                   // 44.444s -> "2" (exact 1.000s)
+const T_COUNT_3 = round3(T_PUZZLE_END - 3.000);                   // 43.444s -> "3" (exact 1.000s)
+const T_PUZZLE_START = T_COUNT_3;                                 // 43.444s -> EXACT 3.000s countdown!
 const T_BREAK_END = T_HERO_LAND;
 
 // Resignation beat & 2-Beat Golden Outro
@@ -334,8 +335,25 @@ sfxEvents.push({ sfx: 'riser_850ms', t: round3(T_BOARD_IN - 0.85), gain: 0.38 })
 sfxEvents.push({ sfx: 'sub_drop', t: T_BOARD_IN, gain: 0.56 });
 pockets.push({ tStart: round3(T_BOARD_IN - 0.085), tEnd: round3(T_BOARD_IN - 0.005), gain: 0.09 });
 
-// ── OPENING BOOK: Plies 1..17 (1. Nf3 .. 9. Qe2 | 4.267 -> 7.925 | 3.66s) ──
-addFlowRange(1, 17, T_BOARD_IN, round3(beats[21]), {
+// ── POST-VS OPENING BOARD HOLD (ply 0 | 4.267 -> 5.117 | 0.85s) ──
+// Lets the 2.5D board rise & settle with all 32 pieces visible before 1. Nf3 moves!
+addStorySeg({
+  ply: 0,
+  staticHold: true,
+  tStart: T_BOARD_IN,
+  tLand: T_BOARD_IN,
+  tEnd: T_FIRST_MOVE,
+  mood: 'neutral',
+  headline: 'KEYMER vs ABDUSATTOROV',
+  headlineSize: 60,
+  subline: 'SCC XI 2026 • BULLET 1+1 • GAME 18',
+  footerText: 'STARTING POSITION  •  32 PIECES READY',
+  showHeadlineBadge: false,
+  showSquareBadge: false,
+});
+
+// ── OPENING BOOK: Plies 1..17 (1. Nf3 .. 9. Qe2 | 5.117 -> 7.925 | 2.81s) ──
+addFlowRange(1, 17, T_FIRST_MOVE, round3(beats[21]), {
   mvDur: 0.11,
   mood: 'neutral',
   headline: 'OPENING BOOK',
@@ -693,12 +711,12 @@ addStorySeg({
   showHeadlineBadge: true,
 });
 
-// ── PLY 62 (31... Qxd1+! 0.1s PREMOVE CHECK x2 | 40.821 -> 44.363 covered cleanly by CW1 41.547..43.989) ──
+// ── PLY 62 (31... Qxd1+! 0.1s PREMOVE CHECK x2 | 40.821 -> 42.850 covered cleanly by CW1 41.050..42.850) ──
 addStorySeg({
   ply: 62,
   tStart: round3(beats[114]),  // 40.821s
-  tLand: round3(beats[115]),   // 41.184s
-  tEnd: round3(beats[124]),    // 44.363s
+  tLand: 40.980,
+  tEnd: CW1.outEnd,            // 42.850s
   mood: 'great',
   headline: '31... Qxd1+!',
   headlineSize: 82,
@@ -713,22 +731,20 @@ addStorySeg({
   calloutPill: { text: '0.1s PREMOVE CHECK x2!', color: '#38BDF8' },
 });
 
-// ── CUTAWAY #1 SFX (41.547 -> 43.989): Keymer clocks down to 00:15 ──
+// ── CUTAWAY #1 SFX (41.050 -> 42.850): Keymer clocks down to 00:15 ──
 sfxEvents.push({ sfx: 'whip_whoosh', t: CW1.zoomInStart, gain: 0.44 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[117]), gain: 0.42 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[118]), gain: 0.44 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[119]), gain: 0.46 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[120]), gain: 0.48 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[121]), gain: 0.50 });
-sfxEvents.push({ sfx: 'clock_tick', t: round3(beats[122]), gain: 0.52 });
+sfxEvents.push({ sfx: 'clock_tick', t: 41.400, gain: 0.42 });
+sfxEvents.push({ sfx: 'clock_tick', t: 41.700, gain: 0.44 });
+sfxEvents.push({ sfx: 'clock_tick', t: 42.000, gain: 0.46 });
+sfxEvents.push({ sfx: 'clock_tick', t: 42.300, gain: 0.48 });
 sfxEvents.push({ sfx: 'whip_whoosh', t: CW1.zoomOutStart, gain: 0.44 });
 
-// ── PLY 63 (32. Kg2 | 44.363 -> 45.088 | 0.73s) ──
+// ── PLY 63 (32. Kg2 | 42.850 -> 43.444 | 0.59s) ──
 addStorySeg({
   ply: 63,
-  tStart: round3(beats[124]),  // 44.363s
-  tLand: round3(beats[125]),   // 44.725s
-  tEnd: T_PUZZLE_START,        // 45.088s
+  tStart: CW1.outEnd,          // 42.850s
+  tLand: 43.100,
+  tEnd: T_PUZZLE_START,        // 43.444s
   mood: 'neutral',
   headline: '32. Kg2',
   headlineSize: 78,
@@ -831,9 +847,9 @@ sfxEvents.push({ sfx: 'whip_whoosh', t: T_OUTRO_SWEEP_START, gain: 0.48 });
 sfxEvents.push({ sfx: 'sub_drop', t: T_OUTRO_CROWN, gain: 0.56 });
 pockets.push({ tStart: round3(T_OUTRO_CROWN - 0.08), tEnd: round3(T_OUTRO_CROWN + 0.01), gain: 0.14 });
 
-// 4. Strict Assertions across all 64 plies + 2 holds (= 66 segments)
-if (boardSegments.length !== 66) {
-  throw new Error(`Expected 66 boardSegments (64 plies + 2 holds), got ${boardSegments.length}`);
+// 4. Strict Assertions across all 64 plies + 3 holds (opening board rise + exact 3s puzzle + resign = 67 segments)
+if (boardSegments.length !== 67) {
+  throw new Error(`Expected 67 boardSegments (64 plies + 3 holds), got ${boardSegments.length}`);
 }
 for (let i = 0; i < boardSegments.length; i++) {
   const s = boardSegments[i];

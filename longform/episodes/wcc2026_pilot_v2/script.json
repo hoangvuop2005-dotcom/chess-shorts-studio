@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "slug": "wcc2026_pilot_v2",
+    "engine": "world_v2",
+    "lang": "en",
+    "title": "How a Nation of 37 Million Stole the Chess Crown (Pilot V2)",
+    "openingChapter": "The Night in Geneva",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "voice": "en-US-ChristopherNeural",
+    "voiceRate": "-2%",
+    "voicePitch": "-1Hz",
+    "musicTrack": "assets/music/black_vortex.mp3",
+    "musicStartSec": 10.0,
+    "musicBedGain": 0.14,
+    "musicSwellGain": 0.34,
+    "defaultGapSec": 0.25,
+    "leadInSec": 0.4,
+    "tailOutSec": 2.4,
+    "showCaptions": true,
+    "description": "60-second Infinite-World Camera pilot testing word-synced documentary storytelling for WCC 2026 (Sindarov vs Gukesh).",
+    "hashtags": ["#Chess", "#WCC2026", "#Sindarov", "#Gukesh", "#Uzbekistan"]
+  },
+  "beats": [
+    {
+      "id": "b01",
+      "act": "cold_open",
+      "chapter": null,
+      "narration": "Geneva, December two thousand twenty-six. On your twenty-first birthday, you sit across from the defending World Chess Champion — carrying the pressure of one point four billion people.",
+      "sfx": "sub_hit"
+    },
+    {
+      "id": "b02",
+      "act": "game12_twist",
+      "chapter": null,
+      "narration": "The score is six to five. Playing Black, you push your queen straight into the jaws of a bishop. Move thirty-three, queen e-two, check. A fearless sacrifice that stunned the entire hall.",
+      "sfx": "whoosh"
+    },
+    {
+      "id": "b03",
+      "act": "crowning",
+      "chapter": null,
+      "narration": "Two days later, after sixty-nine grueling moves, the match ends seven and a half to five and a half. Javokhir Sindarov is the nineteenth World Chess Champion.",
+      "sfx": "sub_hit"
+    },
+    {
+      "id": "b04",
+      "act": "map_paradox",
+      "chapter": "The Map Paradox",
+      "narration": "Look at the map. The defeated champion comes from India — one point four billion people. The new king comes from Uzbekistan — just thirty-seven million. Almost thirty-eight times smaller.",
+      "sfx": "paper_flip"
+    },
+    {
+      "id": "b05",
+      "act": "state_machine",
+      "chapter": "The State Machine",
+      "narration": "Behind it was a presidential decree shifting Olympiad gold bonuses straight into dollars: two hundred thousand in cash, a house, and an S.U.V. — building a whole golden generation together.",
+      "sfx": "whoosh"
+    },
+    {
+      "id": "b06",
+      "act": "cliffhanger_twist",
+      "chapter": "Shadow Behind the Throne",
+      "narration": "Yet when the trophy was lifted, one revelation rocked chess. The chief strategist behind the new champion had previously been banned by FIDE. This is the full story.",
+      "sfx": "riser"
+    }
+  ]
+}

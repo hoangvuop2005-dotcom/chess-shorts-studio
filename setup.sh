@@ -26,7 +26,7 @@ fi
 
 echo "[setup] 2/5 Checking Python audio & imaging dependencies..."
 MISSING_PY=()
-for mod in numpy scipy soundfile librosa PIL; do
+for mod in numpy scipy soundfile librosa PIL edge_tts; do
   if ! python3 -c "import ${mod}" 2>/dev/null; then
     MISSING_PY+=("$mod")
   fi
@@ -35,7 +35,10 @@ if [ "${#MISSING_PY[@]}" -gt 0 ]; then
   echo "[setup] Installing missing Python modules: ${MISSING_PY[*]}"
   PKGS=()
   for m in "${MISSING_PY[@]}"; do
-    if [ "$m" = "PIL" ]; then PKGS+=("pillow"); else PKGS+=("$m"); fi
+    if [ "$m" = "PIL" ]; then PKGS+=("pillow")
+    elif [ "$m" = "edge_tts" ]; then PKGS+=("edge-tts")
+    else PKGS+=("$m")
+    fi
   done
   python3 -m pip install --quiet "${PKGS[@]}" || pip3 install --break-system-packages --quiet "${PKGS[@]}"
 fi

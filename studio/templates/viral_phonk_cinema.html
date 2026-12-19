@@ -1730,13 +1730,16 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
       return 1;
     };
 
-    if (t < c.boardIn + 0.16) {
-      const rawR = clamp((t - c.vsPartStart) / Math.max(0.1, c.boardIn - c.vsPartStart), 0, 1);
+    if (t < c.boardIn + 0.24) {
+      const hasOpeningHold = SCRIPT.boardSegments[0]?.ply === 0 && Boolean(SCRIPT.boardSegments[0]?.staticHold);
+      const rawR = clamp((t - c.vsPartStart) / Math.max(0.18, c.boardIn - c.vsPartStart), 0, 1);
       const rEase = easeOutExpo(rawR);
-      entryTilt = lerp(36, 6.2, rEase);
-      entryY = lerp(-24, 0, rEase);
-      entryZoomMul = lerp(0.48, 1.0, rEase);
-      pieceDropP = easeOutExpo(clamp((t - c.vsPartStart) / 0.44, 0, 1));
+      entryTilt = lerp(hasOpeningHold ? 28 : 36, 6.2, rEase);
+      entryY = lerp(hasOpeningHold ? 54 : -24, 0, rEase);
+      entryZoomMul = lerp(hasOpeningHold ? 0.68 : 0.48, 1.0, rEase);
+      pieceDropP = easeOutExpo(clamp((t - c.vsPartStart) / (hasOpeningHold ? 0.62 : 0.44), 0, 1));
+      const boardOpacity = hasOpeningHold ? clamp(0.15 + rawR * 1.15, 0.15, 1) : 1;
+      document.getElementById('scene-board').style.opacity = String(boardOpacity.toFixed(3));
 
       const ghostOp = t < c.boardIn + 0.06
         ? Math.sin(clamp((t - c.vsPartStart) / 0.56, 0, 1) * Math.PI) * 0.20 : 0;
@@ -1750,6 +1753,7 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
       footerWrap.style.opacity = String(fEase.toFixed(3));
       footerWrap.style.transform = `translateX(-50%) translateY(${lerp(32, 0, fEase).toFixed(1)}px)`;
     } else {
+      document.getElementById('scene-board').style.opacity = '1';
       ghostPhoto.style.opacity = '0';
       let fadeMul = 1;
       for (const cw of cwList) fadeMul = Math.min(fadeMul, uiFadeOpacity(cw));
@@ -1759,7 +1763,9 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
     }
 
     // Tactical Camera Zoom + Beat Bass Pump + Focus Offset
-    let targetZoom = 1.0 + Math.sin(t * 1.15) * 0.008 + activeBeatPulse * 0.025 + ((seg.tier === 'flow' && seg.beatPunch) ? activeBeatPulse * 0.015 : 0);
+    const isOpeningHold = seg.ply === 0 && Boolean(seg.staticHold);
+    const liveBeatPulse = isOpeningHold ? 0 : activeBeatPulse;
+    let targetZoom = 1.0 + Math.sin(t * 1.15) * 0.008 + liveBeatPulse * 0.025 + ((seg.tier === 'flow' && seg.beatPunch) ? liveBeatPulse * 0.015 : 0);
     let focusPanX = 0, focusPanY = 0;
     if (inPuzzle) {
       const pp = clamp((t - c.puzzleStart) / Math.max(0.1, c.puzzleEnd - c.puzzleStart), 0, 1);
@@ -1775,7 +1781,7 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
     }
 
     // Multi-Axis Trauma Shake (X + Y + rotateZ + kick tiltX) — visibly strong on captures/checks/drops!
-    let shakeX = 0, shakeY = 0, shakeRot = 0, kickTiltX = activeBeatPulse * ((seg.tier === 'flow' && seg.beatPunch) ? 3.10 : 1.85);
+    let shakeX = 0, shakeY = 0, shakeRot = 0, kickTiltX = liveBeatPulse * ((seg.tier === 'flow' && seg.beatPunch) ? 3.10 : 1.85);
     if (!seg.staticHold && st.from && st.to) {
       const impT = st.promotion ? postT - 0.14 : postT;
       const shakeDur = seg.superImpact ? 0.64 : isStory ? 0.44 : (st.captured || st.inCheck) ? 0.32 : 0.22;
@@ -1795,7 +1801,7 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
       }
     }
 
-    if (t >= c.boardIn + 0.16) {
+    if (t >= c.boardIn + 0.24) {
       headerWrap.style.transform = `translate3d(${(shakeX * 0.38).toFixed(1)}px, ${(shakeY * 0.38).toFixed(1)}px, 0) rotate(${(shakeRot * 0.25).toFixed(2)}deg)`;
     }
 
@@ -2206,22 +2212,29 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
       addEndBadge(bKSq, bKind);
     }
 
-    // On-board 3-2-1 Beat Countdown Ring
+    // On-board 3-2-1 Beat Countdown Ring (ring expands smoothly over each real step duration)
     const puzEl = document.getElementById('puzzle-overlay');
     if (inPuzzle && t >= c.count3) {
       puzEl.style.display = 'flex';
       let numStr = '3', subT = t - c.count3, col = '#FFFFFF';
-      if (t >= c.count1) { numStr = '1'; subT = t - c.count1; col = '#EF4444'; }
-      else if (t >= c.count2) { numStr = '2'; subT = t - c.count2; col = '#F5C542'; }
+      let stepDur = Math.max(0.35, c.count2 - c.count3);
+      if (t >= c.count1) {
+        numStr = '1'; subT = t - c.count1; col = '#EF4444';
+        stepDur = Math.max(0.35, c.puzzleEnd - c.count1);
+      } else if (t >= c.count2) {
+        numStr = '2'; subT = t - c.count2; col = '#F5C542';
+        stepDur = Math.max(0.35, c.count1 - c.count2);
+      }
       const nPop = lerp(1.38, 1.0, easeOutExpo(clamp(subT / 0.24, 0, 1)));
       const numEl = document.getElementById('puzzle-num');
       numEl.textContent = numStr;
       numEl.style.color = col;
       numEl.style.transform = `scale(${nPop.toFixed(3)})`;
-      const ringP = clamp(subT / 0.72, 0, 1);
+      const ringDur = clamp(stepDur * 0.94, 0.35, 1.10);
+      const ringP = clamp(subT / ringDur, 0, 1);
       const ringEl = document.getElementById('puzzle-ring');
       ringEl.style.borderColor = col;
-      ringEl.style.opacity = String((1 - ringP) * 0.75);
+      ringEl.style.opacity = String((1 - ringP) * 0.78);
       ringEl.style.transform = `scale(${lerp(0.85, 1.75, easeOutQuart(ringP)).toFixed(3)})`;
     } else {
       puzEl.style.display = 'none';
@@ -2501,6 +2514,7 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
     document.getElementById('impact-flash').style.opacity = '0';
 
     if (t < c.vsPartStart) {
+      document.getElementById('scene-hero').style.background = '#000000';
       setSceneVisibility({ 'scene-hero': { zIndex: 15 } });
       renderHeroAndTransition(t, beatPulse);
       renderAmbient(t, t >= c.introWipe ? 'crimson' : 'emerald', beatPulse);
@@ -2508,6 +2522,7 @@ import { getGameEndBadgeInner, resolveGameEndBadges } from '../engine/hud_overla
     }
 
     if (t < c.boardIn + 0.14) {
+      document.getElementById('scene-hero').style.background = 'transparent';
       setSceneVisibility({ 'scene-board': { zIndex: 10 }, 'scene-hero': { zIndex: 25 } });
       const bRes = renderBoardScene(t, beatPulse);
       renderHeroAndTransition(t, beatPulse);

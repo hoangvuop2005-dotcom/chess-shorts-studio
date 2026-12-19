@@ -1,0 +1,160 @@
+[Script Info]
+Title: CD Media - Why? Long-Form Documentary Subtitles
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DocSub,Inter,38,&H00F2E8D5,&H0005B7F2,&H00101216,&HAA0D1117,-1,0,0,0,100,100,0.4,0,3,12,0,2,120,120,56,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:04.29,DocSub,,0,0,0,,Imagine walking onto the World Chess Championship stage in Geneva
+Dialogue: 0,0:00:04.29,0:00:06.11,DocSub,,0,0,0,,on your twenty-first birthday.
+Dialogue: 0,0:00:06.11,0:00:09.99,DocSub,,0,0,0,,Sitting across the board is the defending champion, carrying the
+Dialogue: 0,0:00:09.99,0:00:13.56,DocSub,,0,0,0,,hopes of one point four billion people in the middle of the
+Dialogue: 0,0:00:13.56,0:00:15.81,DocSub,,0,0,0,,biggest chess boom in modern history.
+Dialogue: 0,0:00:16.16,0:00:18.51,DocSub,,0,0,0,,The match score is six to five.
+Dialogue: 0,0:00:18.51,0:00:20.48,DocSub,,0,0,0,,The room goes dead silent.
+Dialogue: 0,0:00:20.48,0:00:25.12,DocSub,,0,0,0,,Playing Black, you slide your queen directly in front of your
+Dialogue: 0,0:00:25.12,0:00:29.45,DocSub,,0,0,0,,opponent's bishop. Move thirty-three, queen e-two, check.
+Dialogue: 0,0:00:29.45,0:00:34.38,DocSub,,0,0,0,,A fearless sacrifice that breaks the match wide open and puts you
+Dialogue: 0,0:00:34.38,0:00:36.51,DocSub,,0,0,0,,on the brink of immortality.
+Dialogue: 0,0:00:36.86,0:00:41.31,DocSub,,0,0,0,,Two days later, on December tenth, twenty twenty-six, after
+Dialogue: 0,0:00:41.31,0:00:45.92,DocSub,,0,0,0,,sixty-nine grueling moves in Game thirteen, Javokhir Sindarov
+Dialogue: 0,0:00:45.92,0:00:47.88,DocSub,,0,0,0,,secures the draw he needs.
+Dialogue: 0,0:00:47.88,0:00:51.58,DocSub,,0,0,0,,Final score: seven and a half to five and a half.
+Dialogue: 0,0:00:51.58,0:00:55.95,DocSub,,0,0,0,,At twenty-one, he is the nineteenth undisputed World Chess
+Dialogue: 0,0:00:55.95,0:00:56.63,DocSub,,0,0,0,,Champion.
+Dialogue: 0,0:00:56.98,0:01:01.74,DocSub,,0,0,0,,Wait a second. If you only watch the trophy lift, you miss the far
+Dialogue: 0,0:01:01.74,0:01:06.43,DocSub,,0,0,0,,bigger story. The man who just lost represents India, a nation of
+Dialogue: 0,0:01:06.43,0:01:10.32,DocSub,,0,0,0,,one point four billion people overflowing with teenage
+Dialogue: 0,0:01:10.32,0:01:14.93,DocSub,,0,0,0,,grandmasters. The man holding the crown comes from Uzbekistan, a
+Dialogue: 0,0:01:14.93,0:01:18.82,DocSub,,0,0,0,,Central Asian country of roughly thirty-seven million.
+Dialogue: 0,0:01:19.17,0:01:22.23,DocSub,,0,0,0,,And that is not even the most explosive twist.
+Dialogue: 0,0:01:22.23,0:01:26.21,DocSub,,0,0,0,,When the match ended, the chess world learned that the chief
+Dialogue: 0,0:01:26.21,0:01:30.59,DocSub,,0,0,0,,opening strategist behind the new champion was a player previously
+Dialogue: 0,0:01:30.59,0:01:34.17,DocSub,,0,0,0,,banned by FIDE for hiding a phone in a bathroom stall.
+Dialogue: 0,0:01:34.17,0:01:38.42,DocSub,,0,0,0,,Today, we unpack the full story behind Geneva twenty twenty-six.
+Dialogue: 0,0:01:38.77,0:01:41.96,DocSub,,0,0,0,,Chapter one: the chess machine on the Silk Road.
+Dialogue: 0,0:01:41.96,0:01:46.22,DocSub,,0,0,0,,To understand how Uzbekistan went toe-to-toe with India, Russia,
+Dialogue: 0,0:01:46.22,0:01:50.54,DocSub,,0,0,0,,and the United States, we have to look at how a government turned
+Dialogue: 0,0:01:50.54,0:01:54.66,DocSub,,0,0,0,,sixty-four wooden squares into a project of national prestige.
+Dialogue: 0,0:01:55.66,0:01:57.99,DocSub,,0,0,0,,Look at the map of modern chess.
+Dialogue: 0,0:01:57.99,0:02:02.00,DocSub,,0,0,0,,Power is no longer locked inside old European capitals.
+Dialogue: 0,0:02:02.00,0:02:06.59,DocSub,,0,0,0,,A new triangle has taken over the game, connecting Tashkent and
+Dialogue: 0,0:02:06.59,0:02:11.04,DocSub,,0,0,0,,Samarkand in Central Asia, Chennai in southern India, and the
+Dialogue: 0,0:02:11.04,0:02:13.73,DocSub,,0,0,0,,neutral championship stage of Geneva.
+Dialogue: 0,0:02:14.08,0:02:18.08,DocSub,,0,0,0,,Uzbekistan's secret weapon is simple, yet remarkably rare.
+Dialogue: 0,0:02:18.08,0:02:22.55,DocSub,,0,0,0,,It preserved the structural bones of the old Soviet sports-school
+Dialogue: 0,0:02:22.55,0:02:27.03,DocSub,,0,0,0,,system, then fueled it with modern state cash and political will.
+Dialogue: 0,0:02:27.03,0:02:31.51,DocSub,,0,0,0,,Instead of forcing prodigies to chase private sponsors, the state
+Dialogue: 0,0:02:31.51,0:02:35.78,DocSub,,0,0,0,,paid coaches, built free academies, and brought chess directly
+Dialogue: 0,0:02:35.78,0:02:36.88,DocSub,,0,0,0,,into classrooms.
+Dialogue: 0,0:02:37.23,0:02:39.82,DocSub,,0,0,0,,Just look at the financial commitment.
+Dialogue: 0,0:02:39.82,0:02:43.57,DocSub,,0,0,0,,In September twenty twenty-six, days before hosting the
+Dialogue: 0,0:02:43.57,0:02:47.53,DocSub,,0,0,0,,forty-sixth Chess Olympiad in Samarkand, President Shavkat
+Dialogue: 0,0:02:47.53,0:02:51.69,DocSub,,0,0,0,,Mirziyoyev signed a landmark decree shifting Olympiad bonuses
+Dialogue: 0,0:02:51.69,0:02:53.53,DocSub,,0,0,0,,straight into U.S. dollars.
+Dialogue: 0,0:02:53.53,0:02:57.49,DocSub,,0,0,0,,Gold medalists now earn two hundred thousand dollars each.
+Dialogue: 0,0:02:57.84,0:03:02.73,DocSub,,0,0,0,,When the Uzbek open team clinched gold on home soil in Samarkand,
+Dialogue: 0,0:03:02.73,0:03:07.46,DocSub,,0,0,0,,every player — Abdusattorov, Sindarov, Yakubboev, Vokhidov, and
+Dialogue: 0,0:03:07.46,0:03:12.43,DocSub,,0,0,0,,Madaminov — walked away with two hundred thousand dollars in cash,
+Dialogue: 0,0:03:12.43,0:03:17.09,DocSub,,0,0,0,,a home, a Volkswagen Teramont Pro, and high state decorations.
+Dialogue: 0,0:03:17.09,0:03:21.45,DocSub,,0,0,0,,In Tashkent, grandmasters are treated like national icons.
+Dialogue: 0,0:03:21.80,0:03:25.64,DocSub,,0,0,0,,Once that engine hit full speed, the results looked unreal.
+Dialogue: 0,0:03:25.64,0:03:29.86,DocSub,,0,0,0,,In a single twelve-month stretch, Javokhir Sindarov won the Chess
+Dialogue: 0,0:03:29.86,0:03:33.88,DocSub,,0,0,0,,World Cup, stormed through the Candidates tournament in Cyprus
+Dialogue: 0,0:03:33.88,0:03:38.17,DocSub,,0,0,0,,unbeaten with ten out of fourteen, captured Olympiad gold at home,
+Dialogue: 0,0:03:38.17,0:03:41.22,DocSub,,0,0,0,,and walked into Geneva practically unstoppable.
+Dialogue: 0,0:03:41.57,0:03:45.07,DocSub,,0,0,0,,Chapter two: thirteen games of pure nerve in Geneva.
+Dialogue: 0,0:03:45.07,0:03:49.38,DocSub,,0,0,0,,On November twenty-fourth, twenty twenty-six, defending champion
+Dialogue: 0,0:03:49.38,0:03:53.35,DocSub,,0,0,0,,Gukesh and challenger Sindarov sat down for a fourteen-game
+Dialogue: 0,0:03:53.35,0:03:57.46,DocSub,,0,0,0,,classical showdown with two point five million dollars on the
+Dialogue: 0,0:03:57.46,0:03:57.79,DocSub,,0,0,0,,line.
+Dialogue: 0,0:03:58.79,0:04:01.27,DocSub,,0,0,0,,The opening act was pure tension.
+Dialogue: 0,0:04:01.27,0:04:06.00,DocSub,,0,0,0,,Four straight games ended in draws, locking the score at two to
+Dialogue: 0,0:04:06.00,0:04:10.42,DocSub,,0,0,0,,two. Both players belonged to the same fearless generation,
+Dialogue: 0,0:04:10.42,0:04:13.43,DocSub,,0,0,0,,fighting to define the post-Carlsen era.
+Dialogue: 0,0:04:13.43,0:04:18.38,DocSub,,0,0,0,,Then, in the span of forty-eight hours, the entire match exploded.
+Dialogue: 0,0:04:18.73,0:04:23.65,DocSub,,0,0,0,,In Game five, Sindarov struck first with White to move ahead three
+Dialogue: 0,0:04:23.65,0:04:28.51,DocSub,,0,0,0,,to two. Before Gukesh could even steady his nerves, Sindarov beat
+Dialogue: 0,0:04:28.51,0:04:31.86,DocSub,,0,0,0,,him again in Game six — this time with Black.
+Dialogue: 0,0:04:31.86,0:04:35.60,DocSub,,0,0,0,,Four to two. The chess world blinked in disbelief:
+Dialogue: 0,0:04:35.60,0:04:39.78,DocSub,,0,0,0,,the challenger from Tashkent was dictating every rhythm.
+Dialogue: 0,0:04:40.13,0:04:43.20,DocSub,,0,0,0,,Still, champions do not surrender quietly.
+Dialogue: 0,0:04:43.20,0:04:47.68,DocSub,,0,0,0,,After four stubborn draws from Game seven to Game ten, Gukesh
+Dialogue: 0,0:04:47.68,0:04:50.39,DocSub,,0,0,0,,finally broke through in Game eleven.
+Dialogue: 0,0:04:50.39,0:04:55.15,DocSub,,0,0,0,,That clutch win sliced the deficit to a single point, six to five
+Dialogue: 0,0:04:55.15,0:04:59.11,DocSub,,0,0,0,,— setting up a Hollywood-style finish for Game twelve.
+Dialogue: 0,0:04:59.46,0:05:03.04,DocSub,,0,0,0,,Under unbearable pressure, Sindarov chose audacity.
+Dialogue: 0,0:05:03.04,0:05:07.53,DocSub,,0,0,0,,Move thirty-three, queen e-two, check in Game twelve delivered a
+Dialogue: 0,0:05:07.53,0:05:09.70,DocSub,,0,0,0,,crushing seven-to-five cushion.
+Dialogue: 0,0:05:09.70,0:05:13.84,DocSub,,0,0,0,,And two days later in Game thirteen, he played near-perfect
+Dialogue: 0,0:05:13.84,0:05:18.47,DocSub,,0,0,0,,defense for sixty-nine moves to earn the decisive handshake — with
+Dialogue: 0,0:05:18.47,0:05:20.51,DocSub,,0,0,0,,zero blunders on either side.
+Dialogue: 0,0:05:20.86,0:05:25.45,DocSub,,0,0,0,,Under FIDE’s payout rules, every classical win paid two hundred
+Dialogue: 0,0:05:25.45,0:05:30.18,DocSub,,0,0,0,,thousand dollars, while the remaining one point seven million was
+Dialogue: 0,0:05:30.18,0:05:34.77,DocSub,,0,0,0,,split evenly. Javokhir Sindarov left Geneva with one point four
+Dialogue: 0,0:05:34.77,0:05:36.52,DocSub,,0,0,0,,five million dollars. D.
+Dialogue: 0,0:05:36.52,0:05:39.79,DocSub,,0,0,0,,Gukesh took home one point zero five million.
+Dialogue: 0,0:05:40.14,0:05:43.37,DocSub,,0,0,0,,Chapter three: when the crown becomes a cage.
+Dialogue: 0,0:05:43.37,0:05:47.60,DocSub,,0,0,0,,It is tempting to claim that Gukesh simply slipped in form.
+Dialogue: 0,0:05:47.60,0:05:52.18,DocSub,,0,0,0,,But zoom out, and you see a ruthless psychological trap that has
+Dialogue: 0,0:05:52.18,0:05:55.05,DocSub,,0,0,0,,haunted young champions for generations.
+Dialogue: 0,0:05:56.05,0:06:00.49,DocSub,,0,0,0,,As a teenage challenger, Gukesh played with freedom and nothing to
+Dialogue: 0,0:06:00.49,0:06:04.86,DocSub,,0,0,0,,lose. As the youngest undisputed World Champion in history, every
+Dialogue: 0,0:06:04.86,0:06:09.24,DocSub,,0,0,0,,single loss was dissected under the microscope of a billion fans.
+Dialogue: 0,0:06:09.24,0:06:13.61,DocSub,,0,0,0,,Even Sindarov admitted afterward that Gukesh carried the crushing
+Dialogue: 0,0:06:13.61,0:06:15.63,DocSub,,0,0,0,,expectation to win everything.
+Dialogue: 0,0:06:15.98,0:06:20.45,DocSub,,0,0,0,,Place the two mindsets side by side, and the reversal suddenly
+Dialogue: 0,0:06:20.45,0:06:24.42,DocSub,,0,0,0,,makes perfect sense. The challenger can gamble on fresh
+Dialogue: 0,0:06:24.42,0:06:26.22,DocSub,,0,0,0,,preparation and momentum.
+Dialogue: 0,0:06:26.22,0:06:30.76,DocSub,,0,0,0,,The champion spends every sleepless night defending an empire —
+Dialogue: 0,0:06:30.76,0:06:31.70,DocSub,,0,0,0,,and an image.
+Dialogue: 0,0:06:32.05,0:06:35.98,DocSub,,0,0,0,,Chapter four: the most controversial twist of the year.
+Dialogue: 0,0:06:35.98,0:06:40.33,DocSub,,0,0,0,,In modern sport, few fairy tales arrive completely unclouded.
+Dialogue: 0,0:06:40.33,0:06:44.76,DocSub,,0,0,0,,The moment the new champion lifted the curtain on his backroom
+Dialogue: 0,0:06:44.76,0:06:48.90,DocSub,,0,0,0,,team, an ethical firestorm erupted across the chess world.
+Dialogue: 0,0:06:49.90,0:06:51.90,DocSub,,0,0,0,,His name is Kirill Shevchenko.
+Dialogue: 0,0:06:51.90,0:06:56.18,DocSub,,0,0,0,,In October twenty twenty-four, at the Spanish Team Championship,
+Dialogue: 0,0:06:56.18,0:07:00.45,DocSub,,0,0,0,,he was caught concealing a mobile phone inside a bathroom stall.
+Dialogue: 0,0:07:00.45,0:07:04.79,DocSub,,0,0,0,,FIDE’s Ethics and Disciplinary Commission handed him a three-year
+Dialogue: 0,0:07:04.79,0:07:09.06,DocSub,,0,0,0,,ban, with one year suspended, and stripped his grandmaster title
+Dialogue: 0,0:07:09.06,0:07:11.00,DocSub,,0,0,0,,in August twenty twenty-five.
+Dialogue: 0,0:07:11.35,0:07:13.28,DocSub,,0,0,0,,Let us be precise and fair:
+Dialogue: 0,0:07:13.28,0:07:18.00,DocSub,,0,0,0,,there is zero evidence of any cheating during the match in Geneva.
+Dialogue: 0,0:07:18.00,0:07:22.50,DocSub,,0,0,0,,A second works strictly behind closed doors, analyzing openings
+Dialogue: 0,0:07:22.50,0:07:26.94,DocSub,,0,0,0,,between rounds. Yet the storm rocking chess is not about legal
+Dialogue: 0,0:07:26.94,0:07:29.08,DocSub,,0,0,0,,loopholes — it is about trust.
+Dialogue: 0,0:07:29.43,0:07:31.49,DocSub,,0,0,0,,Both sides make a serious case.
+Dialogue: 0,0:07:31.49,0:07:35.54,DocSub,,0,0,0,,Defenders argue that Shevchenko served his active suspension,
+Dialogue: 0,0:07:35.54,0:07:39.93,DocSub,,0,0,0,,publicly apologized, and broke no FIDE rule by working as a coach.
+Dialogue: 0,0:07:39.93,0:07:42.45,DocSub,,0,0,0,,Critics warn of a dangerous precedent:
+Dialogue: 0,0:07:42.45,0:07:46.83,DocSub,,0,0,0,,putting someone stripped of his title for cheating directly at the
+Dialogue: 0,0:07:46.83,0:07:51.15,DocSub,,0,0,0,,pinnacle of the sport sends the wrong signal to millions of young
+Dialogue: 0,0:07:51.15,0:07:51.68,DocSub,,0,0,0,,players.
+Dialogue: 0,0:07:52.03,0:07:56.86,DocSub,,0,0,0,,Chapter five: where does the chessboard go in twenty twenty-seven?
+Dialogue: 0,0:07:56.86,0:08:01.10,DocSub,,0,0,0,,A twenty-one-year-old from Uzbekistan now wears the crown.
+Dialogue: 0,0:08:01.10,0:08:05.41,DocSub,,0,0,0,,Yet one towering shadow still looms over every championship
+Dialogue: 0,0:08:05.41,0:08:07.61,DocSub,,0,0,0,,conversation — Magnus Carlsen.
+Dialogue: 0,0:08:08.61,0:08:13.00,DocSub,,0,0,0,,Within days of Sindarov’s victory, media reports swirled about a
+Dialogue: 0,0:08:13.00,0:08:17.19,DocSub,,0,0,0,,private fifty-million-dollar showdown against Magnus Carlsen.
+Dialogue: 0,0:08:17.19,0:08:19.80,DocSub,,0,0,0,,Carlsen quickly laughed off the rumor.
+Dialogue: 0,0:08:19.80,0:08:24.33,DocSub,,0,0,0,,Still, combined with his fiery forfeit clash with FIDE in Budapest
+Dialogue: 0,0:08:24.33,0:08:27.35,DocSub,,0,0,0,,weeks earlier, the takeaway is unmistakable:
+Dialogue: 0,0:08:27.35,0:08:31.41,DocSub,,0,0,0,,the fight over who truly owns chess has never been fiercer.
+Dialogue: 0,0:08:31.76,0:08:35.81,DocSub,,0,0,0,,Look beyond the headlines, and Uzbekistan’s triumph offers a
+Dialogue: 0,0:08:35.81,0:08:37.97,DocSub,,0,0,0,,blueprint far bigger than chess.
+Dialogue: 0,0:08:37.97,0:08:40.94,DocSub,,0,0,0,,Raw population does not guarantee dominance.
+Dialogue: 0,0:08:40.94,0:08:45.19,DocSub,,0,0,0,,Countries win lasting supremacy when they pay coaches properly,
+Dialogue: 0,0:08:45.19,0:08:49.58,DocSub,,0,0,0,,reward excellence transparently, and patiently build an ecosystem
+Dialogue: 0,0:08:49.58,0:08:53.36,DocSub,,0,0,0,,where an entire generation lifts itself higher together.
+Dialogue: 0,0:08:53.71,0:08:57.98,DocSub,,0,0,0,,In the end, Uzbekistan did not steal the chess crown by luck.
+Dialogue: 0,0:08:57.98,0:09:02.52,DocSub,,0,0,0,,It earned it through a decade of patience, investment, and nerve.
+Dialogue: 0,0:09:02.52,0:09:06.79,DocSub,,0,0,0,,At twenty-one, Javokhir Sindarov has rewritten the map of the
+Dialogue: 0,0:09:06.79,0:09:09.45,DocSub,,0,0,0,,game. Now the question belongs to you:
+Dialogue: 0,0:09:09.45,0:09:14.07,DocSub,,0,0,0,,how long can this Central Asian golden era last — and where do you
+Dialogue: 0,0:09:14.07,0:09:17.08,DocSub,,0,0,0,,stand on the controversy behind the throne?

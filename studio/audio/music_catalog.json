@@ -10,11 +10,15 @@
         "Bullet Brawl & Time Scrambles",
         "Double Sacrifices & Tactical Knockouts"
       ],
-      "recommendedThemes": ["scc_broadcast", "scc_neon_cyber", "chesscom_purple_bullet"],
+      "recommendedThemes": [
+        "scc_broadcast",
+        "scc_neon_cyber",
+        "chesscom_purple_bullet"
+      ],
       "localTracks": [
         {
           "path": "assets/music/phonk/favela_bass_48s_scc.wav",
-          "title": "Favela Bass — 48s Pre-Arranged Breakdown -> Drop",
+          "title": "Favela Bass \u2014 48s Pre-Arranged Breakdown -> Drop",
           "durationSec": 48.0,
           "bpm": 130.814,
           "notes": "Pre-arranged 48s structure with Drop1@3.55s, Breakdown@26.05s, Drop2@33.51s; verified RMS jumps 2.6x-3.1x."
@@ -25,11 +29,63 @@
           "durationSec": 123.7,
           "bpm": 129.2,
           "notes": "Raw source for custom slice lengths via studio/audio/arrange_phonk_edit.py."
+        },
+        {
+          "path": "assets/music/phonk/mokka_aggressive_brazilian_phonk.mp3",
+          "title": "MokkaMusic - Aggressive Brazilian Phonk",
+          "durationSec": 119.0,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-564039)."
+        },
+        {
+          "path": "assets/music/phonk/speedsound_furia_vegana_brazilian_phonk.mp3",
+          "title": "Speedsound - Furia Vegana",
+          "durationSec": 239.7,
+          "bpm": 152.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-579105)."
+        },
+        {
+          "path": "assets/music/phonk/speedsound_churrasco_macabro_phonk.mp3",
+          "title": "Speedsound - Churrasco Macabro",
+          "durationSec": 240.1,
+          "bpm": 136.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-592125)."
+        },
+        {
+          "path": "assets/music/phonk/mr_omni_festa_na_favela_phonk.mp3",
+          "title": "Mr. Omni - Festa na Favela",
+          "durationSec": 202.0,
+          "bpm": 103.4,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-591541)."
+        },
+        {
+          "path": "assets/music/phonk/archer_sounds_phonk_zinho.mp3",
+          "title": "Archer Sounds - PHONK ZINHO",
+          "durationSec": 155.9,
+          "bpm": 99.4,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-601598)."
+        },
+        {
+          "path": "assets/music/phonk/phonk_masha_ultrafunk_girl.mp3",
+          "title": "Phonk Masha - ULTRAFUNK GIRL",
+          "durationSec": 92.1,
+          "bpm": 117.5,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-612739)."
         }
       ],
       "freeExpansionCandidates": [
-        { "title": "Vigilance [Phonk X Wave]", "artist": "Ghostrifter Official", "source": "Chosic (Free w/ attribution)", "url": "https://www.chosic.com/download-audio/42083/" },
-        { "title": "Brazilian Street Fight", "artist": "Punch Deck", "source": "Chosic (Free w/ attribution)", "url": "https://www.chosic.com/download-audio/25861/" }
+        {
+          "title": "Vigilance [Phonk X Wave]",
+          "artist": "Ghostrifter Official",
+          "source": "Chosic (Free w/ attribution)",
+          "url": "https://www.chosic.com/download-audio/42083/"
+        },
+        {
+          "title": "Brazilian Street Fight",
+          "artist": "Punch Deck",
+          "source": "Chosic (Free w/ attribution)",
+          "url": "https://www.chosic.com/download-audio/25861/"
+        }
       ]
     },
     "dark_drift_phonk": {
@@ -40,7 +96,11 @@
         "Young Prodigy Upsets",
         "High-tempo Blitz Combinations"
       ],
-      "recommendedThemes": ["chesscom_glass_midnight", "chesscom_icy_sea", "scc_broadcast"],
+      "recommendedThemes": [
+        "chesscom_glass_midnight",
+        "chesscom_icy_sea",
+        "scc_broadcast"
+      ],
       "localTracks": [
         {
           "path": "assets/music/phonk/drift_bullet_58s_scc.wav",
@@ -51,14 +111,14 @@
         },
         {
           "path": "assets/music/phonk/lite_saturation_phonk_beat.mp3",
-          "title": "Lite Saturation — Phonk Beat",
+          "title": "Lite Saturation \u2014 Phonk Beat",
           "durationSec": 109.8,
           "bpm": 161.5,
           "notes": "Crisp fast drift Phonk pulse; strong fit for Game 13 / rapid blitz combos."
         },
         {
           "path": "assets/music/phonk/soundore_tiktok_phonk.mp3",
-          "title": "Soundore — TikTok Phonk Beat",
+          "title": "Soundore \u2014 TikTok Phonk Beat",
           "durationSec": 145.3,
           "bpm": 123.05,
           "notes": "Mid-tempo menacing Phonk; note: use LPF breakdown + arranged drop or limit to <40s so groove never feels repetitive."
@@ -69,40 +129,117 @@
           "durationSec": 46.0,
           "bpm": 136.0,
           "notes": "Locally synthesized stem from studio/audio/music_studio.py."
+        },
+        {
+          "path": "assets/music/phonk/kontraa_shadows_drift_phonk.mp3",
+          "title": "Kontraa - Shadows (Aggressive Drift Phonk)",
+          "durationSec": 98.4,
+          "bpm": 99.4,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-596617)."
+        },
+        {
+          "path": "assets/music/phonk/kontraa_inside_the_mask_phonk.mp3",
+          "title": "Kontraa - Inside the Mask",
+          "durationSec": 108.1,
+          "bpm": 112.3,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-632758)."
+        },
+        {
+          "path": "assets/music/phonk/jack_jack_anime_drift_phonk.mp3",
+          "title": "Jack Jack - Drift (Strong Anime Phonk)",
+          "durationSec": 204.9,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-631230)."
+        },
+        {
+          "path": "assets/music/phonk/free_music_lab_night_drive_phonk.mp3",
+          "title": "Free Music Lab - Night Drive Phonk",
+          "durationSec": 136.0,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-625940)."
+        },
+        {
+          "path": "assets/music/phonk/artiss_night_drift_phonk.mp3",
+          "title": "ArtIss - Night Drift Phonk",
+          "durationSec": 154.6,
+          "bpm": 103.4,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-564837)."
+        },
+        {
+          "path": "assets/music/phonk/moonwalk_tokio_drift_phonk.mp3",
+          "title": "Moonwalk - Tokio Drift",
+          "durationSec": 81.0,
+          "bpm": 123.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by/3.0/) via Internet Archive (https://archive.org/details/jamendo-525524)."
+        },
+        {
+          "path": "assets/music/phonk/moonwalk_808s_and_cognac_phonk.mp3",
+          "title": "Moonwalk - 808s & Cognac",
+          "durationSec": 77.5,
+          "bpm": 80.7,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by/3.0/) via Internet Archive (https://archive.org/details/jamendo-525523)."
+        },
+        {
+          "path": "assets/music/phonk/mkhlsdrv_this_is_phonk.mp3",
+          "title": "MKHLSDRV - This Is Phonk",
+          "durationSec": 206.2,
+          "bpm": 123.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-sa/3.0/) via Internet Archive (https://archive.org/details/jamendo-477813)."
+        },
+        {
+          "path": "assets/music/phonk/synclab_phonk.mp3",
+          "title": "SyncLab Music - Phonk",
+          "durationSec": 139.5,
+          "bpm": 123.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-638431)."
         }
       ],
       "freeExpansionCandidates": [
-        { "title": "Aggressive Phonk – Metaphonk", "artist": "Alex-Productions", "source": "Chosic", "url": "https://www.chosic.com/free-music/Fast/page/4/" },
-        { "title": "Dark Phonk Beat Catalog", "artist": "StockTune", "source": "StockTune (CC0 / No attribution)", "url": "https://stocktune.com/free-songs/dark-phonk-beat" }
+        {
+          "title": "Aggressive Phonk \u2013 Metaphonk",
+          "artist": "Alex-Productions",
+          "source": "Chosic",
+          "url": "https://www.chosic.com/free-music/Fast/page/4/"
+        },
+        {
+          "title": "Dark Phonk Beat Catalog",
+          "artist": "StockTune",
+          "source": "StockTune (CC0 / No attribution)",
+          "url": "https://stocktune.com/free-songs/dark-phonk-beat"
+        }
       ]
     },
     "classical_bass_remix": {
-      "label": "Classical × Bass / Opera-Trap Remix",
+      "label": "Classical \u00d7 Bass / Opera-Trap Remix",
       "energy": "Majestic, Tragic & Royal (Strings/Choir + 808 Drops)",
       "bestFor": [
         "World Chess Championship & Candidates",
         "Immortal Historical Brilliancies (Tal, Kasparov, Torre, Fischer)",
         "Endgame Grinding & Blunder Tragedies"
       ],
-      "recommendedThemes": ["chesscom_walnut", "titled_tuesday_gold", "chesscom_tournament"],
+      "recommendedThemes": [
+        "chesscom_walnut",
+        "titled_tuesday_gold",
+        "chesscom_tournament"
+      ],
       "localTracks": [
         {
           "path": "assets/music/remixes/mozart_requiem_bass_58s.mp3",
-          "title": "Mozart Requiem × Sub-Bass 58s Edit",
+          "title": "Mozart Requiem \u00d7 Sub-Bass 58s Edit",
           "durationSec": 57.8,
           "bpm": 90.0,
           "notes": "Custom opera-bass remix built via studio/audio/opera_bass_remix.py; dramatic choir drops."
         },
         {
           "path": "assets/music/classical/vivaldi_winter_mvt1.mp3",
-          "title": "Vivaldi — Four Seasons: Winter (Presto Strings)",
+          "title": "Vivaldi \u2014 Four Seasons: Winter (Presto Strings)",
           "durationSec": 208.9,
           "bpm": 144.0,
           "notes": "Ideal for fast tactical windmills or Archetype C Classical Combo edits."
         },
         {
           "path": "assets/music/classical/vivaldi_summer_presto.mp3",
-          "title": "Vivaldi — Four Seasons: Summer Presto",
+          "title": "Vivaldi \u2014 Four Seasons: Summer Presto",
           "durationSec": 159.0,
           "bpm": 152.0,
           "notes": "Relentless descending violin storms; matches sharp king hunts."
@@ -116,29 +253,39 @@
         },
         {
           "path": "assets/music/studio/fur_elise_edit.wav",
-          "title": "Für Elise Edit Studio Stem",
+          "title": "F\u00fcr Elise Edit Studio Stem",
           "durationSec": 38.0,
           "bpm": 120.0,
           "notes": "Classic viral motif stem for combo chains."
         },
         {
           "path": "assets/music/classical/mozart_requiem_dies_irae_pd.flac",
-          "title": "Mozart Requiem — Dies Irae (PD Master)",
+          "title": "Mozart Requiem \u2014 Dies Irae (PD Master)",
           "durationSec": 110.0,
           "bpm": 116.0,
           "notes": "Pure classical source for remixing."
         },
         {
           "path": "assets/music/classical/mozart_requiem_lacrimosa_pd.flac",
-          "title": "Mozart Requiem — Lacrimosa (PD Master)",
+          "title": "Mozart Requiem \u2014 Lacrimosa (PD Master)",
           "durationSec": 233.0,
           "bpm": 66.0,
           "notes": "Tragic heartbreak blunder buildup source."
         }
       ],
       "freeExpansionCandidates": [
-        { "title": "Grieg: In the Hall of the Mountain King / Beethoven Moonlight Mvt 3 (Trap/Bass arrangement)", "artist": "Public Domain / studio remix via opera_bass_remix.py", "source": "Public Domain", "notes": "Accelerating tempo builds natural escalation without artificial repetition." },
-        { "title": "Circus / Classical Trap Variations", "artist": "Alexander Nakarada", "source": "Chosic", "url": "https://www.chosic.com/free-music/trap/" }
+        {
+          "title": "Grieg: In the Hall of the Mountain King / Beethoven Moonlight Mvt 3 (Trap/Bass arrangement)",
+          "artist": "Public Domain / studio remix via opera_bass_remix.py",
+          "source": "Public Domain",
+          "notes": "Accelerating tempo builds natural escalation without artificial repetition."
+        },
+        {
+          "title": "Circus / Classical Trap Variations",
+          "artist": "Alexander Nakarada",
+          "source": "Chosic",
+          "url": "https://www.chosic.com/free-music/trap/"
+        }
       ]
     },
     "dark_synthwave_cyberpunk": {
@@ -149,12 +296,39 @@
         "Algorithmic Engine Top-Line Punishments",
         "Cool-headed Calculation Mysteries"
       ],
-      "recommendedThemes": ["scc_neon_cyber", "chesscom_icy_sea", "chesscom_glass_midnight"],
-      "localTracks": [],
+      "recommendedThemes": [
+        "scc_neon_cyber",
+        "chesscom_icy_sea",
+        "chesscom_glass_midnight"
+      ],
+      "localTracks": [
+        {
+          "path": "assets/music/phonk/bushido_flava_techno_phonk.mp3",
+          "title": "Bushido Flava - Techno Phonk",
+          "durationSec": 123.5,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-449553)."
+        }
+      ],
       "freeExpansionCandidates": [
-        { "title": "Epic Cyberpunk | Glory", "artist": "Alex-Productions", "source": "Chosic (02:44)", "url": "https://www.chosic.com/download-audio/53216/" },
-        { "title": "Aggressive Electro Cyberpunk | Hidden", "artist": "Alex-Productions", "source": "Chosic (03:22)", "url": "https://www.chosic.com/free-music/action/page/2/" },
-        { "title": "Cyberpunk Phonk / Dark Cyberpunk", "artist": "StockTune", "source": "StockTune (CC0 / No attribution)", "url": "https://stocktune.com/free-songs/cyberpunk-phonk" }
+        {
+          "title": "Epic Cyberpunk | Glory",
+          "artist": "Alex-Productions",
+          "source": "Chosic (02:44)",
+          "url": "https://www.chosic.com/download-audio/53216/"
+        },
+        {
+          "title": "Aggressive Electro Cyberpunk | Hidden",
+          "artist": "Alex-Productions",
+          "source": "Chosic (03:22)",
+          "url": "https://www.chosic.com/free-music/action/page/2/"
+        },
+        {
+          "title": "Cyberpunk Phonk / Dark Cyberpunk",
+          "artist": "StockTune",
+          "source": "StockTune (CC0 / No attribution)",
+          "url": "https://stocktune.com/free-songs/cyberpunk-phonk"
+        }
       ]
     },
     "epic_hybrid_orchestral": {
@@ -165,40 +339,54 @@
         "Grandmaster Underdog Upsets",
         "Rivalry Mini-Documentaries"
       ],
-      "recommendedThemes": ["chesscom_tournament", "titled_tuesday_gold", "chesscom_walnut"],
+      "recommendedThemes": [
+        "chesscom_tournament",
+        "titled_tuesday_gold",
+        "chesscom_walnut"
+      ],
       "localTracks": [
         {
           "path": "assets/music/scott_buckley_ignis.mp3",
-          "title": "Scott Buckley — Ignis",
+          "title": "Scott Buckley \u2014 Ignis",
           "durationSec": 191.8,
           "bpm": 120.0,
           "notes": "Cinematic orchestral swell with big percussion rises."
         },
         {
           "path": "assets/music/scott_buckley_legionnaire.mp3",
-          "title": "Scott Buckley — Legionnaire",
+          "title": "Scott Buckley \u2014 Legionnaire",
           "durationSec": 187.1,
           "bpm": 130.0,
           "notes": "Driving military brass/strings march."
         },
         {
           "path": "assets/music/black_vortex.mp3",
-          "title": "Kevin MacLeod — Black Vortex",
+          "title": "Kevin MacLeod \u2014 Black Vortex",
           "durationSec": 169.7,
           "bpm": 128.0,
           "notes": "Dark pulsing thriller score."
         },
         {
           "path": "assets/music/clash_defiant.mp3",
-          "title": "Kevin MacLeod — Clash Defiant",
+          "title": "Kevin MacLeod \u2014 Clash Defiant",
           "durationSec": 375.6,
           "bpm": 138.0,
           "notes": "Fast boss battle hybrid strings."
         }
       ],
       "freeExpansionCandidates": [
-        { "title": "Action Epic", "artist": "Komiku", "source": "Chosic (CC0 / No attribution)", "url": "https://www.chosic.com/download-audio/24208/" },
-        { "title": "All Out Attack", "artist": "Makai Symphony", "source": "Chosic", "url": "https://www.chosic.com/free-music/Epic/page/5/" }
+        {
+          "title": "Action Epic",
+          "artist": "Komiku",
+          "source": "Chosic (CC0 / No attribution)",
+          "url": "https://www.chosic.com/download-audio/24208/"
+        },
+        {
+          "title": "All Out Attack",
+          "artist": "Makai Symphony",
+          "source": "Chosic",
+          "url": "https://www.chosic.com/free-music/Epic/page/5/"
+        }
       ]
     },
     "high_bpm_bullet_electronic": {
@@ -208,19 +396,75 @@
         "1+1 Bullet & Pre-move Wars",
         "Time-trouble Flagging Dramas (<5s left)"
       ],
-      "recommendedThemes": ["chesscom_purple_bullet", "scc_neon_cyber", "chesscom_green"],
+      "recommendedThemes": [
+        "chesscom_purple_bullet",
+        "scc_neon_cyber",
+        "chesscom_green"
+      ],
       "localTracks": [
         {
           "path": "assets/music/volatile_reaction.mp3",
-          "title": "Kevin MacLeod — Volatile Reaction",
+          "title": "Kevin MacLeod \u2014 Volatile Reaction",
           "durationSec": 165.4,
           "bpm": 140.0,
           "notes": "High-urgency escalating thriller synth/percussion."
+        },
+        {
+          "path": "assets/music/phonk/phonk_mango_neon_phonk.mp3",
+          "title": "Phonk Mango - NEON PHONK",
+          "durationSec": 96.1,
+          "bpm": 76.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-613347)."
+        },
+        {
+          "path": "assets/music/phonk/jack_jack_unstoppable_phonk.mp3",
+          "title": "Jack Jack - Unstoppable",
+          "durationSec": 153.8,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-621778)."
+        },
+        {
+          "path": "assets/music/phonk/janevo_echo_crank_phonk_house.mp3",
+          "title": "Janevo - Echo Crank (Phonk House)",
+          "durationSec": 116.6,
+          "bpm": 107.7,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-633290)."
+        },
+        {
+          "path": "assets/music/phonk/phonk_gymgirl_drift_krushfunk.mp3",
+          "title": "Phonk Gymgirl - Drift Krushfunk",
+          "durationSec": 81.3,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-612740)."
+        },
+        {
+          "path": "assets/music/phonk/databend_limbo_city_phonk_trap.mp3",
+          "title": "Databend - Limbo City (Phonk Trap)",
+          "durationSec": 140.0,
+          "bpm": 123.0,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-632995)."
+        },
+        {
+          "path": "assets/music/phonk/janevo_fast_win_phonk_house.mp3",
+          "title": "Janevo - Fast Win (Phonk House)",
+          "durationSec": 132.9,
+          "bpm": 129.2,
+          "notes": "Creative Commons (http://creativecommons.org/licenses/by-nc-nd/3.0/) via Internet Archive (https://archive.org/details/jamendo-597875)."
         }
       ],
       "freeExpansionCandidates": [
-        { "title": "Extreme Trap Racing Music | Power", "artist": "Alex-Productions", "source": "Chosic (01:43)", "url": "https://www.chosic.com/free-music/trap/" },
-        { "title": "Dark Trap | DARKNESS", "artist": "Alex-Productions", "source": "Chosic (02:31)", "url": "https://www.chosic.com/free-music/trap/" }
+        {
+          "title": "Extreme Trap Racing Music | Power",
+          "artist": "Alex-Productions",
+          "source": "Chosic (01:43)",
+          "url": "https://www.chosic.com/free-music/trap/"
+        },
+        {
+          "title": "Dark Trap | DARKNESS",
+          "artist": "Alex-Productions",
+          "source": "Chosic (02:31)",
+          "url": "https://www.chosic.com/free-music/trap/"
+        }
       ]
     }
   },

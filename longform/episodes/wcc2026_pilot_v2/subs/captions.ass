@@ -1,0 +1,35 @@
+[Script Info]
+Title: Long-Form Documentary Subtitles
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DocSub,Inter,38,&H00F2E8D5,&H0005B7F2,&H00101216,&HAA0D1117,-1,0,0,0,100,100,0.4,0,3,12,0,2,120,120,56,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.40,0:00:03.14,DocSub,,0,0,0,,Geneva, December two thousand twenty-six.
+Dialogue: 0,0:00:03.14,0:00:07.41,DocSub,,0,0,0,,On your twenty-first birthday, you sit across from the defending
+Dialogue: 0,0:00:07.41,0:00:11.54,DocSub,,0,0,0,,World Chess Champion — carrying the pressure of one point four
+Dialogue: 0,0:00:11.54,0:00:12.54,DocSub,,0,0,0,,billion people.
+Dialogue: 0,0:00:12.79,0:00:14.80,DocSub,,0,0,0,,The score is six to five.
+Dialogue: 0,0:00:14.80,0:00:19.78,DocSub,,0,0,0,,Playing Black, you push your queen straight into the jaws of a
+Dialogue: 0,0:00:19.78,0:00:23.47,DocSub,,0,0,0,,bishop. Move thirty-three, queen e-two, check.
+Dialogue: 0,0:00:23.47,0:00:27.48,DocSub,,0,0,0,,A fearless sacrifice that stunned the entire hall.
+Dialogue: 0,0:00:27.73,0:00:32.30,DocSub,,0,0,0,,Two days later, after sixty-nine grueling moves, the match ends
+Dialogue: 0,0:00:32.30,0:00:34.91,DocSub,,0,0,0,,seven and a half to five and a half.
+Dialogue: 0,0:00:34.91,0:00:39.04,DocSub,,0,0,0,,Javokhir Sindarov is the nineteenth World Chess Champion.
+Dialogue: 0,0:00:39.29,0:00:44.01,DocSub,,0,0,0,,Look at the map. The defeated champion comes from India — one
+Dialogue: 0,0:00:44.01,0:00:46.03,DocSub,,0,0,0,,point four billion people.
+Dialogue: 0,0:00:46.03,0:00:50.91,DocSub,,0,0,0,,The new king comes from Uzbekistan — just thirty-seven million.
+Dialogue: 0,0:00:50.91,0:00:53.54,DocSub,,0,0,0,,Almost thirty-eight times smaller.
+Dialogue: 0,0:00:53.79,0:00:58.04,DocSub,,0,0,0,,Behind it was a presidential decree shifting Olympiad gold bonuses
+Dialogue: 0,0:00:58.04,0:00:59.46,DocSub,,0,0,0,,straight into dollars:
+Dialogue: 0,0:00:59.46,0:01:02.81,DocSub,,0,0,0,,two hundred thousand in cash, a house, and an S.U.V.
+Dialogue: 0,0:01:02.81,0:01:05.77,DocSub,,0,0,0,,— building a whole golden generation together.
+Dialogue: 0,0:01:06.02,0:01:10.47,DocSub,,0,0,0,,Yet when the trophy was lifted, one revelation rocked chess.
+Dialogue: 0,0:01:10.47,0:01:15.22,DocSub,,0,0,0,,The chief strategist behind the new champion had previously been
+Dialogue: 0,0:01:15.22,0:01:18.11,DocSub,,0,0,0,,banned by FIDE. This is the full story.

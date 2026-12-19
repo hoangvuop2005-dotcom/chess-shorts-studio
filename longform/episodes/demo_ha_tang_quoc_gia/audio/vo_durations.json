@@ -1,0 +1,86 @@
+{
+  "voice": "vi-VN-NamMinhNeural",
+  "rate": "-4%",
+  "pitch": "-2Hz",
+  "leadInSec": 0.35,
+  "totalDurationSec": 79.192,
+  "beats": [
+    {
+      "id": "b01",
+      "mp3": "audio/vo/b01.mp3",
+      "voStart": 0.35,
+      "voEnd": 11.534,
+      "voDuration": 11.184,
+      "tStart": 0.35,
+      "tEnd": 11.884,
+      "gapAfter": 0.35,
+      "text": "Hãy tưởng tượng bạn là chủ một doanh nghiệp nông sản ở miền Trung. Hàng hóa của bạn được khách hàng quốc tế săn đón, nhưng chi phí đưa container ra cảng lại cao hơn cả giá thành sản xuất."
+    },
+    {
+      "id": "b02",
+      "mp3": "audio/vo/b02.mp3",
+      "voStart": 11.884,
+      "voEnd": 23.164,
+      "voDuration": 11.28,
+      "tStart": 11.884,
+      "tEnd": 24.114,
+      "gapAfter": 0.95,
+      "text": "Phần một: Nghịch lý của tài nguyên. Nhiều người tin rằng một quốc gia giàu có nhờ dầu mỏ hay khoáng sản. Nhưng thực tế ngày nay lại cho thấy một bức tranh khác."
+    },
+    {
+      "id": "b03",
+      "mp3": "audio/vo/b03.mp3",
+      "voStart": 24.114,
+      "voEnd": 35.01,
+      "voDuration": 10.896,
+      "tStart": 24.114,
+      "tEnd": 35.36,
+      "gapAfter": 0.35,
+      "text": "Khi chi phí logistics quá cao, lợi thế nhân công rẻ lập tức bị bào mòn. Đường cao tốc, cảng nước sâu và đường sắt mới chính là mạch máu thật sự của nền kinh tế."
+    },
+    {
+      "id": "b04",
+      "mp3": "audio/vo/b04.mp3",
+      "voStart": 35.36,
+      "voEnd": 43.712,
+      "voDuration": 8.352,
+      "tStart": 35.36,
+      "tEnd": 44.062,
+      "gapAfter": 0.35,
+      "text": "Hãy nhìn lên bản đồ hàng hải. Mọi siêu cường thương mại đều đặt cược vào những nút thắt giao thông nối liền đất liền với biển lớn."
+    },
+    {
+      "id": "b05",
+      "mp3": "audio/vo/b05.mp3",
+      "voStart": 44.062,
+      "voEnd": 54.214,
+      "voDuration": 10.152,
+      "tStart": 44.062,
+      "tEnd": 54.564,
+      "gapAfter": 0.35,
+      "text": "Ở bảng so sánh minh họa này, chỉ cần giảm chi phí logistics từ hai mươi phần trăm xuống dưới mười phần trăm GDP, sức cạnh tranh của toàn bộ nền sản xuất đã thay đổi hoàn toàn."
+    },
+    {
+      "id": "b06",
+      "mp3": "audio/vo/b06.mp3",
+      "voStart": 54.564,
+      "voEnd": 64.02,
+      "voDuration": 9.456,
+      "tStart": 54.564,
+      "tEnd": 64.37,
+      "gapAfter": 0.35,
+      "text": "Nhìn lại lịch sử, mỗi làn sóng công nghiệp hóa đều bắt đầu bằng một cuộc cách mạng vận tải: từ đường sắt thế kỷ mười chín cho tới mạng lưới cao tốc và cảng số hóa ngày nay."
+    },
+    {
+      "id": "b07",
+      "mp3": "audio/vo/b07.mp3",
+      "voStart": 64.37,
+      "voEnd": 77.642,
+      "voDuration": 13.272,
+      "tStart": 64.37,
+      "tEnd": 77.992,
+      "gapAfter": 0.35,
+      "text": "Địa lý có thể chia cho mỗi quốc gia một bộ bài khác nhau. Nhưng hạ tầng chính là cách một dân tộc chọn đánh bộ bài đó. Theo bạn, dự án hạ tầng nào sẽ thay đổi Việt Nam mạnh mẽ nhất trong mười năm tới?"
+    }
+  ]
+}

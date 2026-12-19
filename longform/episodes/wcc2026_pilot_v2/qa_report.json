@@ -1,0 +1,12 @@
+{
+  "video": "/data/data/com.termux/files/home/chess-shorts-studio/longform/episodes/wcc2026_pilot_v2/pilot_v2.mp4",
+  "resolution": "1920x1080",
+  "durationSec": 80.76,
+  "expectedDurationSec": 80.76,
+  "lufs": -14.3,
+  "truePeakDbfs": -0.9,
+  "sizeMB": 45.82,
+  "chaptersTxt": true,
+  "pass": true,
+  "issues": []
+}

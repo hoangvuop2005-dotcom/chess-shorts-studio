@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "slug": "demo_ha_tang_quoc_gia",
+    "title": "Vì Sao Có Quốc Gia Giàu Lên Nhờ Hạ Tầng, Còn Có Nước Vẫn Mắc Kẹt?",
+    "channel": "CD MEDIA - WHY?",
+    "openingChapter": "Mở đầu — Nghịch lý",
+    "palette": "cdmedia_editorial_dark",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "voice": "vi-VN-NamMinhNeural",
+    "voiceRate": "-4%",
+    "voicePitch": "-2Hz",
+    "musicTrack": "assets/music/black_vortex.mp3",
+    "musicStartSec": 12.0,
+    "musicBedGain": 0.13,
+    "musicSwellGain": 0.34,
+    "defaultGapSec": 0.35,
+    "chapterGapSec": 0.95,
+    "description": "Một tập mini-doc minh họa quy trình sản xuất video dài 16:9 theo phong cách CD Media - Why?, giải mã vai trò của hạ tầng chiến lược đối với năng lực cạnh tranh quốc gia.",
+    "hashtags": ["#CDMediaWhy", "#kienthuc", "#kinhte", "#hatang", "#taisao"],
+    "pinnedComment": "Theo bạn, dự án hạ tầng nào sẽ thay đổi bản đồ kinh tế Việt Nam rõ rệt nhất trong 10 năm tới?"
+  },
+  "beats": [
+    {
+      "id": "b01",
+      "act": "cold_open_hook",
+      "chapter": null,
+      "narration": "Hãy tưởng tượng bạn là chủ một doanh nghiệp nông sản ở miền Trung. Hàng hóa của bạn được khách hàng quốc tế săn đón, nhưng chi phí đưa container ra cảng lại cao hơn cả giá thành sản xuất.",
+      "sfx": "sub_hit",
+      "scene": {
+        "type": "cold_open_card",
+        "eyebrow": "KINH TẾ VĨ MÔ // HỒ SƠ",
+        "headline": "VÌ SAO HẠ TẦNG QUYẾT ĐỊNH SỰ GIÀU NGHÈO?",
+        "subline": "Hai quốc gia xuất phát tương đồng — nhưng 40 năm sau lại đi về hai hướng trái ngược.",
+        "source": "Kịch bản mẫu CD Media - Why? Pipeline"
+      }
+    },
+    {
+      "id": "b02",
+      "act": "paradox_and_why",
+      "chapter": "Phần 1 — Nghịch lý tài nguyên",
+      "narration": "Phần một: Nghịch lý của tài nguyên. Nhiều người tin rằng một quốc gia giàu có nhờ dầu mỏ hay khoáng sản. Nhưng thực tế ngày nay lại cho thấy một bức tranh khác.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "PHẦN 01",
+        "title": "Nghịch lý tài nguyên",
+        "subtitle": "Có tài nguyên mà không thể vận chuyển thì vẫn thua trên sân nhà."
+      }
+    },
+    {
+      "id": "b03",
+      "act": "mechanism_deep_dive",
+      "chapter": null,
+      "narration": "Khi chi phí logistics quá cao, lợi thế nhân công rẻ lập tức bị bào mòn. Đường cao tốc, cảng nước sâu và đường sắt mới chính là mạch máu thật sự của nền kinh tế.",
+      "scene": {
+        "type": "split_comparison",
+        "eyebrow": "HAI MÔ HÌNH TĂNG TRƯỞNG",
+        "headline": "Khai thác thô vs. Kết nối chiến lược",
+        "left": {
+          "tag": "MẮC KẸT",
+          "title": "Thiếu hạ tầng đồng bộ",
+          "points": [
+            "Chi phí vận tải đội giá hàng hóa xuất khẩu",
+            "Phụ thuộc vào trung chuyển nước ngoài",
+            "Doanh nghiệp nhỏ khó vươn ra chuỗi toàn cầu"
+          ]
+        },
+        "right": {
+          "tag": "BỨT PHÁ",
+          "title": "Đầu tư hành lang chiến lược",
+          "points": [
+            "Hạ chi phí logistics, tăng biên lợi nhuận",
+            "Thu hút vốn FDI công nghệ cao",
+            "Giữ chân nhân tài ở các cực tăng trưởng"
+          ]
+        },
+        "source": "Khung phân tích minh họa (World Bank LPI Framework)"
+      }
+    },
+    {
+      "id": "b04",
+      "act": "mechanism_deep_dive",
+      "chapter": "Phần 2 — Bản đồ chuỗi cung ứng",
+      "narration": "Hãy nhìn lên bản đồ hàng hải. Mọi siêu cường thương mại đều đặt cược vào những nút thắt giao thông nối liền đất liền với biển lớn.",
+      "scene": {
+        "type": "geo_map_pins",
+        "eyebrow": "HÀNH LANG CHIẾN LƯỢC",
+        "headline": "Các nút thắt kết nối thương mại toàn cầu",
+        "pins": [
+          { "id": "eu", "x": 540, "y": 145, "label": "Châu Âu", "color": "#3B82F6" },
+          { "id": "me", "x": 655, "y": 210, "label": "Trung Đông", "color": "#D93829" },
+          { "id": "vn", "x": 850, "y": 235, "label": "Việt Nam", "color": "#F2B705" },
+          { "id": "us", "x": 225, "y": 170, "label": "Bắc Mỹ", "color": "#3B82F6" }
+        ],
+        "routes": [
+          { "from": "vn", "to": "me", "color": "#F2B705" },
+          { "from": "me", "to": "eu", "color": "#D93829" },
+          { "from": "vn", "to": "us", "color": "#3B82F6" }
+        ],
+        "source": "Sơ đồ minh họa tuyến thương mại"
+      }
+    },
+    {
+      "id": "b05",
+      "act": "mechanism_deep_dive",
+      "chapter": null,
+      "narration": "Ở bảng so sánh minh họa này, chỉ cần giảm chi phí logistics từ hai mươi phần trăm xuống dưới mười phần trăm GDP, sức cạnh tranh của toàn bộ nền sản xuất đã thay đổi hoàn toàn.",
+      "scene": {
+        "type": "animated_bar_chart",
+        "eyebrow": "SO SÁNH CHI PHÍ LOGISTICS",
+        "headline": "Tỷ trọng chi phí logistics trên GDP",
+        "subline": "Dữ liệu minh họa để trình diễn chuyển động biểu đồ",
+        "unit": "%",
+        "bars": [
+          { "label": "Kịch bản hạ tầng yếu", "value": 20, "displayValue": "20% GDP", "color": "#D93829" },
+          { "label": "Kịch bản đang chuyển đổi", "value": 15, "displayValue": "15% GDP", "color": "#F2B705" },
+          { "label": "Kịch bản tối ưu cảng & đường sắt", "value": 9, "displayValue": "9% GDP", "color": "#3B82F6" }
+        ],
+        "source": "Dữ liệu minh họa (Illustrative data)"
+      }
+    },
+    {
+      "id": "b06",
+      "act": "historical_origin",
+      "chapter": null,
+      "narration": "Nhìn lại lịch sử, mỗi làn sóng công nghiệp hóa đều bắt đầu bằng một cuộc cách mạng vận tải: từ đường sắt thế kỷ mười chín cho tới mạng lưới cao tốc và cảng số hóa ngày nay.",
+      "scene": {
+        "type": "timeline_strip",
+        "eyebrow": "LỊCH SỬ HẠ TẦNG",
+        "headline": "Bốn cú hích thay đổi bản đồ kinh tế",
+        "events": [
+          { "year": "1850s", "title": "Đường sắt hơi nước", "desc": "Phá vỡ rào cản địa lý nội địa tại Âu – Mỹ." },
+          { "year": "1950s", "title": "Cao tốc liên bang", "desc": "Định hình đô thị và công nghiệp ô tô hiện đại." },
+          { "year": "1970s", "title": "Container hóa", "desc": "Cắt giảm mạnh chi phí vận tải biển toàn cầu." },
+          { "year": "2020s", "title": "Đường sắt tốc độ cao & lưới điện xanh", "desc": "Nền tảng cho kỷ nguyên sản xuất sạch." }
+        ],
+        "source": "Tổng hợp lịch sử kinh tế công nghiệp"
+      }
+    },
+    {
+      "id": "b07",
+      "act": "modern_relevance_and_takeaway",
+      "chapter": "Phần 3 — Góc nhìn Việt Nam",
+      "narration": "Địa lý có thể chia cho mỗi quốc gia một bộ bài khác nhau. Nhưng hạ tầng chính là cách một dân tộc chọn đánh bộ bài đó. Theo bạn, dự án hạ tầng nào sẽ thay đổi Việt Nam mạnh mẽ nhất trong mười năm tới?",
+      "sfx": "chime",
+      "scene": {
+        "type": "outro_reflection",
+        "eyebrow": "GÓC NHÌN CUỐI",
+        "headline": "Địa lý chia bài. Hạ tầng quyết định ván cờ.",
+        "question": "Dự án hạ tầng nào sẽ thay đổi Việt Nam mạnh mẽ nhất?",
+        "cta": "ĐĂNG KÝ KÊNH • ĐỂ LẠI GÓC NHÌN CỦA BẠN Ở PHẦN BÌNH LUẬN",
+        "source": "CD Media - Why? Long-Form Pipeline Demo"
+      }
+    }
+  ]
+}

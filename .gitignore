@@ -32,3 +32,10 @@ __pycache__/
 *.log
 *.tmp
 .DS_Store
+
+# Long-form documentary generated renders & regenerable audio/chunk caches
+longform/episodes/*/*.mp4
+longform/episodes/*/audio/master_audio.wav
+longform/episodes/*/audio/vo/*.mp3
+longform/episodes/*/audio/vo/_cache.json
+longform/episodes/*/.render_chunks/

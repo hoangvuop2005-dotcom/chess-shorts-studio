@@ -1,0 +1,36 @@
+[Script Info]
+Title: CD Media - Why? Long-Form Documentary Subtitles
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: DocSub,Inter,38,&H00F2E8D5,&H0005B7F2,&H00101216,&HAA0D1117,-1,0,0,0,100,100,0.4,0,3,12,0,2,120,120,56,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:04.34,DocSub,,0,0,0,,Hãy tưởng tượng bạn là chủ một doanh nghiệp nông sản ở miền Trung.
+Dialogue: 0,0:00:04.34,0:00:08.15,DocSub,,0,0,0,,Hàng hóa của bạn được khách hàng quốc tế săn đón, nhưng chi phí
+Dialogue: 0,0:00:08.15,0:00:11.53,DocSub,,0,0,0,,đưa container ra cảng lại cao hơn cả giá thành sản xuất.
+Dialogue: 0,0:00:11.88,0:00:14.38,DocSub,,0,0,0,,Phần một: Nghịch lý của tài nguyên.
+Dialogue: 0,0:00:14.38,0:00:18.88,DocSub,,0,0,0,,Nhiều người tin rằng một quốc gia giàu có nhờ dầu mỏ hay khoáng
+Dialogue: 0,0:00:18.88,0:00:23.16,DocSub,,0,0,0,,sản. Nhưng thực tế ngày nay lại cho thấy một bức tranh khác.
+Dialogue: 0,0:00:24.11,0:00:28.67,DocSub,,0,0,0,,Khi chi phí logistics quá cao, lợi thế nhân công rẻ lập tức bị bào
+Dialogue: 0,0:00:28.67,0:00:33.08,DocSub,,0,0,0,,mòn. Đường cao tốc, cảng nước sâu và đường sắt mới chính là mạch
+Dialogue: 0,0:00:33.08,0:00:35.01,DocSub,,0,0,0,,máu thật sự của nền kinh tế.
+Dialogue: 0,0:00:35.36,0:00:37.25,DocSub,,0,0,0,,Hãy nhìn lên bản đồ hàng hải.
+Dialogue: 0,0:00:37.25,0:00:41.30,DocSub,,0,0,0,,Mọi siêu cường thương mại đều đặt cược vào những nút thắt giao
+Dialogue: 0,0:00:41.30,0:00:43.71,DocSub,,0,0,0,,thông nối liền đất liền với biển lớn.
+Dialogue: 0,0:00:44.06,0:00:47.94,DocSub,,0,0,0,,Ở bảng so sánh minh họa này, chỉ cần giảm chi phí logistics từ hai
+Dialogue: 0,0:00:47.94,0:00:51.69,DocSub,,0,0,0,,mươi phần trăm xuống dưới mười phần trăm GDP, sức cạnh tranh của
+Dialogue: 0,0:00:51.69,0:00:54.21,DocSub,,0,0,0,,toàn bộ nền sản xuất đã thay đổi hoàn toàn.
+Dialogue: 0,0:00:54.56,0:00:58.09,DocSub,,0,0,0,,Nhìn lại lịch sử, mỗi làn sóng công nghiệp hóa đều bắt đầu bằng
+Dialogue: 0,0:00:58.09,0:00:59.60,DocSub,,0,0,0,,một cuộc cách mạng vận tải:
+Dialogue: 0,0:00:59.60,0:01:03.29,DocSub,,0,0,0,,từ đường sắt thế kỷ mười chín cho tới mạng lưới cao tốc và cảng số
+Dialogue: 0,0:01:03.29,0:01:04.02,DocSub,,0,0,0,,hóa ngày nay.
+Dialogue: 0,0:01:04.37,0:01:08.21,DocSub,,0,0,0,,Địa lý có thể chia cho mỗi quốc gia một bộ bài khác nhau.
+Dialogue: 0,0:01:08.21,0:01:12.25,DocSub,,0,0,0,,Nhưng hạ tầng chính là cách một dân tộc chọn đánh bộ bài đó.
+Dialogue: 0,0:01:12.25,0:01:16.36,DocSub,,0,0,0,,Theo bạn, dự án hạ tầng nào sẽ thay đổi Việt Nam mạnh mẽ nhất
+Dialogue: 0,0:01:16.36,0:01:17.64,DocSub,,0,0,0,,trong mười năm tới?

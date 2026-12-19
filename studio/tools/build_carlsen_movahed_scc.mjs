@@ -189,15 +189,16 @@ const T_INTRO_WIPE = beats[2];        // 1.370s -> Shutter Wipe Magnus -> Movahe
 const T_VS_SPLIT = beats[6];          // 3.297s -> Diagonal VS Split
 const T_VS_PART = beats[7];           // 3.762s -> Portrait Parting + Tilted 2.5D Board Rise
 const T_BOARD_IN = beats[9];          // 4.714s -> Drop #1 Board Locks In
+const T_FIRST_MOVE = round3(T_BOARD_IN + 0.85); // 5.564s -> Hold full 32-piece board before 1. e4
 
-// Puzzle 3-2-1 Breakdown -> Main Drop 23. Nxd3!! at exact acoustic kick peak (24.925s)
-const T_PUZZLE_START = 19.600;
-const T_COUNT_3 = beats[42];          // 20.434s -> "3"
-const T_COUNT_2 = beats[45];          // 21.850s -> "2"
-const T_COUNT_1 = beats[48];          // 23.290s -> "1"
+// Puzzle 3-2-1 Breakdown -> EXACT 3.000s countdown (1.000s each!) -> Main Drop 23. Nxd3!! (24.925s)
 const T_HERO_LAND = 24.925;           // Exact waveform peak (0.595 RMS)
 const T_HERO_START = round3(T_HERO_LAND - 0.34); // 24.585s
 const T_PUZZLE_END = T_HERO_START;
+const T_COUNT_1 = round3(T_PUZZLE_END - 1.000);  // 23.585s -> "1"
+const T_COUNT_2 = round3(T_PUZZLE_END - 2.000);  // 22.585s -> "2"
+const T_COUNT_3 = round3(T_PUZZLE_END - 3.000);  // 21.585s -> "3"
+const T_PUZZLE_START = round3(T_COUNT_3 - 0.40); // 21.185s (0.4s lead-in before "3")
 
 // Clock Cutaway #1: Movahed burns 28.8s in shock after 23. Nxd3!! (beats[56]=27.098 -> beats[62]=29.954)
 const CW1 = {
@@ -313,8 +314,24 @@ sfxEvents.push({ sfx: 'riser_850ms', t: T_BOARD_IN - 0.85, gain: 0.36 });
 sfxEvents.push({ sfx: 'sub_drop', t: T_BOARD_IN, gain: 0.54 });
 pockets.push({ tStart: T_BOARD_IN - 0.075, tEnd: T_BOARD_IN + 0.015, gain: 0.14 });
 
-// ── OPENING FLOW: Plies 1..24 (4.714 -> 7.820) ──
-addFlowRange(1, 24, T_BOARD_IN, 7.820, {
+// ── POST-VS OPENING BOARD HOLD (ply 0 | 4.714 -> 5.564 | 0.85s) ──
+addStorySeg({
+  ply: 0,
+  staticHold: true,
+  tStart: T_BOARD_IN,
+  tLand: T_BOARD_IN,
+  tEnd: T_FIRST_MOVE,
+  mood: 'emerald',
+  headline: 'CARLSEN vs MOVAHED',
+  headlineSize: 64,
+  subline: 'SCC XI 2026 • BLITZ 3+1',
+  footerText: 'STARTING POSITION  •  32 PIECES READY',
+  showHeadlineBadge: false,
+  showSquareBadge: false,
+});
+
+// ── OPENING FLOW: Plies 1..24 (5.564 -> 7.820) ──
+addFlowRange(1, 24, T_FIRST_MOVE, 7.820, {
   mvDur: 0.09,
   mood: 'emerald',
   headline: 'SICILIAN • 3+1 BLITZ',
@@ -671,9 +688,9 @@ sfxEvents.push({ sfx: 'whip_whoosh', t: T_OUTRO_SWEEP_START, gain: 0.48 });
 sfxEvents.push({ sfx: 'sub_drop', t: T_OUTRO_CROWN, gain: 0.56 });
 pockets.push({ tStart: round3(T_OUTRO_CROWN - 0.08), tEnd: round3(T_OUTRO_CROWN + 0.01), gain: 0.14 });
 
-// 4. Strict Assertions across all 67 plies
-if (boardSegments.length !== 68) {
-  throw new Error(`Expected 68 boardSegments (67 plies + 1 puzzle hold), got ${boardSegments.length}`);
+// 4. Strict Assertions across all 67 plies + 2 holds (= 69 segments)
+if (boardSegments.length !== 69) {
+  throw new Error(`Expected 69 boardSegments (67 plies + 2 holds), got ${boardSegments.length}`);
 }
 for (let i = 0; i < boardSegments.length; i++) {
   const s = boardSegments[i];

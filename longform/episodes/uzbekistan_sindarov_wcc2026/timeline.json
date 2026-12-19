@@ -1,0 +1,969 @@
+{
+  "meta": {
+    "slug": "uzbekistan_sindarov_wcc2026",
+    "lang": "en",
+    "sourcePrefix": "Source:",
+    "title": "How a Nation of 37 Million Stole the Chess Crown from India’s 1.4 Billion",
+    "channel": "CD MEDIA - WHY?",
+    "openingChapter": "Opening — The Night in Geneva",
+    "palette": "cdmedia_editorial_dark",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "voice": "en-US-ChristopherNeural",
+    "voiceRate": "-4%",
+    "voicePitch": "-2Hz",
+    "musicTrack": "assets/music/black_vortex.mp3",
+    "musicStartSec": 10,
+    "musicBedGain": 0.12,
+    "musicSwellGain": 0.34,
+    "defaultGapSec": 0.35,
+    "chapterGapSec": 1,
+    "tailOutSec": 1.8,
+    "description": "In December 2026 in Geneva, 21-year-old Javokhir Sindarov of Uzbekistan defeated defending champion D. Gukesh of India 7.5–5.5 to become the 19th undisputed World Chess Champion. How did a Central Asian nation of 37 million outmaneuver India’s 1.4-billion chess boom? And what does the controversial return of principal second Kirill Shevchenko say about the ethics of modern chess?",
+    "hashtags": [
+      "#Chess",
+      "#WorldChessChampionship2026",
+      "#Sindarov",
+      "#Gukesh",
+      "#Uzbekistan",
+      "#ChessDocumentary",
+      "#CDMediaWhy"
+    ],
+    "pinnedComment": "Where do you stand on the Kirill Shevchenko controversy: once a suspension is served and an apology is made, does a coach deserve a second chance behind the World Champion — or should elite chess draw a harder ethical line?",
+    "duration": 559.232,
+    "totalFrames": 16777
+  },
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Opening — The Night in Geneva"
+    },
+    {
+      "t": 98.772,
+      "title": "Chapter 1 — The Uzbek Chess Machine"
+    },
+    {
+      "t": 221.57,
+      "title": "Chapter 2 — Thirteen Games in Geneva"
+    },
+    {
+      "t": 340.144,
+      "title": "Chapter 3 — The Curse of the Crown"
+    },
+    {
+      "t": 392.052,
+      "title": "Chapter 4 — Shadow Behind the Throne"
+    },
+    {
+      "t": 472.03,
+      "title": "Chapter 5 — Chess in 2027"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "b01",
+      "act": "cold_open_hook",
+      "chapterLabel": "",
+      "tStart": 0,
+      "tEnd": 16.156,
+      "voStart": 0.35,
+      "voEnd": 15.806,
+      "voDuration": 15.456,
+      "voMp3": "audio/vo/b01.mp3",
+      "narration": "Imagine walking onto the World Chess Championship stage in Geneva on your twenty-first birthday. Sitting across the board is the defending champion, carrying the hopes of one point four billion people in the middle of the biggest chess boom in modern history.",
+      "scene": {
+        "type": "cold_open_card",
+        "eyebrow": "GENEVA, SWITZERLAND // DEC 8, 2026",
+        "headline": "THE BIGGEST UPSET ON 64 SQUARES",
+        "subline": "A 21st birthday • A $2.5 million title match • One queen sacrifice that silenced the hall.",
+        "accent": "#F2B705",
+        "source": "FIDE World Chess Championship 2026 (Geneva)"
+      }
+    },
+    {
+      "id": "b02",
+      "act": "cold_open_hook",
+      "chapterLabel": "",
+      "tStart": 16.156,
+      "tEnd": 36.858,
+      "voStart": 16.156,
+      "voEnd": 36.508,
+      "voDuration": 20.352,
+      "voMp3": "audio/vo/b02.mp3",
+      "narration": "The match score is six to five. The room goes dead silent. Playing Black, you slide your queen directly in front of your opponent's bishop. Move thirty-three, queen e-two, check. A fearless sacrifice that breaks the match wide open and puts you on the brink of immortality.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "GAME 12 // DEC 8, 2026",
+        "headline": "33... Qe2+!! — A 21st Birthday Masterpiece",
+        "imageUrl": "assets/fide_official/WCM-2026-D12-Sindarov.jpg",
+        "photoCaption": "JAVOKHIR SINDAROV — GAME 12, GENEVA 2026",
+        "tiltDeg": -1.4,
+        "bullets": [
+          "Match score entering Game 12: Sindarov led 6 – 5 after Gukesh won Game 11",
+          "With Black, Sindarov delivered the decisive queen sacrifice 33... Qe2+!!",
+          "Extended his lead to 7 – 5 — just half a point from the world crown"
+        ],
+        "source": "Photo: FIDE Official / World Chess"
+      }
+    },
+    {
+      "id": "b03",
+      "act": "cold_open_hook",
+      "chapterLabel": "",
+      "tStart": 36.858,
+      "tEnd": 56.984,
+      "voStart": 36.858,
+      "voEnd": 56.634,
+      "voDuration": 19.776,
+      "voMp3": "audio/vo/b03.mp3",
+      "narration": "Two days later, on December tenth, twenty twenty-six, after sixty-nine grueling moves in Game thirteen, Javokhir Sindarov secures the draw he needs. Final score: seven and a half to five and a half. At twenty-one, he is the nineteenth undisputed World Chess Champion.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "MATCH CLINCHED // DEC 10, 2026",
+        "headline": "7.5 – 5.5: A New King of Chess",
+        "imageUrl": "assets/fide_g13/WCM-2026-D13-Sindarov-Flag-Fans.jpg",
+        "photoCaption": "CHAMPIONSHIP CELEBRATION IN GENEVA",
+        "tiltDeg": 1.3,
+        "bullets": [
+          "Game 13 (Alapin Sicilian): 69-move draw at 97.7% vs. 97.7% accuracy",
+          "Second-youngest undisputed World Champion in history (behind Gukesh)",
+          "Brings the classical chess crown to Central Asia"
+        ],
+        "source": "Photo: FIDE Official | Chess.com Game Review"
+      }
+    },
+    {
+      "id": "b04",
+      "act": "paradox_and_why",
+      "chapterLabel": "",
+      "tStart": 56.984,
+      "tEnd": 79.174,
+      "voStart": 56.984,
+      "voEnd": 78.824,
+      "voDuration": 21.84,
+      "voMp3": "audio/vo/b04.mp3",
+      "narration": "Wait a second. If you only watch the trophy lift, you miss the far bigger story. The man who just lost represents India, a nation of one point four billion people overflowing with teenage grandmasters. The man holding the crown comes from Uzbekistan, a Central Asian country of roughly thirty-seven million.",
+      "scene": {
+        "type": "stat_counter",
+        "eyebrow": "THE POPULATION PARADOX",
+        "value": 37,
+        "decimals": 0,
+        "prefix": "~",
+        "suffix": "M",
+        "color": "#F2B705",
+        "headline": "Uzbekistan’s population vs. India’s 1.4 billion",
+        "subline": "Nearly 38 times smaller in population — yet holding both the World Championship crown and the 2026 Olympiad gold.",
+        "source": "World Bank / UN Population Estimates"
+      }
+    },
+    {
+      "id": "b05",
+      "act": "paradox_and_why",
+      "chapterLabel": "",
+      "tStart": 79.174,
+      "tEnd": 98.772,
+      "voStart": 79.174,
+      "voEnd": 98.422,
+      "voDuration": 19.248,
+      "voMp3": "audio/vo/b05.mp3",
+      "narration": "And that is not even the most explosive twist. When the match ended, the chess world learned that the chief opening strategist behind the new champion was a player previously banned by FIDE for hiding a phone in a bathroom stall. Today, we unpack the full story behind Geneva twenty twenty-six.",
+      "scene": {
+        "type": "split_comparison",
+        "eyebrow": "THE CORE QUESTION",
+        "headline": "Four Forces Behind the Geneva Shockwave",
+        "left": {
+          "tag": "ON THE BOARD",
+          "title": "State Machine vs. Superpower Boom",
+          "points": [
+            "How Uzbekistan built an entire golden generation at once",
+            "The psychological weight that crushed defending champion Gukesh"
+          ]
+        },
+        "right": {
+          "tag": "BEHIND CLOSED DOORS",
+          "title": "Victory and Ethical Fault Lines",
+          "points": [
+            "The truth about Kirill Shevchenko after his FIDE ban",
+            "Where chess heads next under Magnus Carlsen’s shadow"
+          ]
+        },
+        "source": "CD Media - Why? Editorial Breakdown"
+      }
+    },
+    {
+      "id": "b06",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 98.772,
+      "tEnd": 115.66,
+      "voStart": 98.772,
+      "voEnd": 114.66,
+      "voDuration": 15.888,
+      "voMp3": "audio/vo/b06.mp3",
+      "narration": "Chapter one: the chess machine on the Silk Road. To understand how Uzbekistan went toe-to-toe with India, Russia, and the United States, we have to look at how a government turned sixty-four wooden squares into a project of national prestige.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "CHAPTER 01",
+        "title": "The Uzbek Chess Machine",
+        "subtitle": "How a Central Asian nation turned 64 squares into national soft power."
+      }
+    },
+    {
+      "id": "b07",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 115.66,
+      "tEnd": 134.082,
+      "voStart": 115.66,
+      "voEnd": 133.732,
+      "voDuration": 18.072,
+      "voMp3": "audio/vo/b07.mp3",
+      "narration": "Look at the map of modern chess. Power is no longer locked inside old European capitals. A new triangle has taken over the game, connecting Tashkent and Samarkand in Central Asia, Chennai in southern India, and the neutral championship stage of Geneva.",
+      "scene": {
+        "type": "geo_map_pins",
+        "eyebrow": "GLOBAL CHESS GEOGRAPHY 2026",
+        "headline": "The New Triangle: Central Asia – India – Europe",
+        "pins": [
+          {
+            "id": "ge",
+            "x": 545,
+            "y": 145,
+            "label": "Geneva (WCC 2026)",
+            "color": "#3B82F6",
+            "labelLeft": true
+          },
+          {
+            "id": "uz",
+            "x": 705,
+            "y": 175,
+            "label": "Tashkent / Samarkand",
+            "color": "#F2B705",
+            "labelDy": -48
+          },
+          {
+            "id": "in",
+            "x": 755,
+            "y": 255,
+            "label": "Chennai (India)",
+            "color": "#D93829"
+          }
+        ],
+        "routes": [
+          {
+            "from": "uz",
+            "to": "ge",
+            "color": "#F2B705"
+          },
+          {
+            "from": "in",
+            "to": "ge",
+            "color": "#D93829"
+          },
+          {
+            "from": "uz",
+            "to": "in",
+            "color": "#3B82F6"
+          }
+        ],
+        "source": "FIDE World Chess Cycle 2022–2026"
+      }
+    },
+    {
+      "id": "b08",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 134.082,
+      "tEnd": 157.232,
+      "voStart": 134.082,
+      "voEnd": 156.882,
+      "voDuration": 22.8,
+      "voMp3": "audio/vo/b08.mp3",
+      "narration": "Uzbekistan's secret weapon is simple, yet remarkably rare. It preserved the structural bones of the old Soviet sports-school system, then fueled it with modern state cash and political will. Instead of forcing prodigies to chase private sponsors, the state paid coaches, built free academies, and brought chess directly into classrooms.",
+      "scene": {
+        "type": "timeline_strip",
+        "eyebrow": "FOUR YEARS TO THE SUMMIT",
+        "headline": "From Presidential Decree to World Champion",
+        "events": [
+          {
+            "year": "2021",
+            "title": "National Decree",
+            "desc": "Chess scaled across schools, reaching over 100,000 students."
+          },
+          {
+            "year": "2022",
+            "title": "Chennai Olympiad Gold",
+            "desc": "Uzbekistan’s young squad stunned the world on Indian soil."
+          },
+          {
+            "year": "Sep 2026",
+            "title": "Samarkand Gold",
+            "desc": "Defended gold at home with new USD reward tiers."
+          },
+          {
+            "year": "Dec 2026",
+            "title": "World Champion",
+            "desc": "Sindarov defeated Gukesh 7.5–5.5 in Geneva."
+          }
+        ],
+        "source": "FIDE / Kursiv Media / ChessBase India"
+      }
+    },
+    {
+      "id": "b09",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 157.232,
+      "tEnd": 177.838,
+      "voStart": 157.232,
+      "voEnd": 177.488,
+      "voDuration": 20.256,
+      "voMp3": "audio/vo/b09.mp3",
+      "narration": "Just look at the financial commitment. In September twenty twenty-six, days before hosting the forty-sixth Chess Olympiad in Samarkand, President Shavkat Mirziyoyev signed a landmark decree shifting Olympiad bonuses straight into U.S. dollars. Gold medalists now earn two hundred thousand dollars each.",
+      "scene": {
+        "type": "animated_bar_chart",
+        "eyebrow": "PRESIDENTIAL DECREE // SEP 2026 (USD)",
+        "headline": "Uzbekistan’s Olympiad Cash Bonus Structure",
+        "subline": "Fixed in U.S. dollars — separate from houses, luxury SUVs, and state honors.",
+        "unit": " USD",
+        "bars": [
+          {
+            "label": "Olympiad Gold — Player",
+            "value": 200000,
+            "displayValue": "$200,000",
+            "color": "#F2B705"
+          },
+          {
+            "label": "Olympiad Silver — Player",
+            "value": 100000,
+            "displayValue": "$100,000",
+            "color": "#3B82F6"
+          },
+          {
+            "label": "Olympiad Bronze — Player",
+            "value": 50000,
+            "displayValue": "$50,000",
+            "color": "#D93829"
+          },
+          {
+            "label": "Olympiad Gold — Coach",
+            "value": 50000,
+            "displayValue": "$50,000",
+            "color": "#10B981"
+          }
+        ],
+        "source": "Kursiv Media / Presidential Decree (Sep 2026)"
+      }
+    },
+    {
+      "id": "b10",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 177.838,
+      "tEnd": 201.804,
+      "voStart": 177.838,
+      "voEnd": 201.454,
+      "voDuration": 23.616,
+      "voMp3": "audio/vo/b10.mp3",
+      "narration": "When the Uzbek open team clinched gold on home soil in Samarkand, every player — Abdusattorov, Sindarov, Yakubboev, Vokhidov, and Madaminov — walked away with two hundred thousand dollars in cash, a home, a Volkswagen Teramont Pro, and high state decorations. In Tashkent, grandmasters are treated like national icons.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "A GOLDEN GENERATION",
+        "headline": "Not a Lone Prodigy — A Collective Force",
+        "imageUrl": "assets/scc_2026/abdusattorov_hero.jpg",
+        "photoCaption": "NODIRBEK ABDUSATTOROV — UZBEKISTAN’S TRAILBLAZER",
+        "objectPosition": "center 18%",
+        "tiltDeg": -1.2,
+        "bullets": [
+          "Abdusattorov and Sindarov grew up inside the same state pipeline",
+          "Peers trained and pushed each other’s ratings higher together",
+          "Backed by dedicated academies and a 500-seat chess palace in New Tashkent"
+        ],
+        "source": "ChessBase India / Indian Express (2026)"
+      }
+    },
+    {
+      "id": "b11",
+      "act": "historical_origin",
+      "chapterLabel": "Chapter 1 — The Uzbek Chess Machine",
+      "tStart": 201.804,
+      "tEnd": 221.57,
+      "voStart": 201.804,
+      "voEnd": 221.22,
+      "voDuration": 19.416,
+      "voMp3": "audio/vo/b11.mp3",
+      "narration": "Once that engine hit full speed, the results looked unreal. In a single twelve-month stretch, Javokhir Sindarov won the Chess World Cup, stormed through the Candidates tournament in Cyprus unbeaten with ten out of fourteen, captured Olympiad gold at home, and walked into Geneva practically unstoppable.",
+      "scene": {
+        "type": "timeline_strip",
+        "eyebrow": "AN UNFORGETTABLE 12 MONTHS",
+        "headline": "Javokhir Sindarov’s Historic Grand Slam Run",
+        "events": [
+          {
+            "year": "2025",
+            "title": "World Cup Winner",
+            "desc": "Secured his qualification berth for the 2026 Candidates."
+          },
+          {
+            "year": "2026",
+            "title": "Candidates (Cyprus)",
+            "desc": "Won 5 of his first 6 games; finished unbeaten at 10/14."
+          },
+          {
+            "year": "Sep 2026",
+            "title": "Olympiad Gold",
+            "desc": "Led Uzbekistan to victory on home soil in Samarkand."
+          },
+          {
+            "year": "Dec 2026",
+            "title": "World Champion",
+            "desc": "Dethroned Gukesh in Geneva at age 21."
+          }
+        ],
+        "source": "FIDE / World Chess / Wikipedia (2026)"
+      }
+    },
+    {
+      "id": "b12",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 221.57,
+      "tEnd": 238.794,
+      "voStart": 221.57,
+      "voEnd": 237.794,
+      "voDuration": 16.224,
+      "voMp3": "audio/vo/b12.mp3",
+      "narration": "Chapter two: thirteen games of pure nerve in Geneva. On November twenty-fourth, twenty twenty-six, defending champion Gukesh and challenger Sindarov sat down for a fourteen-game classical showdown with two point five million dollars on the line.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "CHAPTER 02",
+        "title": "Thirteen Games in Geneva",
+        "subtitle": "Nov 24 – Dec 12, 2026 • Cologny, Switzerland • $2.5 million prize fund."
+      }
+    },
+    {
+      "id": "b13",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 238.794,
+      "tEnd": 258.728,
+      "voStart": 238.794,
+      "voEnd": 258.378,
+      "voDuration": 19.584,
+      "voMp3": "audio/vo/b13.mp3",
+      "narration": "The opening act was pure tension. Four straight games ended in draws, locking the score at two to two. Both players belonged to the same fearless generation, fighting to define the post-Carlsen era. Then, in the span of forty-eight hours, the entire match exploded.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "EARLY DEADLOCK",
+        "headline": "Gen Z Prodigies Face to Face",
+        "imageUrl": "assets/fide_official/WCM-2026-D07-Sindarov-Gukesh.jpg",
+        "photoCaption": "SINDAROV AND GUKESH AT THE BOARD IN GENEVA",
+        "tiltDeg": 1.2,
+        "bullets": [
+          "14-game classical match: first player to reach 7.5 points wins",
+          "Performance incentive: $200,000 awarded for every decisive win",
+          "Games 1 through 4 all ended drawn — deadlocked at 2–2"
+        ],
+        "source": "Photo: FIDE Official (WCC 2026)"
+      }
+    },
+    {
+      "id": "b14",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 258.728,
+      "tEnd": 280.126,
+      "voStart": 258.728,
+      "voEnd": 279.776,
+      "voDuration": 21.048,
+      "voMp3": "audio/vo/b14.mp3",
+      "narration": "In Game five, Sindarov struck first with White to move ahead three to two. Before Gukesh could even steady his nerves, Sindarov beat him again in Game six — this time with Black. Four to two. The chess world blinked in disbelief: the challenger from Tashkent was dictating every rhythm.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "TURNING POINT // GAMES 5 & 6",
+        "headline": "A Back-to-Back Punch Opens a 4 – 2 Lead",
+        "imageUrl": "assets/fide_official/WCM-2026-D06.jpg",
+        "photoCaption": "GAME 6: SINDAROV’S SHOCK BLACK VICTORY",
+        "tiltDeg": -1.5,
+        "bullets": [
+          "Game 5: Sindarov won with White to break the deadlock (3 – 2)",
+          "Game 6: Won again with Black to build a commanding 2-point lead (4 – 2)",
+          "Games 7 through 10 ended in tense draws, preserving the gap"
+        ],
+        "source": "Photo: FIDE Official | Wikipedia WCC 2026"
+      }
+    },
+    {
+      "id": "b15",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 280.126,
+      "tEnd": 299.46,
+      "voStart": 280.126,
+      "voEnd": 299.11,
+      "voDuration": 18.984,
+      "voMp3": "audio/vo/b15.mp3",
+      "narration": "Still, champions do not surrender quietly. After four stubborn draws from Game seven to Game ten, Gukesh finally broke through in Game eleven. That clutch win sliced the deficit to a single point, six to five — setting up a Hollywood-style finish for Game twelve.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "GAME 11 // THE FIGHTBACK",
+        "headline": "Gukesh Roars Back to 6 – 5",
+        "imageUrl": "assets/fide_official/WCM-2026-D11-Gukesh.jpg",
+        "photoCaption": "D. GUKESH AFTER HIS CRUCIAL GAME 11 WIN",
+        "tiltDeg": 1.4,
+        "bullets": [
+          "Cut Sindarov’s lead down to a single fragile point",
+          "Momentum briefly swung toward the defending champion",
+          "Game 12 landed on Sindarov’s 21st birthday — December 8"
+        ],
+        "source": "Photo: FIDE Official (Day 11)"
+      }
+    },
+    {
+      "id": "b16",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 299.46,
+      "tEnd": 320.858,
+      "voStart": 299.46,
+      "voEnd": 320.508,
+      "voDuration": 21.048,
+      "voMp3": "audio/vo/b16.mp3",
+      "narration": "Under unbearable pressure, Sindarov chose audacity. Move thirty-three, queen e-two, check in Game twelve delivered a crushing seven-to-five cushion. And two days later in Game thirteen, he played near-perfect defense for sixty-nine moves to earn the decisive handshake — with zero blunders on either side.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "GAME 13 // THE FINAL HANDSHAKE",
+        "headline": "97.7% vs. 97.7%: Zero Blunders to Seal the Crown",
+        "imageUrl": "assets/fide_g13/WCM-2026-D13-Handshake.jpg",
+        "photoCaption": "END OF GAME 13 — SINDAROV REACHES 7.5 POINTS",
+        "tiltDeg": -1.1,
+        "bullets": [
+          "Needing only a draw with White, Sindarov chose the solid Alapin Sicilian",
+          "Gukesh pressed relentlessly, but Sindarov held firm for 69 moves",
+          "Final tally: 7.5 – 5.5 (3 wins, 1 loss, 9 draws)"
+        ],
+        "source": "Photo: FIDE Official | Chess.com Depth-58 Review"
+      }
+    },
+    {
+      "id": "b17",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 2 — Thirteen Games in Geneva",
+      "tStart": 320.858,
+      "tEnd": 340.144,
+      "voStart": 320.858,
+      "voEnd": 339.794,
+      "voDuration": 18.936,
+      "voMp3": "audio/vo/b17.mp3",
+      "narration": "Under FIDE’s payout rules, every classical win paid two hundred thousand dollars, while the remaining one point seven million was split evenly. Javokhir Sindarov left Geneva with one point four five million dollars. D. Gukesh took home one point zero five million.",
+      "scene": {
+        "type": "animated_bar_chart",
+        "eyebrow": "PRIZE BREAKDOWN // $2,500,000",
+        "headline": "2026 World Championship Final Payouts",
+        "subline": "$200,000 per win (4 wins = $800,000), plus $850,000 each from the remaining $1,700,000 pool.",
+        "unit": " USD",
+        "bars": [
+          {
+            "label": "Javokhir Sindarov (3 wins: G5, G6, G12)",
+            "value": 1450000,
+            "displayValue": "$1,450,000",
+            "color": "#F2B705"
+          },
+          {
+            "label": "D. Gukesh (1 win: G11)",
+            "value": 1050000,
+            "displayValue": "$1,050,000",
+            "color": "#3B82F6"
+          }
+        ],
+        "source": "FIDE / Superior Chess Academy (2026)"
+      }
+    },
+    {
+      "id": "b18",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 3 — The Curse of the Crown",
+      "tStart": 340.144,
+      "tEnd": 356.048,
+      "voStart": 340.144,
+      "voEnd": 355.048,
+      "voDuration": 14.904,
+      "voMp3": "audio/vo/b18.mp3",
+      "narration": "Chapter three: when the crown becomes a cage. It is tempting to claim that Gukesh simply slipped in form. But zoom out, and you see a ruthless psychological trap that has haunted young champions for generations.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "CHAPTER 03",
+        "title": "The Curse of the Crown",
+        "subtitle": "Chasing the throne feels nothing like trying to sleep with it."
+      }
+    },
+    {
+      "id": "b19",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 3 — The Curse of the Crown",
+      "tStart": 356.048,
+      "tEnd": 375.982,
+      "voStart": 356.048,
+      "voEnd": 375.632,
+      "voDuration": 19.584,
+      "voMp3": "audio/vo/b19.mp3",
+      "narration": "As a teenage challenger, Gukesh played with freedom and nothing to lose. As the youngest undisputed World Champion in history, every single loss was dissected under the microscope of a billion fans. Even Sindarov admitted afterward that Gukesh carried the crushing expectation to win everything.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "DEFENDER’S BURDEN",
+        "headline": "The Invisible Weight on Gukesh’s Shoulders",
+        "imageUrl": "assets/fide_official/Gukesh-Interview-FRONT.jpg",
+        "photoCaption": "D. GUKESH SPEAKING AFTER THE MATCH",
+        "tiltDeg": 1.3,
+        "bullets": [
+          "Described the defeat as a mix of sadness and quiet relief",
+          "Intense scrutiny from a booming 1.4-billion-strong home audience",
+          "New cycle rules require earning a way back through the World Cup"
+        ],
+        "source": "The Guardian / Indian Express (Dec 2026)"
+      }
+    },
+    {
+      "id": "b20",
+      "act": "mechanism_deep_dive",
+      "chapterLabel": "Chapter 3 — The Curse of the Crown",
+      "tStart": 375.982,
+      "tEnd": 392.052,
+      "voStart": 375.982,
+      "voEnd": 391.702,
+      "voDuration": 15.72,
+      "voMp3": "audio/vo/b20.mp3",
+      "narration": "Place the two mindsets side by side, and the reversal suddenly makes perfect sense. The challenger can gamble on fresh preparation and momentum. The champion spends every sleepless night defending an empire — and an image.",
+      "scene": {
+        "type": "split_comparison",
+        "eyebrow": "PSYCHOLOGICAL CONTRAST",
+        "headline": "The Defender vs. The Challenger",
+        "left": {
+          "tag": "DEFENDING CHAMPION",
+          "title": "D. Gukesh (2026)",
+          "points": [
+            "Expected to dominate every major tournament",
+            "Every opening line targeted by elite rivals",
+            "Entered Geneva after an uneven title defense year"
+          ]
+        },
+        "right": {
+          "tag": "CHALLENGER",
+          "title": "Javokhir Sindarov (2026)",
+          "points": [
+            "Surged straight from World Cup to Candidates victory",
+            "Lower external pressure, sharper tactical nerve",
+            "Kept deep opening preparation tightly concealed"
+          ]
+        },
+        "source": "Post-match analysis (The Guardian / World Chess)"
+      }
+    },
+    {
+      "id": "b21",
+      "act": "complication_and_twist",
+      "chapterLabel": "Chapter 4 — Shadow Behind the Throne",
+      "tStart": 392.052,
+      "tEnd": 409.9,
+      "voStart": 392.052,
+      "voEnd": 408.9,
+      "voDuration": 16.848,
+      "voMp3": "audio/vo/b21.mp3",
+      "narration": "Chapter four: the most controversial twist of the year. In modern sport, few fairy tales arrive completely unclouded. The moment the new champion lifted the curtain on his backroom team, an ethical firestorm erupted across the chess world.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "CHAPTER 04",
+        "title": "Shadow Behind the Throne",
+        "subtitle": "The champion’s principal second had just finished a cheating suspension."
+      }
+    },
+    {
+      "id": "b22",
+      "act": "complication_and_twist",
+      "chapterLabel": "Chapter 4 — Shadow Behind the Throne",
+      "tStart": 409.9,
+      "tEnd": 431.346,
+      "voStart": 409.9,
+      "voEnd": 430.996,
+      "voDuration": 21.096,
+      "voMp3": "audio/vo/b22.mp3",
+      "narration": "His name is Kirill Shevchenko. In October twenty twenty-four, at the Spanish Team Championship, he was caught concealing a mobile phone inside a bathroom stall. FIDE’s Ethics and Disciplinary Commission handed him a three-year ban, with one year suspended, and stripped his grandmaster title in August twenty twenty-five.",
+      "scene": {
+        "type": "timeline_strip",
+        "eyebrow": "FIDE DISCIPLINARY RECORD",
+        "headline": "The Kirill Shevchenko Timeline",
+        "events": [
+          {
+            "year": "Oct 2024",
+            "title": "Spanish League Incident",
+            "desc": "Mobile phone found concealed in a tournament bathroom stall."
+          },
+          {
+            "year": "Aug 2025",
+            "title": "GM Title Stripped",
+            "desc": "3-year FIDE ban (1 year suspended) and grandmaster title revoked."
+          },
+          {
+            "year": "Oct 18, 2026",
+            "title": "Active Ban Expired",
+            "desc": "Entered 1-year probation lasting through October 18, 2027."
+          },
+          {
+            "year": "Dec 2026",
+            "title": "Geneva Revelation",
+            "desc": "Named as Sindarov’s principal second for the title run."
+          }
+        ],
+        "source": "FIDE Ethics & Disciplinary Commission / Wikipedia"
+      }
+    },
+    {
+      "id": "b23",
+      "act": "complication_and_twist",
+      "chapterLabel": "Chapter 4 — Shadow Behind the Throne",
+      "tStart": 431.346,
+      "tEnd": 449.432,
+      "voStart": 431.346,
+      "voEnd": 449.082,
+      "voDuration": 17.736,
+      "voMp3": "audio/vo/b23.mp3",
+      "narration": "Let us be precise and fair: there is zero evidence of any cheating during the match in Geneva. A second works strictly behind closed doors, analyzing openings between rounds. Yet the storm rocking chess is not about legal loopholes — it is about trust.",
+      "scene": {
+        "type": "quote_callout",
+        "eyebrow": "THE ETHICS DEBATE",
+        "quote": "A suspension can expire on paper overnight, but the credibility of a world crown is measured by the trust of an entire community.",
+        "highlightPhrase": "Does elite talent erase a broken rule?",
+        "author": "The defining debate in chess after Geneva 2026",
+        "source": "Open The Magazine / Indian Express (Dec 2026)"
+      }
+    },
+    {
+      "id": "b24",
+      "act": "complication_and_twist",
+      "chapterLabel": "Chapter 4 — Shadow Behind the Throne",
+      "tStart": 449.432,
+      "tEnd": 472.03,
+      "voStart": 449.432,
+      "voEnd": 471.68,
+      "voDuration": 22.248,
+      "voMp3": "audio/vo/b24.mp3",
+      "narration": "Both sides make a serious case. Defenders argue that Shevchenko served his active suspension, publicly apologized, and broke no FIDE rule by working as a coach. Critics warn of a dangerous precedent: putting someone stripped of his title for cheating directly at the pinnacle of the sport sends the wrong signal to millions of young players.",
+      "scene": {
+        "type": "split_comparison",
+        "eyebrow": "TWO COMPETING VIEWS",
+        "headline": "Redemption or Dangerous Precedent?",
+        "left": {
+          "tag": "FOR REINTEGRATION",
+          "title": "A Second Chance",
+          "points": [
+            "Active FIDE ban officially ended October 18, 2026",
+            "Publicly apologized for his past misconduct",
+            "Coaching role violated zero match regulations"
+          ]
+        },
+        "right": {
+          "tag": "FOR STRICTER STANDARDS",
+          "title": "Absolute Integrity",
+          "points": [
+            "Hidden-phone cheating strikes at the core of fair play",
+            "Still on suspended probation until October 2027",
+            "Risks blurring boundaries for the next generation"
+          ]
+        },
+        "source": "Global chess media reaction (Dec 2026)"
+      }
+    },
+    {
+      "id": "b25",
+      "act": "modern_relevance_and_takeaway",
+      "chapterLabel": "Chapter 5 — Chess in 2027",
+      "tStart": 472.03,
+      "tEnd": 488.606,
+      "voStart": 472.03,
+      "voEnd": 487.606,
+      "voDuration": 15.576,
+      "voMp3": "audio/vo/b25.mp3",
+      "narration": "Chapter five: where does the chessboard go in twenty twenty-seven? A twenty-one-year-old from Uzbekistan now wears the crown. Yet one towering shadow still looms over every championship conversation — Magnus Carlsen.",
+      "scene": {
+        "type": "chapter_title",
+        "number": "CHAPTER 05",
+        "title": "Chess in 2027",
+        "subtitle": "A new champion sits on the throne, while the world number one watches from afar."
+      }
+    },
+    {
+      "id": "b26",
+      "act": "modern_relevance_and_takeaway",
+      "chapterLabel": "Chapter 5 — Chess in 2027",
+      "tStart": 488.606,
+      "tEnd": 511.756,
+      "voStart": 488.606,
+      "voEnd": 511.406,
+      "voDuration": 22.8,
+      "voMp3": "audio/vo/b26.mp3",
+      "narration": "Within days of Sindarov’s victory, media reports swirled about a private fifty-million-dollar showdown against Magnus Carlsen. Carlsen quickly laughed off the rumor. Still, combined with his fiery forfeit clash with FIDE in Budapest weeks earlier, the takeaway is unmistakable: the fight over who truly owns chess has never been fiercer.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "THE SHADOW OF NUMBER ONE",
+        "headline": "Will Carlsen Ever Test the New King?",
+        "imageUrl": "assets/scc_2026/magnus_hero.jpg",
+        "photoCaption": "MAGNUS CARLSEN — STILL THE BENCHMARK",
+        "objectPosition": "center 18%",
+        "tiltDeg": -1.3,
+        "bullets": [
+          "Rumored $50M private clash with Sindarov made global headlines",
+          "Carlsen laughed it off, keeping fans guessing about his future",
+          "His Nov 2026 Budapest forfeit controversy deepened tension with FIDE"
+        ],
+        "source": "The Guardian / Indian Express (Nov–Dec 2026)"
+      }
+    },
+    {
+      "id": "b27",
+      "act": "modern_relevance_and_takeaway",
+      "chapterLabel": "Chapter 5 — Chess in 2027",
+      "tStart": 511.756,
+      "tEnd": 533.706,
+      "voStart": 511.756,
+      "voEnd": 533.356,
+      "voDuration": 21.6,
+      "voMp3": "audio/vo/b27.mp3",
+      "narration": "Look beyond the headlines, and Uzbekistan’s triumph offers a blueprint far bigger than chess. Raw population does not guarantee dominance. Countries win lasting supremacy when they pay coaches properly, reward excellence transparently, and patiently build an ecosystem where an entire generation lifts itself higher together.",
+      "scene": {
+        "type": "parallax_collage",
+        "eyebrow": "THE BIGGER LESSON",
+        "headline": "Population Doesn’t Crown Champions — Systems Do",
+        "imageUrl": "assets/fide_g13/WCM-2026-Closing.jpg",
+        "photoCaption": "CLOSING CEREMONY — GENEVA 2026",
+        "tiltDeg": 1.1,
+        "bullets": [
+          "Long-term grassroots pipelines paired with salaried coaching",
+          "Clear financial rewards that make mastery a viable career",
+          "Internal rivalry that elevates an entire generation at once"
+        ],
+        "source": "Photo: FIDE Official | CD Media - Why? Analysis"
+      }
+    },
+    {
+      "id": "b28",
+      "act": "modern_relevance_and_takeaway",
+      "chapterLabel": "Chapter 5 — Chess in 2027",
+      "tStart": 533.706,
+      "tEnd": 559.232,
+      "voStart": 533.706,
+      "voEnd": 557.082,
+      "voDuration": 23.376,
+      "voMp3": "audio/vo/b28.mp3",
+      "narration": "In the end, Uzbekistan did not steal the chess crown by luck. It earned it through a decade of patience, investment, and nerve. At twenty-one, Javokhir Sindarov has rewritten the map of the game. Now the question belongs to you: how long can this Central Asian golden era last — and where do you stand on the controversy behind the throne?",
+      "scene": {
+        "type": "outro_reflection",
+        "eyebrow": "FINAL THOUGHT // GENEVA 2026",
+        "headline": "37 million people. One patient system. One world crown.",
+        "question": "What matters more: generational talent, a state system, or the controversy behind it?",
+        "cta": "SUBSCRIBE • TURN ON NOTIFICATIONS • SHARE YOUR TAKE IN THE COMMENTS",
+        "source": "CD Media - Why? Long-Form Documentary Pipeline"
+      }
+    }
+  ],
+  "sfxEvents": [
+    {
+      "sfx": "sub_hit",
+      "t": 0.04,
+      "gain": 0.24
+    },
+    {
+      "sfx": "whoosh",
+      "t": 16.196,
+      "gain": 0.24
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 36.898,
+      "gain": 0.24
+    },
+    {
+      "sfx": "riser",
+      "t": 79.214,
+      "gain": 0.24
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 98.772,
+      "gain": 0.36
+    },
+    {
+      "sfx": "whoosh",
+      "t": 98.692,
+      "gain": 0.22
+    },
+    {
+      "sfx": "paper_flip",
+      "t": 115.66,
+      "gain": 0.16
+    },
+    {
+      "sfx": "paper_flip",
+      "t": 157.232,
+      "gain": 0.16
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 221.57,
+      "gain": 0.36
+    },
+    {
+      "sfx": "whoosh",
+      "t": 221.49,
+      "gain": 0.22
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 299.5,
+      "gain": 0.24
+    },
+    {
+      "sfx": "paper_flip",
+      "t": 320.858,
+      "gain": 0.16
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 340.144,
+      "gain": 0.36
+    },
+    {
+      "sfx": "whoosh",
+      "t": 340.064,
+      "gain": 0.22
+    },
+    {
+      "sfx": "paper_flip",
+      "t": 375.982,
+      "gain": 0.16
+    },
+    {
+      "sfx": "riser",
+      "t": 392.092,
+      "gain": 0.34
+    },
+    {
+      "sfx": "paper_flip",
+      "t": 449.432,
+      "gain": 0.16
+    },
+    {
+      "sfx": "sub_hit",
+      "t": 472.03,
+      "gain": 0.36
+    },
+    {
+      "sfx": "whoosh",
+      "t": 471.95,
+      "gain": 0.22
+    },
+    {
+      "sfx": "chime",
+      "t": 533.746,
+      "gain": 0.24
+    }
+  ]
+}

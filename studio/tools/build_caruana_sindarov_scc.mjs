@@ -194,6 +194,7 @@ const T_INTRO_WIPE = round3(beats[3]);                            // 1.387s -> S
 const T_VS_SPLIT = round3(beats[6]);                              // 2.763s -> Diagonal VS Split
 const T_VS_PART = round3(beats[7]);                               // 3.232s -> Parting + Tilted 2.5D Board Rise
 const T_BOARD_IN = round3(beats[8]);                              // 3.691s -> Drop #0 (right on outDrop1Sec 3.553s)
+const T_FIRST_MOVE = round3(T_BOARD_IN + 0.85);                   // 4.541s -> Hold full 32-piece board before 1. e4
 
 // Drop #1 (31... R4xe5!!) & Panic Cutaway
 const T_DROP1_START = 18.348;
@@ -219,15 +220,15 @@ const CW1 = {
   note: 'CHESS.COM 3+1 CLOCK • 00:08 → 00:04',
 };
 
-// Phonk Breakdown -> 3-2-1 Countdown -> Main Drop #2 (33... Qe1+!! on exact outDrop2Sec 33.510s)
+// Phonk Breakdown -> EXACT 3.000s 3-2-1 Countdown (1.000s each!) -> Main Drop #2 (33... Qe1+!! on 33.510s)
 const T_BREAK_START = round3(beatsDoc.anchors.outBreakStartSec);  // 26.051s
-const T_PUZZLE_START = round3(beats[63]);                         // 29.259s
-const T_COUNT_3 = round3(beats[64]);                              // 29.717s -> "3"
-const T_COUNT_2 = round3(beats[67]);                              // 30.987s -> "2"
-const T_COUNT_1 = round3(beats[70]);                              // 32.267s -> "1"
 const T_HERO_LAND = round3(beatsDoc.anchors.outDrop2Sec);         // 33.510s -> Exact Main Drop peak!
 const T_HERO_START = round3(T_HERO_LAND - 0.34);                  // 33.170s
 const T_PUZZLE_END = T_HERO_START;
+const T_COUNT_1 = round3(T_PUZZLE_END - 1.000);                   // 32.170s -> "1"
+const T_COUNT_2 = round3(T_PUZZLE_END - 2.000);                   // 31.170s -> "2"
+const T_COUNT_3 = round3(T_PUZZLE_END - 3.000);                   // 30.170s -> "3"
+const T_PUZZLE_START = round3(T_COUNT_3 - 0.35);                  // 29.820s (0.35s lead-in before "3")
 const T_BREAK_END = T_HERO_LAND;
 
 // Resignation beat & Golden Outro Sweep
@@ -317,8 +318,24 @@ sfxEvents.push({ sfx: 'riser_850ms', t: round3(T_BOARD_IN - 0.85), gain: 0.38 })
 sfxEvents.push({ sfx: 'sub_drop', t: T_BOARD_IN, gain: 0.54 });
 pockets.push({ tStart: round3(T_BOARD_IN - 0.075), tEnd: round3(T_BOARD_IN + 0.015), gain: 0.14 });
 
-// ── OPENING FLOW: Plies 1..52 (1. e4 .. 26... Bxd5 | 3.691 -> 11.755) ──
-addFlowRange(1, 52, T_BOARD_IN, 11.755, {
+// ── POST-VS OPENING BOARD HOLD (ply 0 | 3.691 -> 4.541 | 0.85s) ──
+addStorySeg({
+  ply: 0,
+  staticHold: true,
+  tStart: T_BOARD_IN,
+  tLand: T_BOARD_IN,
+  tEnd: T_FIRST_MOVE,
+  mood: 'emerald',
+  headline: 'CARUANA vs SINDAROV',
+  headlineSize: 64,
+  subline: 'SCC XI 2026 • BLITZ 3+1',
+  footerText: 'STARTING POSITION  •  32 PIECES READY',
+  showHeadlineBadge: false,
+  showSquareBadge: false,
+});
+
+// ── OPENING FLOW: Plies 1..52 (1. e4 .. 26... Bxd5 | 4.541 -> 11.755) ──
+addFlowRange(1, 52, T_FIRST_MOVE, 11.755, {
   mvDur: 0.08,
   mood: 'emerald',
   headline: 'RUY LOPEZ • 3+1 BLITZ',
@@ -603,9 +620,9 @@ sfxEvents.push({ sfx: 'whip_whoosh', t: T_OUTRO_SWEEP_START, gain: 0.48 });
 sfxEvents.push({ sfx: 'sub_drop', t: T_OUTRO_CROWN, gain: 0.56 });
 pockets.push({ tStart: round3(T_OUTRO_CROWN - 0.08), tEnd: round3(T_OUTRO_CROWN + 0.01), gain: 0.14 });
 
-// 4. Strict Assertions across all 66 plies + 2 holds (= 68 segments)
-if (boardSegments.length !== 68) {
-  throw new Error(`Expected 68 boardSegments (66 plies + 2 holds), got ${boardSegments.length}`);
+// 4. Strict Assertions across all 66 plies + 3 holds (= 69 segments)
+if (boardSegments.length !== 69) {
+  throw new Error(`Expected 69 boardSegments (66 plies + 3 holds), got ${boardSegments.length}`);
 }
 for (let i = 0; i < boardSegments.length; i++) {
   const s = boardSegments[i];

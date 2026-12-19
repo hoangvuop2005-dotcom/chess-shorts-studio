@@ -1,0 +1,942 @@
+{
+  "voice": "en-US-ChristopherNeural",
+  "rate": "-2%",
+  "pitch": "-1Hz",
+  "leadInSec": 0.4,
+  "totalDurationSec": 80.764,
+  "beats": [
+    {
+      "id": "b01",
+      "mp3": "audio/vo/b01.mp3",
+      "voStart": 0.4,
+      "voEnd": 12.544,
+      "voDuration": 12.144,
+      "tStart": 0.4,
+      "tEnd": 12.794,
+      "gapAfter": 0.25,
+      "text": "Geneva, December two thousand twenty-six. On your twenty-first birthday, you sit across from the defending World Chess Champion — carrying the pressure of one point four billion people.",
+      "words": [
+        {
+          "t": 0.501,
+          "dur": 0.6122,
+          "text": "Geneva"
+        },
+        {
+          "t": 1.3301,
+          "dur": 0.4592,
+          "text": "December"
+        },
+        {
+          "t": 1.802,
+          "dur": 0.2041,
+          "text": "two"
+        },
+        {
+          "t": 2.0189,
+          "dur": 0.4337,
+          "text": "thousand"
+        },
+        {
+          "t": 2.4653,
+          "dur": 0.8291,
+          "text": "twenty-six"
+        },
+        {
+          "t": 4.1755,
+          "dur": 0.1913,
+          "text": "On"
+        },
+        {
+          "t": 4.3796,
+          "dur": 0.1148,
+          "text": "your"
+        },
+        {
+          "t": 4.5071,
+          "dur": 0.6505,
+          "text": "twenty-first"
+        },
+        {
+          "t": 5.1704,
+          "dur": 0.5102,
+          "text": "birthday"
+        },
+        {
+          "t": 5.9357,
+          "dur": 0.102,
+          "text": "you"
+        },
+        {
+          "t": 6.0505,
+          "dur": 0.2423,
+          "text": "sit"
+        },
+        {
+          "t": 6.3056,
+          "dur": 0.3827,
+          "text": "across"
+        },
+        {
+          "t": 6.701,
+          "dur": 0.1275,
+          "text": "from"
+        },
+        {
+          "t": 6.8413,
+          "dur": 0.0638,
+          "text": "the"
+        },
+        {
+          "t": 6.9179,
+          "dur": 0.5102,
+          "text": "defending"
+        },
+        {
+          "t": 7.4408,
+          "dur": 0.2806,
+          "text": "World"
+        },
+        {
+          "t": 7.7342,
+          "dur": 0.2806,
+          "text": "Chess"
+        },
+        {
+          "t": 8.0275,
+          "dur": 0.5357,
+          "text": "Champion"
+        },
+        {
+          "t": 8.9077,
+          "dur": 0.4082,
+          "text": "carrying"
+        },
+        {
+          "t": 9.3286,
+          "dur": 0.0893,
+          "text": "the"
+        },
+        {
+          "t": 9.4306,
+          "dur": 0.4082,
+          "text": "pressure"
+        },
+        {
+          "t": 9.8515,
+          "dur": 0.0893,
+          "text": "of"
+        },
+        {
+          "t": 9.9536,
+          "dur": 0.2551,
+          "text": "one"
+        },
+        {
+          "t": 10.2214,
+          "dur": 0.2551,
+          "text": "point"
+        },
+        {
+          "t": 10.4893,
+          "dur": 0.2934,
+          "text": "four"
+        },
+        {
+          "t": 10.7954,
+          "dur": 0.3571,
+          "text": "billion"
+        },
+        {
+          "t": 11.1653,
+          "dur": 0.4975,
+          "text": "people"
+        }
+      ]
+    },
+    {
+      "id": "b02",
+      "mp3": "audio/vo/b02.mp3",
+      "voStart": 12.794,
+      "voEnd": 27.482,
+      "voDuration": 14.688,
+      "tStart": 12.794,
+      "tEnd": 27.732,
+      "gapAfter": 0.25,
+      "text": "The score is six to five. Playing Black, you push your queen straight into the jaws of a bishop. Move thirty-three, queen e-two, check. A fearless sacrifice that stunned the entire hall.",
+      "words": [
+        {
+          "t": 12.895,
+          "dur": 0.1403,
+          "text": "The"
+        },
+        {
+          "t": 13.0481,
+          "dur": 0.4082,
+          "text": "score"
+        },
+        {
+          "t": 13.469,
+          "dur": 0.153,
+          "text": "is"
+        },
+        {
+          "t": 13.6348,
+          "dur": 0.3061,
+          "text": "six"
+        },
+        {
+          "t": 13.9537,
+          "dur": 0.102,
+          "text": "to"
+        },
+        {
+          "t": 14.0685,
+          "dur": 0.5485,
+          "text": "five"
+        },
+        {
+          "t": 15.4981,
+          "dur": 0.3444,
+          "text": "Playing"
+        },
+        {
+          "t": 15.8552,
+          "dur": 0.4209,
+          "text": "Black"
+        },
+        {
+          "t": 16.5185,
+          "dur": 0.1275,
+          "text": "you"
+        },
+        {
+          "t": 16.6588,
+          "dur": 0.3061,
+          "text": "push"
+        },
+        {
+          "t": 16.9777,
+          "dur": 0.1403,
+          "text": "your"
+        },
+        {
+          "t": 17.1308,
+          "dur": 0.3571,
+          "text": "queen"
+        },
+        {
+          "t": 17.5006,
+          "dur": 0.3189,
+          "text": "straight"
+        },
+        {
+          "t": 17.8322,
+          "dur": 0.1913,
+          "text": "into"
+        },
+        {
+          "t": 18.0363,
+          "dur": 0.1148,
+          "text": "the"
+        },
+        {
+          "t": 18.1639,
+          "dur": 0.4082,
+          "text": "jaws"
+        },
+        {
+          "t": 18.5848,
+          "dur": 0.0638,
+          "text": "of"
+        },
+        {
+          "t": 18.6613,
+          "dur": 0.0765,
+          "text": "a"
+        },
+        {
+          "t": 18.7506,
+          "dur": 0.472,
+          "text": "bishop"
+        },
+        {
+          "t": 20.1027,
+          "dur": 0.3444,
+          "text": "Move"
+        },
+        {
+          "t": 20.4598,
+          "dur": 0.7143,
+          "text": "thirty-three"
+        },
+        {
+          "t": 21.3144,
+          "dur": 0.3316,
+          "text": "queen"
+        },
+        {
+          "t": 21.6588,
+          "dur": 0.472,
+          "text": "e-two"
+        },
+        {
+          "t": 22.3476,
+          "dur": 0.4592,
+          "text": "check"
+        },
+        {
+          "t": 23.6869,
+          "dur": 0.1148,
+          "text": "A"
+        },
+        {
+          "t": 23.8144,
+          "dur": 0.5102,
+          "text": "fearless"
+        },
+        {
+          "t": 24.3374,
+          "dur": 0.7143,
+          "text": "sacrifice"
+        },
+        {
+          "t": 25.0644,
+          "dur": 0.153,
+          "text": "that"
+        },
+        {
+          "t": 25.2302,
+          "dur": 0.3444,
+          "text": "stunned"
+        },
+        {
+          "t": 25.5874,
+          "dur": 0.051,
+          "text": "the"
+        },
+        {
+          "t": 25.6511,
+          "dur": 0.5357,
+          "text": "entire"
+        },
+        {
+          "t": 26.1996,
+          "dur": 0.3954,
+          "text": "hall"
+        }
+      ]
+    },
+    {
+      "id": "b03",
+      "mp3": "audio/vo/b03.mp3",
+      "voStart": 27.732,
+      "voEnd": 39.036,
+      "voDuration": 11.304,
+      "tStart": 27.732,
+      "tEnd": 39.286,
+      "gapAfter": 0.25,
+      "text": "Two days later, after sixty-nine grueling moves, the match ends seven and a half to five and a half. Javokhir Sindarov is the nineteenth World Chess Champion.",
+      "words": [
+        {
+          "t": 27.833,
+          "dur": 0.2423,
+          "text": "Two"
+        },
+        {
+          "t": 28.0881,
+          "dur": 0.3061,
+          "text": "days"
+        },
+        {
+          "t": 28.407,
+          "dur": 0.3827,
+          "text": "later"
+        },
+        {
+          "t": 28.9937,
+          "dur": 0.2806,
+          "text": "after"
+        },
+        {
+          "t": 29.2871,
+          "dur": 0.6505,
+          "text": "sixty-nine"
+        },
+        {
+          "t": 29.9504,
+          "dur": 0.4082,
+          "text": "grueling"
+        },
+        {
+          "t": 30.3713,
+          "dur": 0.4592,
+          "text": "moves"
+        },
+        {
+          "t": 31.0473,
+          "dur": 0.1148,
+          "text": "the"
+        },
+        {
+          "t": 31.1749,
+          "dur": 0.3571,
+          "text": "match"
+        },
+        {
+          "t": 31.5447,
+          "dur": 0.2551,
+          "text": "ends"
+        },
+        {
+          "t": 31.8126,
+          "dur": 0.4209,
+          "text": "seven"
+        },
+        {
+          "t": 32.2463,
+          "dur": 0.1148,
+          "text": "and"
+        },
+        {
+          "t": 32.3738,
+          "dur": 0.0382,
+          "text": "a"
+        },
+        {
+          "t": 32.4249,
+          "dur": 0.3189,
+          "text": "half"
+        },
+        {
+          "t": 32.7565,
+          "dur": 0.102,
+          "text": "to"
+        },
+        {
+          "t": 32.8713,
+          "dur": 0.4209,
+          "text": "five"
+        },
+        {
+          "t": 33.305,
+          "dur": 0.0893,
+          "text": "and"
+        },
+        {
+          "t": 33.407,
+          "dur": 0.0382,
+          "text": "a"
+        },
+        {
+          "t": 33.458,
+          "dur": 0.5485,
+          "text": "half"
+        },
+        {
+          "t": 34.8876,
+          "dur": 0.5485,
+          "text": "Javokhir"
+        },
+        {
+          "t": 35.4488,
+          "dur": 0.6378,
+          "text": "Sindarov"
+        },
+        {
+          "t": 36.0993,
+          "dur": 0.1275,
+          "text": "is"
+        },
+        {
+          "t": 36.2397,
+          "dur": 0.0765,
+          "text": "the"
+        },
+        {
+          "t": 36.329,
+          "dur": 0.5357,
+          "text": "nineteenth"
+        },
+        {
+          "t": 36.8774,
+          "dur": 0.3316,
+          "text": "World"
+        },
+        {
+          "t": 37.2218,
+          "dur": 0.2806,
+          "text": "Chess"
+        },
+        {
+          "t": 37.5152,
+          "dur": 0.625,
+          "text": "Champion"
+        }
+      ]
+    },
+    {
+      "id": "b04",
+      "mp3": "audio/vo/b04.mp3",
+      "voStart": 39.286,
+      "voEnd": 53.542,
+      "voDuration": 14.256,
+      "tStart": 39.286,
+      "tEnd": 53.792,
+      "gapAfter": 0.25,
+      "text": "Look at the map. The defeated champion comes from India — one point four billion people. The new king comes from Uzbekistan — just thirty-seven million. Almost thirty-eight times smaller.",
+      "words": [
+        {
+          "t": 39.387,
+          "dur": 0.2679,
+          "text": "Look"
+        },
+        {
+          "t": 39.6676,
+          "dur": 0.0638,
+          "text": "at"
+        },
+        {
+          "t": 39.7442,
+          "dur": 0.0893,
+          "text": "the"
+        },
+        {
+          "t": 39.8462,
+          "dur": 0.4464,
+          "text": "map"
+        },
+        {
+          "t": 41.1738,
+          "dur": 0.153,
+          "text": "The"
+        },
+        {
+          "t": 41.3396,
+          "dur": 0.4975,
+          "text": "defeated"
+        },
+        {
+          "t": 41.8498,
+          "dur": 0.4847,
+          "text": "champion"
+        },
+        {
+          "t": 42.3472,
+          "dur": 0.2934,
+          "text": "comes"
+        },
+        {
+          "t": 42.6533,
+          "dur": 0.1403,
+          "text": "from"
+        },
+        {
+          "t": 42.8064,
+          "dur": 0.4464,
+          "text": "India"
+        },
+        {
+          "t": 43.5845,
+          "dur": 0.2423,
+          "text": "one"
+        },
+        {
+          "t": 43.8396,
+          "dur": 0.2551,
+          "text": "point"
+        },
+        {
+          "t": 44.1074,
+          "dur": 0.2934,
+          "text": "four"
+        },
+        {
+          "t": 44.4135,
+          "dur": 0.3699,
+          "text": "billion"
+        },
+        {
+          "t": 44.7962,
+          "dur": 0.4975,
+          "text": "people"
+        },
+        {
+          "t": 46.1737,
+          "dur": 0.1403,
+          "text": "The"
+        },
+        {
+          "t": 46.3268,
+          "dur": 0.2168,
+          "text": "new"
+        },
+        {
+          "t": 46.5564,
+          "dur": 0.2934,
+          "text": "king"
+        },
+        {
+          "t": 46.8625,
+          "dur": 0.2679,
+          "text": "comes"
+        },
+        {
+          "t": 47.1431,
+          "dur": 0.1403,
+          "text": "from"
+        },
+        {
+          "t": 47.2962,
+          "dur": 0.8546,
+          "text": "Uzbekistan"
+        },
+        {
+          "t": 48.4314,
+          "dur": 0.2934,
+          "text": "just"
+        },
+        {
+          "t": 48.7375,
+          "dur": 0.625,
+          "text": "thirty-seven"
+        },
+        {
+          "t": 49.3753,
+          "dur": 0.4847,
+          "text": "million"
+        },
+        {
+          "t": 50.7401,
+          "dur": 0.4337,
+          "text": "Almost"
+        },
+        {
+          "t": 51.1865,
+          "dur": 0.5102,
+          "text": "thirty-eight"
+        },
+        {
+          "t": 51.7095,
+          "dur": 0.3827,
+          "text": "times"
+        },
+        {
+          "t": 52.1049,
+          "dur": 0.5357,
+          "text": "smaller"
+        }
+      ]
+    },
+    {
+      "id": "b05",
+      "mp3": "audio/vo/b05.mp3",
+      "voStart": 53.792,
+      "voEnd": 65.768,
+      "voDuration": 11.976,
+      "tStart": 53.792,
+      "tEnd": 66.018,
+      "gapAfter": 0.25,
+      "text": "Behind it was a presidential decree shifting Olympiad gold bonuses straight into dollars: two hundred thousand in cash, a house, and an S.U.V. — building a whole golden generation together.",
+      "words": [
+        {
+          "t": 53.893,
+          "dur": 0.3827,
+          "text": "Behind"
+        },
+        {
+          "t": 54.2884,
+          "dur": 0.0638,
+          "text": "it"
+        },
+        {
+          "t": 54.365,
+          "dur": 0.1275,
+          "text": "was"
+        },
+        {
+          "t": 54.5053,
+          "dur": 0.0638,
+          "text": "a"
+        },
+        {
+          "t": 54.5818,
+          "dur": 0.6122,
+          "text": "presidential"
+        },
+        {
+          "t": 55.2068,
+          "dur": 0.3571,
+          "text": "decree"
+        },
+        {
+          "t": 55.5767,
+          "dur": 0.4464,
+          "text": "shifting"
+        },
+        {
+          "t": 56.0359,
+          "dur": 0.574,
+          "text": "Olympiad"
+        },
+        {
+          "t": 56.6226,
+          "dur": 0.3189,
+          "text": "gold"
+        },
+        {
+          "t": 56.9542,
+          "dur": 0.4847,
+          "text": "bonuses"
+        },
+        {
+          "t": 57.4517,
+          "dur": 0.3316,
+          "text": "straight"
+        },
+        {
+          "t": 57.7961,
+          "dur": 0.1913,
+          "text": "into"
+        },
+        {
+          "t": 58.0002,
+          "dur": 0.4975,
+          "text": "dollars"
+        },
+        {
+          "t": 58.8165,
+          "dur": 0.2041,
+          "text": "two"
+        },
+        {
+          "t": 59.0333,
+          "dur": 0.3061,
+          "text": "hundred"
+        },
+        {
+          "t": 59.3522,
+          "dur": 0.4209,
+          "text": "thousand"
+        },
+        {
+          "t": 59.7859,
+          "dur": 0.102,
+          "text": "in"
+        },
+        {
+          "t": 59.9007,
+          "dur": 0.4975,
+          "text": "cash"
+        },
+        {
+          "t": 60.6277,
+          "dur": 0.0255,
+          "text": "a"
+        },
+        {
+          "t": 60.666,
+          "dur": 0.4847,
+          "text": "house"
+        },
+        {
+          "t": 61.4185,
+          "dur": 0.153,
+          "text": "and"
+        },
+        {
+          "t": 61.5843,
+          "dur": 0.1275,
+          "text": "an"
+        },
+        {
+          "t": 61.7247,
+          "dur": 0.574,
+          "text": "S.U.V."
+        },
+        {
+          "t": 62.6303,
+          "dur": 0.3571,
+          "text": "building"
+        },
+        {
+          "t": 63.0002,
+          "dur": 0.051,
+          "text": "a"
+        },
+        {
+          "t": 63.064,
+          "dur": 0.2806,
+          "text": "whole"
+        },
+        {
+          "t": 63.3573,
+          "dur": 0.3827,
+          "text": "golden"
+        },
+        {
+          "t": 63.7527,
+          "dur": 0.5867,
+          "text": "generation"
+        },
+        {
+          "t": 64.3522,
+          "dur": 0.5357,
+          "text": "together"
+        }
+      ]
+    },
+    {
+      "id": "b06",
+      "mp3": "audio/vo/b06.mp3",
+      "voStart": 66.018,
+      "voEnd": 78.114,
+      "voDuration": 12.096,
+      "tStart": 66.018,
+      "tEnd": 78.364,
+      "gapAfter": 0.25,
+      "text": "Yet when the trophy was lifted, one revelation rocked chess. The chief strategist behind the new champion had previously been banned by FIDE. This is the full story.",
+      "words": [
+        {
+          "t": 66.119,
+          "dur": 0.2551,
+          "text": "Yet"
+        },
+        {
+          "t": 66.3869,
+          "dur": 0.1275,
+          "text": "when"
+        },
+        {
+          "t": 66.5272,
+          "dur": 0.0765,
+          "text": "the"
+        },
+        {
+          "t": 66.6165,
+          "dur": 0.4337,
+          "text": "trophy"
+        },
+        {
+          "t": 67.0629,
+          "dur": 0.1913,
+          "text": "was"
+        },
+        {
+          "t": 67.267,
+          "dur": 0.4337,
+          "text": "lifted"
+        },
+        {
+          "t": 67.943,
+          "dur": 0.3061,
+          "text": "one"
+        },
+        {
+          "t": 68.2619,
+          "dur": 0.625,
+          "text": "revelation"
+        },
+        {
+          "t": 68.8996,
+          "dur": 0.2679,
+          "text": "rocked"
+        },
+        {
+          "t": 69.1802,
+          "dur": 0.5612,
+          "text": "chess"
+        },
+        {
+          "t": 70.6226,
+          "dur": 0.153,
+          "text": "The"
+        },
+        {
+          "t": 70.7884,
+          "dur": 0.3061,
+          "text": "chief"
+        },
+        {
+          "t": 71.1073,
+          "dur": 0.5995,
+          "text": "strategist"
+        },
+        {
+          "t": 71.7195,
+          "dur": 0.3571,
+          "text": "behind"
+        },
+        {
+          "t": 72.0894,
+          "dur": 0.0638,
+          "text": "the"
+        },
+        {
+          "t": 72.166,
+          "dur": 0.153,
+          "text": "new"
+        },
+        {
+          "t": 72.3318,
+          "dur": 0.5102,
+          "text": "champion"
+        },
+        {
+          "t": 72.8548,
+          "dur": 0.1786,
+          "text": "had"
+        },
+        {
+          "t": 73.046,
+          "dur": 0.6122,
+          "text": "previously"
+        },
+        {
+          "t": 73.671,
+          "dur": 0.2041,
+          "text": "been"
+        },
+        {
+          "t": 73.8879,
+          "dur": 0.3699,
+          "text": "banned"
+        },
+        {
+          "t": 74.2705,
+          "dur": 0.1403,
+          "text": "by"
+        },
+        {
+          "t": 74.4236,
+          "dur": 0.523,
+          "text": "FIDE"
+        },
+        {
+          "t": 75.8267,
+          "dur": 0.2806,
+          "text": "This"
+        },
+        {
+          "t": 76.12,
+          "dur": 0.1275,
+          "text": "is"
+        },
+        {
+          "t": 76.2603,
+          "dur": 0.102,
+          "text": "the"
+        },
+        {
+          "t": 76.3751,
+          "dur": 0.2806,
+          "text": "full"
+        },
+        {
+          "t": 76.6685,
+          "dur": 0.5612,
+          "text": "story"
+        }
+      ]
+    }
+  ]
+}
