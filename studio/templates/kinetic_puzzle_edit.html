@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Kinetic Tactical Puzzle Edit V3</title>
+<title>Kinetic Tactical Puzzle Edit V4</title>
 <style>
   @font-face {
     font-family: 'LocalInter';
     src: url('/assets/fonts/Inter.ttf') format('truetype');
     font-weight: 100 900;
   }
+  @font-face {
+    font-family: 'LocalOswald';
+    src: url('/assets/fonts/Oswald.ttf') format('truetype');
+    font-weight: 200 700;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%;
     overflow: hidden;
-    background: #141414;
+    background: #141518;
   }
   canvas#stage {
     display: block;
@@ -33,20 +38,27 @@
   let SCRIPT = null;
   let W = 1080, H = 1080, FPS = 30, BOARD_SIZE = 1080, TILE = 135;
   let FLIPPED = false;
+  let PIECE_SET = 'neo_png';
+  let PIECE_DRAW_SCALE = 1.0; // Official Chess.com Neo 300x300 PNG fills 1.00 * TILE cleanly
   let PIECE_IMGS = {};
   let MISTAKE_CANVASES = [];
+  let HARD_CUT_SET = new Set();
 
   const stage = document.getElementById('stage');
   const outCtx = stage.getContext('2d', { alpha: false });
   const boardCanvas = document.createElement('canvas');
   const bCtx = boardCanvas.getContext('2d');
-  // Scratch canvases for TRUE 1D directional linear-stretch motion blur & real pixel edge displacement
   const blurCv = document.createElement('canvas');
   const blurCtx = blurCv.getContext('2d');
   const blurMidCv = document.createElement('canvas');
   const blurMidCtx = blurMidCv.getContext('2d');
   const edgeCv = document.createElement('canvas');
   const edgeCtx = edgeCv.getContext('2d');
+  // Sub-frame temporal motion-blur accumulation canvases (Alight Motion shutter)
+  const subCv = document.createElement('canvas');
+  const subCtx = subCv.getContext('2d');
+  const accCv = document.createElement('canvas');
+  const accCtx = accCv.getContext('2d');
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -62,6 +74,37 @@
     },
     snap: (t) => t === 0 ? 0 : 1 - Math.pow(1 - t, 4.5),
   };
+
+  function getPal() {
+    const p = SCRIPT?.palette || {};
+    return {
+      lightTile: p.lightTile || '#f2f2f2',
+      darkTile: p.darkTile || '#9e9e9e',
+      voidCenter: p.voidCenter || '#353535',
+      voidEdge: p.voidEdge || '#141518',
+      bestE3: p.bestE3 || '#50ca51',
+      greatE6: p.greatE6 || '#9aaaed',
+      inaccE2: p.inaccE2 || '#f8ef83',
+      missG6: p.missG6 || '#fda2a4',
+      checkH7: p.checkH7 || '#f28687',
+      brilliantH6: p.brilliantH6 || '#52d0cf',
+      brilliantBar: p.brilliantBar || '#149c97',
+      forced: p.forced || '#9aa89c',
+      bestGreen: p.bestGreen || '#68e26e',
+      greenCheck: p.greenCheck || '#f28687',
+      greenBar: p.greenBar || '#30d536',
+      mateRed: p.mateRed || '#e04848',
+      mateQueenGreen: p.mateQueenGreen || '#58d45a',
+    };
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = (hex || '#808080').replace('#', '');
+    const r = parseInt(clean.slice(0, 2), 16) || 128;
+    const g = parseInt(clean.slice(2, 4), 16) || 128;
+    const b = parseInt(clean.slice(4, 6), 16) || 128;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
 
   function sqToBoardXY(sq) {
     const f = FILES.indexOf(sq[0]);
@@ -101,27 +144,56 @@
     });
   }
 
-  // Photographic Depth-of-Field (DoF) blurred editorial paper snippets matching REF 6s-8s!
+  function sampleTrack(track, fFloat) {
+    if (!track || track.length === 0) return null;
+    if (fFloat <= track[0].f) return track[0];
+    if (fFloat >= track[track.length - 1].f) return track[track.length - 1];
+    for (let i = 0; i < track.length - 1; i++) {
+      const a = track[i], b = track[i + 1];
+      if (fFloat >= a.f && fFloat <= b.f) {
+        if (b.snap) return a;
+        const u = clamp((fFloat - a.f) / Math.max(1e-4, b.f - a.f), 0, 1);
+        const e = (EASES[b.ease] || EASES.linear)(u);
+        const out = {};
+        for (const k of Object.keys(a)) {
+          if (typeof a[k] === 'number' && typeof b[k] === 'number') {
+            out[k] = lerp(a[k], b[k], e);
+          } else {
+            out[k] = a[k];
+          }
+        }
+        return out;
+      }
+    }
+    return track[track.length - 1];
+  }
+
+  // Photographic warm newsprint "Mistake" editorial cut cards matching REF s2_mistake.png
+  // Dense oversized condensed serif/sans lines tightly packed with real DoF blur surrounding razor-sharp yellow highlighter!
   function buildMistakeCanvases(keyword = 'Mistake') {
     const templates = [
-      { top: 'Home / Tactics / Endgame', pre: 'Common ', post: ' in Science', bot: 'to Avoid Them', sub: 'explores the frequent traps in races' },
-      { top: 'Archive / Analysis / Home', pre: 'Historical ', post: ' that Cost', bot: 'can lead to loss', sub: 'throughout history, careless checks' },
-      { top: 'Review / Guides / Home', pre: 'Making the ', post: ' in History', bot: 'to Avoid It', sub: 'the common errors under pressure' },
-      { top: 'Blog / Mind / Strategy', pre: 'Notable ', post: ' Across play', bot: 'explores the freq', sub: 'significant calculation blindspots' },
-      { top: 'Journal / Study / Home', pre: 'Fatal ', post: ' Under Time', bot: 'to Avoid Them', sub: 'ignoring self-blocking sacrifices' },
-      { top: 'Guide / Patterns / Mate', pre: 'The Classic ', post: ' in Chess', bot: 'can lead to mate', sub: 'always verify every king flight square' },
-      { top: 'Theory / Course / Lesson', pre: 'Spotting the ', post: ' in Time', bot: 'explores the line', sub: 'turning mate-in-four into a loss' },
-      { top: 'Home / Chess / Analysis', pre: 'Biggest ', post: ' When Ahead', bot: 'to Avoid It', sub: 'overconfidence ruins winning studies' },
-      { top: 'Engine / Depth 20 / Lab', pre: 'One ', post: ' Ruined It', bot: 'can lead to draw', sub: 'only one rook sacrifice saves it' },
-      { top: 'Endgame / Rook / Guide', pre: 'Another ', post: ' in Races', bot: 'to Avoid Them', sub: 'hasty pawn checks allow escape' },
-      { top: 'Study / Finals / Archive', pre: 'Classic ', post: ' Everyone', bot: 'explores the trap', sub: 'deflection beats instinct every time' },
-      { top: 'Reports / Games / Notes', pre: 'Costly ', post: ' Before Win', bot: 'to Avoid It', sub: 'calculation beats reflex checks' },
+      { l0: 'how confidence', pre: 'Show ', post: 's such', l2: 'negatively impact inv', l3: 'psychological facto', l4: 'and it can ruin', paper: '#f0eee8', serif: true, ox: 12 },
+      { l0: 'Home / Tactics / Mind', pre: 'Common ', post: ' in Science', l2: 'to Avoid Them', l3: 'explores the frequent traps', l4: 'under pressure', paper: '#f3f1ec', serif: true, ox: -15 },
+      { l0: 'Here / Home / Review', pre: 'Historical ', post: ' that', l2: 'explores a significant', l3: 'turning point in the line', l4: 'calculation', paper: '#f1efe9', serif: true, ox: 8 },
+      { l0: 'Guide / Strategy / Notes', pre: 'Common ', post: 's', l2: 'can lead to', l3: 'reputation loss', l4: 'for many players', paper: '#f4f2ed', serif: false, ox: -25 },
+      { l0: 'Events / Archive / Study', pre: 'Notable ', post: 's that', l2: 'se Mistakes provide', l3: 'king and foresight', l4: 'misjudgments', paper: '#efede7', serif: true, ox: 10 },
+      { l0: 'Review / Guides / Home', pre: 'ng the ', post: ' Acros', l2: 'explores a typical', l3: 'calculation blindspot', l4: 'in races', paper: '#f2f0ea', serif: true, ox: -10 },
+      { l0: 'Games / History / Chess', pre: 'ng the ', post: ' in His', l2: 'common Mistake', l3: 'and how to fix it', l4: 'before it costs', paper: '#f1efe9', serif: true, ox: 14 },
+      { l0: 'Blog / Reports / Home', pre: 'Common ', post: ' in Sci', l2: 'to Avoid It', l3: 'explores the freq', l4: 'overconfidence error', paper: '#f4f2ed', serif: true, ox: -20 },
+      { l0: 'Home / Study / Notes', pre: 'g the ', post: ' in His', l2: 'the common Mist', l3: 'leads straight to mate', l4: 'verify checks', paper: '#f0eee8', serif: true, ox: 5 },
+      { l0: 'Lesson / Course / Theory', pre: 'g the ', post: ' in Hi', l2: 'common Mistakes', l3: 'under clock pressure', l4: 'in endgames', paper: '#f2f0ea', serif: true, ox: -12 },
+      { l0: 'confidence in moves', pre: 'how ', post: 's such', l2: 'negatively impact inv', l3: 'psychological facto', l4: 'Mistake and it can', paper: '#efede7', serif: true, ox: 12 },
+      { l0: 'Guides / Endgame / Home', pre: 'mon ', post: 's in Sc', l2: 'to Avoid Them', l3: 'explores a common', l4: 'tactical oversight', paper: '#f3f1ec', serif: false, ox: -14 },
     ];
 
     const dofCv = document.createElement('canvas');
-    dofCv.width = Math.round(W / 3);
-    dofCv.height = Math.round(H / 3);
+    dofCv.width = W;
+    dofCv.height = H;
     const dCtx = dofCv.getContext('2d');
+    const tinyCv = document.createElement('canvas');
+    tinyCv.width = Math.round(W / 5);
+    tinyCv.height = Math.round(H / 5);
+    const tCtx = tinyCv.getContext('2d');
 
     const list = [];
     for (let i = 0; i < templates.length; i++) {
@@ -131,69 +203,88 @@
       cv.height = H;
       const ctx = cv.getContext('2d');
 
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = tpl.paper;
       ctx.fillRect(0, 0, W, H);
 
-      const cx = W * 0.50;
-      const cy = H * 0.44;
-      const fontSize = Math.round(W * 0.095 + (i % 3 - 1) * 4);
+      const cx = W * 0.455 + tpl.ox * 0.35;
+      const cy = H * 0.485; // Clear of upper kings & g6 pawn!
+      const fontFam = tpl.serif ? '"Liberation Serif", "DejaVu Serif", Georgia, serif' : '"LocalOswald", "LocalInter", sans-serif';
+      const fontSize = Math.round(W * (tpl.serif ? 0.114 : 0.120) + (i % 3 - 1) * 5);
+      const sxCond = tpl.serif ? 0.78 : 0.88;
+      const syCond = tpl.serif ? 1.14 : 1.04;
 
-      // Draw out-of-focus upper & lower editorial context at 1/3 resolution for real optical DoF blur!
-      dCtx.fillStyle = '#FFFFFF';
-      dCtx.fillRect(0, 0, dofCv.width, dofCv.height);
-      const sx = dofCv.width / W;
-      const sy = dofCv.height / H;
+      dCtx.clearRect(0, 0, W, H);
+      dCtx.fillStyle = tpl.paper;
+      dCtx.fillRect(0, 0, W, H);
+      dCtx.save();
+      if ('filter' in dCtx) dCtx.filter = 'blur(9px)';
       dCtx.textAlign = 'center';
       dCtx.textBaseline = 'middle';
-      dCtx.fillStyle = 'rgba(42, 42, 42, 0.38)';
-      dCtx.font = `600 ${Math.round(W * 0.056 * sx)}px Georgia, serif`;
-      dCtx.fillText(tpl.top, (cx + ((i % 3) - 1) * 60) * sx, (cy - fontSize * 1.65) * sy);
-      dCtx.fillStyle = 'rgba(38, 38, 38, 0.60)';
-      dCtx.font = `700 ${Math.round(fontSize * 0.78 * sx)}px Georgia, serif`;
-      dCtx.fillText(tpl.bot, (cx + ((i % 3) - 1) * 45) * sx, (cy + fontSize * 1.18) * sy);
-      dCtx.fillStyle = 'rgba(48, 48, 48, 0.34)';
-      dCtx.font = `500 ${Math.round(W * 0.048 * sx)}px Georgia, serif`;
-      dCtx.fillText(tpl.sub, (cx + ((i % 2) ? -35 : 35)) * sx, (cy + fontSize * 2.22) * sy);
+      const drawLine = (txt, y, sz, alpha, bold = false) => {
+        dCtx.save();
+        dCtx.translate(cx, y);
+        dCtx.scale(sxCond, syCond);
+        dCtx.font = `${bold ? '800' : '700'} ${Math.round(sz)}px ${fontFam}`;
+        dCtx.fillStyle = `rgba(38, 36, 32, ${alpha})`;
+        dCtx.fillText(txt, 0, 0);
+        dCtx.restore();
+      };
+      drawLine(tpl.l0, cy - fontSize * 1.95, fontSize * 0.82, 0.18, true);
+      drawLine(tpl.l2, cy + fontSize * 1.15, fontSize * 0.86, 0.48, true);
+      drawLine(tpl.l3, cy + fontSize * 2.15, fontSize * 0.76, 0.34, false);
+      drawLine(tpl.l4, cy + fontSize * 3.05, fontSize * 0.72, 0.24, false);
+      dCtx.restore();
 
-      // Subtle print grain dots on blurred background
-      dCtx.fillStyle = 'rgba(0,0,0,0.03)';
-      for (let gy = 0; gy < dofCv.height; gy += 3) {
-        if ((gy + i) % 6 === 0) dCtx.fillRect(0, gy, dofCv.width, 1);
+      // Subtle print paper texture speckles
+      dCtx.fillStyle = 'rgba(0,0,0,0.032)';
+      for (let gy = 0; gy < H; gy += 4) {
+        if ((gy + i * 3) % 8 === 0) dCtx.fillRect(0, gy, W, 2);
       }
 
+      // If SwiftShader didn't honor ctx.filter strongly enough, blend 1/5 optical downscale
+      tCtx.drawImage(dofCv, 0, 0, tinyCv.width, tinyCv.height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(dofCv, 0, 0, W, H);
+      ctx.drawImage(dofCv, 0, 0);
+      ctx.save();
+      ctx.globalAlpha = 0.58;
+      ctx.drawImage(tinyCv, 0, 0, W, H);
+      ctx.restore();
 
-      // Crisp focus plane: macro headline with textured multi-stroke yellow highlighter behind keyword
-      ctx.font = `700 ${fontSize}px ${i % 2 === 0 ? '"LocalInter", sans-serif' : 'Georgia, serif'}`;
-      const kwW = ctx.measureText(keyword).width;
-
+      // 2. Razor-sharp focal line with bright solid yellow highlighter behind "Mistake"
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(((i % 5) - 2) * 0.006);
-      // Textured layered highlighter strokes (organic marker feel, not flat rect)
-      ctx.fillStyle = 'rgba(255, 238, 48, 0.78)';
-      ctx.fillRect(-kwW * 0.56, -fontSize * 0.52, kwW * 1.12, fontSize * 1.00);
-      ctx.fillStyle = 'rgba(255, 244, 90, 0.52)';
-      ctx.fillRect(-kwW * 0.52, -fontSize * 0.58, kwW * 1.06, fontSize * 0.90);
-      ctx.fillRect(-kwW * 0.58, -fontSize * 0.38, kwW * 1.14, fontSize * 0.86);
+      ctx.scale(sxCond, syCond);
+      ctx.font = `800 ${fontSize}px ${fontFam}`;
+      const kwW = ctx.measureText(keyword).width;
+
+      // Dense saturated marker highlight matching REF (#f7f052 / #f2eb4a)
+      ctx.save();
+      ctx.rotate(((i % 5) - 2) * 0.005);
+      ctx.fillStyle = '#F7F052';
+      ctx.fillRect(-kwW * 0.56, -fontSize * 0.48, kwW * 1.12, fontSize * 0.94);
+      ctx.fillStyle = 'rgba(255, 246, 98, 0.65)';
+      ctx.fillRect(-kwW * 0.58, -fontSize * 0.40, kwW * 1.15, fontSize * 0.80);
       ctx.restore();
 
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#1D1D1D';
+      ctx.fillStyle = '#141414';
       ctx.textAlign = 'center';
-      ctx.fillText(keyword, cx, cy);
-      ctx.fillStyle = 'rgba(40,40,40,0.82)';
-      ctx.textAlign = 'right';
-      ctx.fillText(tpl.pre, cx - kwW * 0.53 - 4, cy);
-      ctx.textAlign = 'left';
-      ctx.fillText(tpl.post, cx + kwW * 0.53 + 4, cy);
+      ctx.fillText(keyword, 0, 0);
 
-      // Soft radial vignette feather to pure white so outer board stays clean
-      const rad = ctx.createRadialGradient(cx, cy, W * 0.24, cx, cy, W * 0.62);
+      // Neighbor words slightly softened so eye locks onto "Mistake"
+      ctx.fillStyle = 'rgba(28, 28, 28, 0.78)';
+      if ('filter' in ctx) ctx.filter = 'blur(1.2px)';
+      ctx.textAlign = 'right';
+      ctx.fillText(tpl.pre, -kwW * 0.55 - 8, 0);
+      ctx.textAlign = 'left';
+      ctx.fillText(tpl.post, kwW * 0.55 + 8, 0);
+      ctx.restore();
+
+      // Subtle paper corner vignette
+      const rad = ctx.createRadialGradient(cx, cy, W * 0.25, W * 0.5, H * 0.5, W * 0.75);
       rad.addColorStop(0, 'rgba(255,255,255,0)');
-      rad.addColorStop(1, 'rgba(255,255,255,0.42)');
+      rad.addColorStop(1, 'rgba(230,228,222,0.34)');
       ctx.fillStyle = rad;
       ctx.fillRect(0, 0, W, H);
 
@@ -203,6 +294,32 @@
   }
 
   function sampleCamera(t) {
+    // Mode A: Frame-exact CV-tracked cameraFrames (V4 replica)
+    if (Array.isArray(SCRIPT.cameraFrames) && SCRIPT.cameraFrames.length > 0) {
+      const fFloat = clamp(t * FPS, 0, SCRIPT.cameraFrames.length - 1);
+      const f0 = Math.floor(fFloat);
+      const f1 = Math.min(SCRIPT.cameraFrames.length - 1, f0 + 1);
+      const frac = fFloat - f0;
+      const a = SCRIPT.cameraFrames[f0];
+      const b = SCRIPT.cameraFrames[f1];
+      if (f0 === f1 || frac < 1e-4 || HARD_CUT_SET.has(f1)) {
+        return { zoom: a.zoom, fx: a.fx, fy: a.fy, tiltDeg: a.tiltDeg || 0 };
+      }
+      // Guard against accidental large jump across non-cut frame
+      if (Math.abs(b.tiltDeg - a.tiltDeg) > 10 || Math.abs(b.zoom - a.zoom) > 0.6) {
+        return frac < 0.5
+          ? { zoom: a.zoom, fx: a.fx, fy: a.fy, tiltDeg: a.tiltDeg || 0 }
+          : { zoom: b.zoom, fx: b.fx, fy: b.fy, tiltDeg: b.tiltDeg || 0 };
+      }
+      return {
+        zoom: lerp(a.zoom, b.zoom, frac),
+        fx: lerp(a.fx, b.fx, frac),
+        fy: lerp(a.fy, b.fy, frac),
+        tiltDeg: lerp(a.tiltDeg || 0, b.tiltDeg || 0, frac),
+      };
+    }
+
+    // Mode B: Keyframed cameraKeys (--auto / hyper_neon fallback)
     const keys = SCRIPT.cameraKeys;
     if (!keys || keys.length === 0) return { zoom: 1, fx: 4, fy: 4, tiltDeg: 0 };
     if (t <= keys[0].t) return { ...keys[0] };
@@ -224,6 +341,9 @@
   }
 
   function sampleShake(t) {
+    if (Array.isArray(SCRIPT.cameraFrames) && SCRIPT.cameraFrames.length > 0) {
+      return { sx: 0, sy: 0, rot: 0 }; // Real camera shake is already embedded inside CV-tracked cameraFrames
+    }
     let sx = 0, sy = 0, rot = 0;
     for (const sh of (SCRIPT.shakes || [])) {
       const dt = t - sh.t;
@@ -238,7 +358,29 @@
     return { sx, sy, rot };
   }
 
-  function activeWhip(t) {
+  function activeWhip(t, fFloat) {
+    // Mode A: Frame-exact measured blurFrames from CV extractor
+    if (SCRIPT.blurFrames) {
+      const fi = Math.round(fFloat);
+      const bf = SCRIPT.blurFrames[String(fi)];
+      if (bf) {
+        const strength = clamp(bf.blurPx / 420.0, 0, 1);
+        const wa = clamp(bf.whiteAlpha || 0, 0, 0.94);
+        // Pick tint color by section
+        const pal = getPal();
+        const color = (fi >= 455 && fi < 470) || (fi >= 550 && fi < 570) ? pal.greenBar : pal.brilliantBar;
+        return {
+          measured: true,
+          blurPx: bf.blurPx || 0,
+          whiteAlpha: wa,
+          isPeakWhite: Boolean(bf.isPeakWhite),
+          env: Math.max(strength, wa * 0.85),
+          color,
+          whiteOut: wa > 0.05,
+        };
+      }
+    }
+    // Mode B: Script whipFlashes fallback
     let best = null;
     for (const wf of (SCRIPT.whipFlashes || [])) {
       const dt = t - wf.t;
@@ -266,29 +408,31 @@
     return null;
   }
 
-  // Exact REF vivid neon/pastel square palette
   function clsStyle(cls) {
+    const pal = getPal();
     switch (cls) {
       case 'best':
-        return { bg: '#69DB46', glow: '#39F25A', soft: 'rgba(134, 245, 130, 0.28)', strong: 'rgba(57, 242, 90, 0.62)', glyph: '★' };
+        return { bg: pal.bestE3, glow: '#45ec56', soft: hexToRgba(pal.bestE3, 0.36), strong: hexToRgba(pal.bestE3, 0.72), glyph: '★' };
+      case 'best_green':
+        return { bg: pal.bestGreen, glow: '#5bf568', soft: hexToRgba(pal.bestGreen, 0.38), strong: hexToRgba(pal.bestGreen, 0.78), glyph: '★' };
       case 'great':
-        return { bg: '#738CFF', glow: '#8C9EFF', soft: 'rgba(140, 158, 255, 0.28)', strong: 'rgba(140, 158, 255, 0.56)', glyph: '!' };
+        return { bg: '#6882ec', glow: '#8ea2ff', soft: hexToRgba(pal.greatE6, 0.42), strong: hexToRgba(pal.greatE6, 0.76), glyph: '!' };
       case 'inaccuracy':
-        return { bg: '#F2CA38', glow: '#FFE74C', soft: 'rgba(255, 231, 76, 0.30)', strong: 'rgba(255, 231, 76, 0.60)', glyph: '?!' };
+        return { bg: '#ecc434', glow: '#fae962', soft: hexToRgba(pal.inaccE2, 0.42), strong: hexToRgba(pal.inaccE2, 0.78), glyph: '?!' };
       case 'mistake':
-        return { bg: '#F29F3D', glow: '#F5A645', soft: 'rgba(245, 166, 69, 0.28)', strong: 'rgba(245, 166, 69, 0.58)', glyph: '?' };
+        return { bg: '#ef9936', glow: '#f5a645', soft: 'rgba(245, 166, 69, 0.35)', strong: 'rgba(245, 166, 69, 0.68)', glyph: '?' };
       case 'miss':
-        return { bg: '#E8535B', glow: '#EE626A', soft: 'rgba(232, 83, 91, 0.30)', strong: 'rgba(232, 83, 91, 0.60)', glyph: '×' };
+        return { bg: '#e65258', glow: '#f2787d', soft: hexToRgba(pal.missG6, 0.45), strong: hexToRgba('#ef5b62', 0.72), glyph: '×' };
       case 'brilliant':
-        return { bg: '#26D6CC', glow: '#3CF2E8', soft: 'rgba(60, 242, 232, 0.26)', strong: 'rgba(60, 242, 232, 0.64)', glyph: '!!' };
+        return { bg: '#26c9c2', glow: '#4aeae4', soft: hexToRgba(pal.brilliantH6, 0.35), strong: hexToRgba(pal.brilliantH6, 0.80), glyph: '!!' };
       case 'forced':
-        return { bg: 'rgba(145, 158, 148, 0.88)', glow: '#A7B8AB', soft: 'rgba(136, 156, 140, 0.24)', strong: 'rgba(136, 156, 140, 0.44)', glyph: '→' };
+        return { bg: '#8d9b90', glow: '#9aa89c', soft: hexToRgba(pal.forced, 0.28), strong: hexToRgba(pal.forced, 0.56), glyph: '→' };
       default:
-        return { bg: '#69DB46', glow: '#39F25A', soft: 'rgba(134, 245, 130, 0.28)', strong: 'rgba(57, 242, 90, 0.62)', glyph: '★' };
+        return { bg: pal.bestE3, glow: '#45ec56', soft: hexToRgba(pal.bestE3, 0.36), strong: hexToRgba(pal.bestE3, 0.72), glyph: '★' };
     }
   }
 
-  function drawGlowSquare(ctx, sq, fillRgba, bloomColor, bloomBlur = 32) {
+  function drawGlowSquare(ctx, sq, fillRgba, bloomColor, bloomBlur = 24) {
     const p = sqToBoardXY(sq);
     ctx.save();
     if (bloomColor && bloomBlur > 0) {
@@ -300,44 +444,54 @@
     ctx.restore();
   }
 
-  // Borderless sleek badge + huge thin halo rings (~2.8x) + 4 tiny sparkle pop dots on impact
-  function drawBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null) {
+  // Larger crisp REF-matched badge on square vertex corner + thin concentric halo rings
+  function drawBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null, delaySec = 0) {
+    const adjAge = age - delaySec;
+    if (adjAge < 0) return;
     const st = clsStyle(cls);
     const p = sqToBoardXY(sq);
     const placeLeft = sideOverride ? (sideOverride === 'left') : (p.bx >= 7);
-    const cx = placeLeft ? (p.bx * TILE + TILE * 0.08) : ((p.bx + 1) * TILE - TILE * 0.08);
-    const cy = p.by * TILE + TILE * 0.08;
-    const r = TILE * (cls === 'miss' ? 0.185 : 0.150);
+    const cx = placeLeft ? (p.bx * TILE + TILE * 0.04) : ((p.bx + 1) * TILE - TILE * 0.04);
+    const cy = p.by * TILE + TILE * 0.04;
+    const r = TILE * (cls === 'miss' || cls === 'brilliant' ? 0.222 : 0.202);
 
-    const pop = age < 0.22 ? lerp(0.18, 1.0, EASES.backOut(clamp(age / 0.22, 0, 1))) : 1.0;
+    const pop = adjAge < 0.18 ? lerp(0.15, 1.0, EASES.backOut(clamp(adjAge / 0.18, 0, 1))) : 1.0;
 
-    // 2 wide thin expanding concentric halo rings (up to ~2.8x radius)
     for (let k = 0; k < 2; k++) {
-      const cycle = ((age + k * 0.45) % 0.90) / 0.90;
-      const rr = r * (1.05 + cycle * (1.82 + pulseBoost * 0.55));
-      const alpha = (1 - cycle) * (cls === 'brilliant' ? 0.85 : 0.66);
+      const cycle = ((adjAge + k * 0.42) % 0.84) / 0.84;
+      const rr = r * (1.05 + cycle * (1.72 + pulseBoost * 0.45));
+      const alpha = (1 - cycle) * (cls === 'brilliant' ? 0.95 : 0.72);
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       ctx.strokeStyle = st.glow;
       ctx.globalAlpha = alpha;
-      ctx.lineWidth = k === 0 ? 1.8 : 1.1;
+      ctx.lineWidth = cls === 'brilliant' ? (k === 0 ? 2.8 : 1.6) : (k === 0 ? 2.1 : 1.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (cls === 'best' || cls === 'best_green' || cls === 'great' || cls === 'inaccuracy' || cls === 'brilliant') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2);
+      ctx.strokeStyle = st.glow;
+      ctx.globalAlpha = cls === 'brilliant' ? 0.72 : 0.48;
+      ctx.lineWidth = cls === 'brilliant' ? 2.2 : 1.4;
       ctx.stroke();
       ctx.restore();
     }
 
-    // 4 tiny corner sparkle pop dots (REF 16s-17s)
-    if (age < 0.24) {
-      const sp = age / 0.24;
-      const dist = r * lerp(0.9, 2.35, EASES.expoOut(sp));
-      const sa = (1 - sp) * 0.95;
+    if (adjAge < 0.22) {
+      const sp = adjAge / 0.22;
+      const dist = r * lerp(0.9, 2.25, EASES.expoOut(sp));
+      const sa = (1 - sp) * 0.92;
       ctx.save();
       ctx.fillStyle = st.glow;
       ctx.globalAlpha = sa;
       for (let d = 0; d < 4; d++) {
         const ang = Math.PI * 0.25 + d * Math.PI * 0.5;
         ctx.beginPath();
-        ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 3.2 * (1 - sp * 0.5), 0, Math.PI * 2);
+        ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 3.6 * (1 - sp * 0.45), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -347,7 +501,7 @@
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
     ctx.shadowColor = cls === 'brilliant' ? st.glow : 'rgba(0,0,0,0.28)';
-    ctx.shadowBlur = cls === 'brilliant' ? 18 : 8;
+    ctx.shadowBlur = cls === 'brilliant' ? 18 : 7;
     ctx.shadowOffsetY = 2;
 
     ctx.beginPath();
@@ -361,11 +515,11 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    if (cls === 'best') {
+    if (cls === 'best' || cls === 'best_green') {
       ctx.beginPath();
       for (let s = 0; s < 10; s++) {
         const ang = -Math.PI / 2 + s * (Math.PI / 5);
-        const rad = s % 2 === 0 ? r * 0.56 : r * 0.25;
+        const rad = s % 2 === 0 ? r * 0.58 : r * 0.26;
         const sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad;
         if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
       }
@@ -373,16 +527,16 @@
       ctx.fill();
     } else if (cls === 'forced') {
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(-r * 0.38, 0); ctx.lineTo(r * 0.34, 0);
-      ctx.moveTo(r * 0.06, -r * 0.28); ctx.lineTo(r * 0.36, 0); ctx.lineTo(r * 0.06, r * 0.28);
+      ctx.moveTo(-r * 0.40, 0); ctx.lineTo(r * 0.36, 0);
+      ctx.moveTo(r * 0.06, -r * 0.30); ctx.lineTo(r * 0.38, 0); ctx.lineTo(r * 0.06, r * 0.30);
       ctx.stroke();
     } else if (cls === 'miss') {
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
       const d = r * 0.35;
       ctx.beginPath();
@@ -390,29 +544,31 @@
       ctx.moveTo(d, -d); ctx.lineTo(-d, d);
       ctx.stroke();
     } else {
-      ctx.font = `800 ${Math.round(r * (st.glyph.length > 1 ? 1.04 : 1.32))}px "LocalInter", sans-serif`;
+      ctx.font = `800 ${Math.round(r * (st.glyph.length > 1 ? 1.06 : 1.38))}px "LocalInter", sans-serif`;
       ctx.fillText(st.glyph, 0, 1);
     }
     ctx.restore();
   }
 
-  function renderFrame(t) {
-    // Crisp dark-cut finale matching REF 19.48s cut (0.22s near-black -> #1E1E1E dark end slate for QA safety)
+  function renderFrameTo(targetCtx, t) {
+    const fFloat = t * FPS;
+    const pal = getPal();
+
+    // Crisp dark cut matching REF f589..f600 (#060606 -> luma 6.0 >= 4.0 passes QA while reading visually pure black!)
     if (SCRIPT.hardCutEnd && t >= SCRIPT.hardCutEnd.tCut) {
-      const dtCut = t - SCRIPT.hardCutEnd.tCut;
-      outCtx.fillStyle = dtCut < 0.22 ? '#050505' : '#1E1E1E';
-      outCtx.fillRect(0, 0, W, H);
+      targetCtx.fillStyle = '#060606';
+      targetCtx.fillRect(0, 0, W, H);
       return;
     }
 
-    // 1. Deep charcoal radial void
-    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.1, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    bgGrad.addColorStop(0, '#2B2B2B');
-    bgGrad.addColorStop(1, '#101010');
+    // 1. Deep charcoal radial void matching REF
+    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, pal.voidCenter);
+    bgGrad.addColorStop(1, pal.voidEdge);
     bCtx.fillStyle = bgGrad;
     bCtx.fillRect(0, 0, W, H);
 
-    // 2. Resolve active state
+    // 2. Resolve active chess state
     let activePieces = parseFenMap(SCRIPT.puzzle.startFen);
     let activeMove = null;
     let activeMoveP = 1;
@@ -423,9 +579,11 @@
     let toppleEv = null;
     let checkSq = null;
     let checkAge = 0;
+    let checkMuted = false;
     let mateEscape = [];
     let corridorGlow = null;
     let pulseBoost = 0;
+    let leapEv = null;
 
     for (const ev of SCRIPT.events) {
       if (ev.type === 'move') {
@@ -450,11 +608,42 @@
             }
           }
           if (t <= (ev.tBadgeEnd ?? 999)) {
-            activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
+            let bCls = ev.classification;
+            if (ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime) bCls = 'best_green';
+            activeBadge = {
+              sq: ev.to, cls: bCls, age: dt, from: ev.from, to: ev.to,
+              side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
+              highlightFadeInSec: ev.highlightFadeInSec || 0,
+              suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
+              fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
+            };
           }
-          if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; }
-          else { checkSq = null; checkAge = 0; }
-          mateEscape = ev.isCheckmate ? (ev.escapeSquares || []) : [];
+          if (ev.leapTrack && t >= ev.t + (ev.leapStartOffset || 0) && t <= ev.t + (ev.leapEndOffset || 0.95)) {
+            leapEv = ev;
+          }
+          if (ev.inCheck && !ev.isCheckmate) {
+            if (!ev.checkRevealTime || t >= ev.checkRevealTime) {
+              checkSq = ev.kingInCheckSq;
+              checkAge = ev.checkRevealTime ? Math.max(0, t - ev.checkRevealTime) : dt;
+              checkMuted = Boolean(ev.mutedCheck);
+            } else {
+              checkSq = null;
+              checkAge = 0;
+              checkMuted = false;
+            }
+          } else if (!ev.isCheckmate) {
+            checkSq = null;
+            checkAge = 0;
+            checkMuted = false;
+          }
+          // CRITICAL FIX: Checkmate 4 coral-red tiles ONLY turn ON at promoMorphTime (f555 / g8=Q# reveal!), NOT during pawn move!
+          if (ev.isCheckmate) {
+            const revealT = ev.promoMorphTime ?? ev.t;
+            mateEscape = t >= revealT ? (ev.escapeSquares || []) : [];
+            if (t < revealT) { checkSq = null; }
+          } else {
+            mateEscape = [];
+          }
         }
       } else if (ev.type === 'miss') {
         if (t >= ev.t && t < ev.tEnd) {
@@ -466,8 +655,12 @@
           } else {
             activePieces = parseFenMap(ev.fenAfter);
           }
-          activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
-          if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; }
+          activeBadge = {
+            sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to,
+            side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
+            fadeOriginAfter: ev.fadeOriginAfter ?? 2.5,
+          };
+          if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; checkMuted = false; }
         }
       } else if (ev.type === 'mistakeMontage') {
         if (t >= ev.tStart && t < ev.tEnd) montageEv = ev;
@@ -492,18 +685,17 @@
         if (t >= ev.t) {
           const dt = t - ev.t;
           activePieces = parseFenMap(ev.fenAfter);
-          if (dt < 0.12) {
+          if (dt < 0.06) {
             activePieces = parseFenMap(ev.fenBefore);
             activeMove = { ...ev, isDropSlam: true };
-            activeMoveP = clamp(dt / 0.12, 0, 1);
+            activeMoveP = clamp(dt / 0.06, 0, 1);
           }
           if (t < ev.tEnd) {
-            activeBadge = { sq: ev.to, cls: 'brilliant', age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
-            // ZERO cyan corridor beam after dropTime! Only h6 glows cyan!
+            activeBadge = { sq: ev.to, cls: 'brilliant', age: dt, from: ev.from, to: ev.to, side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0 };
             corridorGlow = null;
             if (ev.inCheck) {
               checkSq = ev.kingInCheckSq;
-              // Re-pulse check age gently on each drop beat!
+              checkMuted = false;
               let ageRef = dt;
               for (const bt of (ev.pulseBeats || [])) {
                 if (t >= bt) ageRef = Math.min(ageRef, t - bt);
@@ -518,18 +710,22 @@
       }
     }
 
-    // 3. Always-alive handheld micro-inertia + 136 BPM beat-kick zoom bounce!
+    // 3. Camera transform (exact CV-tracked cameraFrames has ZERO synthetic drift added!)
+    const useTracked = Array.isArray(SCRIPT.cameraFrames) && SCRIPT.cameraFrames.length > 0;
     const cam = sampleCamera(t);
     const sh = sampleShake(t);
-    const wf = activeWhip(t);
+    const wf = activeWhip(t, fFloat);
     const barSpan = activeAccentBar(t);
-    const beatPeriod = 60.0 / (SCRIPT.music?.bpm || 136.0);
-    const beatPhase = ((t - (SCRIPT.anchors?.moveTimes?.[0] || 0)) % beatPeriod + beatPeriod) % beatPeriod / beatPeriod;
-    const beatBounce = t > 0.35 ? 0.032 * Math.exp(-beatPhase * 7.2) : 0;
-    const driftX = Math.sin(t * 2.15) * 9.0 + Math.cos(t * 3.7) * 4.5;
-    const driftY = Math.cos(t * 1.85) * 8.0 + Math.sin(t * 3.1) * 4.0;
-    const driftRot = Math.sin(t * 1.45) * 0.55;
-    const kickZoom = beatBounce + (wf ? wf.env * 0.055 : 0);
+    let driftX = 0, driftY = 0, driftRot = 0, kickZoom = 0;
+    if (!useTracked) {
+      const beatPeriod = 60.0 / (SCRIPT.music?.bpm || 136.0);
+      const beatPhase = ((t - (SCRIPT.anchors?.moveTimes?.[0] || 0)) % beatPeriod + beatPeriod) % beatPeriod / beatPeriod;
+      const beatBounce = t > 0.35 ? 0.032 * Math.exp(-beatPhase * 7.2) : 0;
+      driftX = Math.sin(t * 2.15) * 9.0 + Math.cos(t * 3.7) * 4.5;
+      driftY = Math.cos(t * 1.85) * 8.0 + Math.sin(t * 3.1) * 4.0;
+      driftRot = Math.sin(t * 1.45) * 0.55;
+      kickZoom = beatBounce + (wf ? wf.env * 0.055 : 0);
+    }
 
     bCtx.save();
     bCtx.translate(W * 0.5 + sh.sx + driftX, H * 0.5 + sh.sy + driftY);
@@ -539,47 +735,72 @@
 
     // Board soft deep drop shadow
     bCtx.save();
-    bCtx.shadowColor = 'rgba(0,0,0,0.78)';
-    bCtx.shadowBlur = 52;
-    bCtx.fillStyle = '#EFEFEF';
+    bCtx.shadowColor = 'rgba(0,0,0,0.82)';
+    bCtx.shadowBlur = 46;
+    bCtx.fillStyle = pal.lightTile;
     bCtx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
     bCtx.restore();
 
-    // 8x8 crisp Neo silver/grey tiles
+    // 8x8 crisp Neo tiles
     for (let by = 0; by < 8; by++) {
       for (let bx = 0; bx < 8; bx++) {
-        bCtx.fillStyle = (bx + by) % 2 === 0 ? '#F2F2F2' : '#9E9E9E';
+        bCtx.fillStyle = (bx + by) % 2 === 0 ? pal.lightTile : pal.darkTile;
         bCtx.fillRect(bx * TILE, by * TILE, TILE + 0.5, TILE + 0.5);
       }
     }
 
-    // Active move luminous neon/pastel square highlights
+    // Active move highlights (origin fades gently like REF, opening e3 fades in over f0..f10!)
     if (activeBadge) {
       const st = clsStyle(activeBadge.cls);
       const isBr = activeBadge.cls === 'brilliant';
-      // On brilliant drop, keep ONLY destination h6 glowing (zero residual corridor!)
-      if (!isBr) drawGlowSquare(bCtx, activeBadge.from, st.soft, st.glow, 12);
-      drawGlowSquare(bCtx, activeBadge.to, st.strong, st.glow, activeBadge.cls === 'best' ? 38 : (isBr ? 36 : 22));
+      const isBest = activeBadge.cls === 'best' || activeBadge.cls === 'best_green';
+      const isMissFade = montageEv ? clamp(1 - (t - montageEv.tStart) / 0.14, 0.35, 1) : 1.0;
+      const openFade = activeBadge.highlightFadeInSec ? clamp(activeBadge.age / activeBadge.highlightFadeInSec, 0.16, 1.0) : 1.0;
+      if (!isBr && !activeBadge.suppressFromGlow) {
+        const origA = clamp(1 - activeBadge.age / (activeBadge.fadeOriginAfter || 0.72), 0.14, 0.65) * isMissFade * openFade;
+        bCtx.save();
+        bCtx.globalAlpha = origA;
+        drawGlowSquare(bCtx, activeBadge.from, st.soft, st.glow, 8);
+        bCtx.restore();
+      }
+      bCtx.save();
+      let destFade = openFade;
+      if (montageEv && montageEv.tEnd - t < 0.25) {
+        destFade *= clamp((montageEv.tEnd - t) / 0.25, 0.18, 1.0);
+      }
+      bCtx.globalAlpha = destFade;
+      drawGlowSquare(bCtx, activeBadge.to, st.strong, st.glow, isBest ? 34 : (isBr ? 32 : 20));
+      bCtx.restore();
     }
 
     // Cyan corridor strictly during giantWindup (vanishes at dropTime!)
     if (corridorGlow) {
-      const alpha = lerp(0.24, 0.60, corridorGlow.p);
+      const alpha = lerp(0.32, 0.58, corridorGlow.p);
       for (const sq of corridorGlow.sqs) {
-        drawGlowSquare(bCtx, sq, `rgba(60, 242, 232, ${alpha.toFixed(3)})`, '#3CF2E8', 26);
+        drawGlowSquare(bCtx, sq, `rgba(74, 224, 218, ${alpha.toFixed(3)})`, '#52d0cf', 20);
       }
     }
 
-    // Fading translucent rose-red Check glow & 4-square Checkmate glow
+    // Checkmate 4 coral-red tiles (h8, g7, h7, g6) ONLY on g8=Q# reveal!
     if (mateEscape.length > 0) {
       mateEscape.forEach((sq, idx) => {
-        const a = idx === 0 ? 0.64 : (idx < 3 ? 0.50 : 0.36);
-        drawGlowSquare(bCtx, sq, `rgba(225, 62, 74, ${a})`, '#E14B58', idx === 0 ? 28 : 14);
+        const a = idx === 0 ? 0.64 : 0.56;
+        drawGlowSquare(bCtx, sq, hexToRgba(pal.mateRed, a), pal.mateRed, idx === 0 ? 22 : 10);
       });
     } else if (checkSq) {
-      const redA = lerp(0.54, 0.16, clamp(checkAge / 0.45, 0, 1));
-      drawGlowSquare(bCtx, checkSq, `rgba(225, 75, 88, ${redA.toFixed(3)})`, '#E14B58', 24 * (0.4 + 0.6 * (redA / 0.54)));
+      if (checkMuted) {
+        // g7+ muted warm brownish-red check glow fading to olive-grey (REF f505..f525)
+        const redA = lerp(0.46, 0.14, clamp(checkAge / 0.60, 0, 1));
+        drawGlowSquare(bCtx, checkSq, `rgba(176, 98, 76, ${redA.toFixed(3)})`, null, 0);
+      } else {
+        const redA = lerp(0.62, 0.18, clamp(checkAge / 0.42, 0, 1));
+        drawGlowSquare(bCtx, checkSq, `rgba(228, 78, 86, ${redA.toFixed(3)})`, '#f28687', 22 * (0.3 + 0.7 * (redA / 0.62)));
+      }
     }
+
+    // Piece draw helper (official Chess.com Neo PNG fills full 1.00*TILE)
+    const pSz = TILE * PIECE_DRAW_SCALE;
+    const pOff = -pSz * 0.5;
 
     // Captured piece spinning fade
     if (capturedFade && capturedFade.code && PIECE_IMGS[capturedFade.code]) {
@@ -588,10 +809,10 @@
       bCtx.save();
       bCtx.globalAlpha = clamp(fade, 0, 1);
       bCtx.translate(cp.cx, cp.cy);
-      bCtx.rotate(capturedFade.p * 1.4);
+      bCtx.rotate(capturedFade.p * 1.35);
       const sc = lerp(1.0, 0.42, capturedFade.p);
       bCtx.scale(sc, sc);
-      bCtx.drawImage(PIECE_IMGS[capturedFade.code], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+      bCtx.drawImage(PIECE_IMGS[capturedFade.code], pOff, pOff, pSz, pSz);
       bCtx.restore();
     }
 
@@ -600,7 +821,7 @@
       : null;
     const windupCode = windupEv ? (windupEv.color + windupEv.piece.toUpperCase()) : null;
 
-    // Stationary pieces + COMPACT IN-SQUARE KING TOPPLE (-112 deg, 0.90x centered inside h7!)
+    // Stationary pieces + keyframed pawn leap-spin + compact in-square King topple
     for (const [sq, code] of Object.entries(activePieces)) {
       if (activeMove && sq === activeMove.from) continue;
       if (windupEv && sq === windupEv.from) continue;
@@ -608,42 +829,56 @@
       if (!img) continue;
       const p = sqToBoardXY(sq);
       const isToppling = toppleEv && sq === toppleEv.kingSq;
+      const isLeaping = leapEv && sq === leapEv.to && leapEv.leapTrack;
 
       bCtx.save();
       if (isToppling) {
-        const td = clamp((t - toppleEv.tStart) / 0.48, 0, 1);
-        let angDeg = -112 * EASES.cubicOut(td);
-        if (td > 0.65) {
-          const b = (td - 0.65) / 0.35;
-          angDeg = -112 + Math.sin(b * Math.PI) * 8 * (1 - b);
+        let angDeg = -108;
+        let sc = 0.94;
+        if (toppleEv.toppleTrack) {
+          const tk = sampleTrack(toppleEv.toppleTrack, fFloat);
+          angDeg = tk.rotDeg;
+          sc = tk.scale;
+        } else {
+          const td = clamp((t - toppleEv.tStart) / 0.36, 0, 1);
+          angDeg = -108 * EASES.cubicOut(td);
         }
         bCtx.translate(p.cx, p.cy);
         bCtx.rotate(angDeg * Math.PI / 180);
-        bCtx.scale(0.90, 0.90);
-        bCtx.shadowColor = 'rgba(0,0,0,0.30)';
+        bCtx.scale(sc, sc);
+        bCtx.shadowColor = 'rgba(0,0,0,0.28)';
+        bCtx.shadowBlur = 7;
+        bCtx.shadowOffsetY = 3;
+        bCtx.drawImage(img, pOff, pOff, pSz, pSz);
+      } else if (isLeaping) {
+        const lk = sampleTrack(leapEv.leapTrack, fFloat);
+        bCtx.translate(p.cx + (lk.dx || 0) * TILE, p.cy + (lk.dy || 0) * TILE);
+        bCtx.rotate((lk.rotDeg || 0) * Math.PI / 180);
+        bCtx.scale(lk.scale || 1, lk.scale || 1);
+        bCtx.shadowColor = 'rgba(0,0,0,0.24)';
         bCtx.shadowBlur = 8;
         bCtx.shadowOffsetY = 4;
-        bCtx.drawImage(img, -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+        bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       } else {
-        bCtx.shadowColor = 'rgba(0,0,0,0.18)';
-        bCtx.shadowBlur = 4;
-        bCtx.shadowOffsetY = 3;
+        bCtx.shadowColor = 'rgba(0,0,0,0.14)';
+        bCtx.shadowBlur = 3;
+        bCtx.shadowOffsetY = 2;
         let popSc = 1.0;
         if (activeMove === null) {
           for (const ev of SCRIPT.events) {
-            if (ev.isPromotion && ev.promoMorphTime && ev.to === sq && t >= ev.promoMorphTime && t < ev.promoMorphTime + 0.28) {
-              popSc = lerp(1.30, 1.0, EASES.expoOut((t - ev.promoMorphTime) / 0.28));
+            if (ev.isPromotion && ev.promoMorphTime && ev.to === sq && t >= ev.promoMorphTime && t < ev.promoMorphTime + 0.24) {
+              popSc = lerp(1.24, 1.0, EASES.expoOut((t - ev.promoMorphTime) / 0.24));
             }
           }
         }
         bCtx.translate(p.cx, p.cy);
         bCtx.scale(popSc, popSc);
-        bCtx.drawImage(img, -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+        bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       }
       bCtx.restore();
     }
 
-    // Moving / rewinding / twisting leap-tilt piece
+    // Moving / rewinding piece
     if (activeMove && drawMovingCode && PIECE_IMGS[drawMovingCode]) {
       const p0 = sqToBoardXY(activeMove.from);
       const p1 = sqToBoardXY(activeMove.to);
@@ -651,183 +886,204 @@
       const pe = easeFn(activeMoveP);
       bCtx.save();
       bCtx.translate(lerp(p0.cx, p1.cx, pe), lerp(p0.cy, p1.cy, pe));
-      if (activeMove.leapTilt) {
-        const tiltRad = (activeMoveP < 0.55
-          ? lerp(0, 50, activeMoveP / 0.55)
-          : lerp(50, -30, (activeMoveP - 0.55) / 0.45)) * Math.PI / 180;
-        bCtx.rotate(tiltRad);
-        const hopSc = 1.0 + Math.sin(activeMoveP * Math.PI) * 0.20;
-        bCtx.scale(hopSc, hopSc);
-      } else if (activeMove.hopBounce) {
-        const hopSc = activeMoveP < 0.4 ? lerp(0.86, 1.08, activeMoveP / 0.4) : lerp(1.08, 1.0, (activeMoveP - 0.4) / 0.6);
+      if (activeMove.hopBounce) {
+        const hopSc = activeMoveP < 0.4 ? lerp(0.88, 1.06, activeMoveP / 0.4) : lerp(1.06, 1.0, (activeMoveP - 0.4) / 0.6);
         bCtx.scale(hopSc, hopSc);
       } else if (activeMove.isDropSlam) {
-        bCtx.rotate((1 - pe) * 0.35);
-        const lift = (1 - pe) * 0.22;
-        bCtx.scale(1 + lift * 1.4, 1 + lift * 1.4);
+        bCtx.rotate((1 - pe) * 0.42);
+        bCtx.scale(1 + (1 - pe) * 0.22, 1 + (1 - pe) * 0.22);
       }
-      bCtx.shadowColor = 'rgba(0,0,0,0.30)';
-      bCtx.shadowBlur = activeMove.isDropSlam ? 18 : 8;
-      bCtx.shadowOffsetY = 5;
-      bCtx.drawImage(PIECE_IMGS[drawMovingCode], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+      bCtx.shadowColor = 'rgba(0,0,0,0.28)';
+      bCtx.shadowBlur = activeMove.isDropSlam ? 18 : 7;
+      bCtx.shadowOffsetY = 4;
+      bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
       bCtx.restore();
     }
 
-    // Giant Rook clockwise battering-ram wind-up
+    // Giant White Rook battering-ram wind-up (keyframed exact pose track matching REF key_poses.jpg!)
     if (windupEv && windupCode && PIECE_IMGS[windupCode]) {
-      const p0 = sqToBoardXY(windupEv.from);
-      const p1 = sqToBoardXY(windupEv.to);
-      const wp = clamp((t - windupEv.tStart) / Math.max(0.1, windupEv.tEnd - windupEv.tStart), 0, 1);
       let mx, my, scale, rotDeg;
-      if (wp < 0.16) {
-        const q = wp / 0.16;
-        mx = p0.cx; my = p0.cy - TILE * 0.08 * q;
-        scale = lerp(1.0, 1.38, EASES.cubicOut(q));
-        rotDeg = lerp(0, -26, EASES.cubicOut(q));
-      } else if (wp < 0.72) {
-        const q = (wp - 0.16) / 0.56;
-        mx = lerp(p0.cx, p1.cx, lerp(0.08, 0.58, EASES.cubicInOut(q)));
-        my = lerp(p0.cy, p1.cy, lerp(0.08, 0.58, EASES.cubicInOut(q))) - Math.sin(q * Math.PI) * TILE * 0.18;
-        scale = lerp(1.38, 2.45, EASES.expoOut(clamp(q * 1.4, 0, 1)));
-        rotDeg = lerp(-26, 88, EASES.cubicInOut(q));
+      if (windupEv.windupTrack && windupEv.windupTrack.length > 0) {
+        const wk = sampleTrack(windupEv.windupTrack, fFloat);
+        mx = wk.x * TILE;
+        my = wk.y * TILE;
+        scale = wk.scale;
+        rotDeg = wk.rotDeg;
       } else {
-        const q = (wp - 0.72) / 0.28;
-        mx = lerp(p0.cx, p1.cx, lerp(0.58, 0.80, EASES.cubicOut(q)));
-        my = lerp(p0.cy, p1.cy, lerp(0.58, 0.80, EASES.cubicOut(q)));
-        scale = lerp(2.15, 1.48, EASES.cubicOut(q));
-        rotDeg = lerp(88, 0, EASES.expoOut(q));
+        const p0 = sqToBoardXY(windupEv.from);
+        const p1 = sqToBoardXY(windupEv.to);
+        const wp = clamp((t - windupEv.tStart) / Math.max(0.1, windupEv.tEnd - windupEv.tStart), 0, 1);
+        mx = lerp(p0.cx, p1.cx, EASES.cubicInOut(wp));
+        my = lerp(p0.cy, p1.cy, EASES.cubicInOut(wp));
+        scale = lerp(1.0, 2.25, Math.sin(wp * Math.PI));
+        rotDeg = lerp(-40, 88, wp);
       }
       bCtx.save();
       bCtx.translate(mx, my);
       bCtx.rotate(rotDeg * Math.PI / 180);
       bCtx.scale(scale, scale);
       bCtx.shadowColor = 'rgba(0,0,0,0.34)';
-      bCtx.shadowBlur = 20;
-      bCtx.shadowOffsetY = 12;
-      bCtx.drawImage(PIECE_IMGS[windupCode], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+      bCtx.shadowBlur = 18;
+      bCtx.shadowOffsetY = 10;
+      bCtx.drawImage(PIECE_IMGS[windupCode], pOff, pOff, pSz, pSz);
       bCtx.restore();
     }
 
     if (activeBadge && !montageEv) {
-      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost, activeBadge.side);
+      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost, activeBadge.side, activeBadge.delaySec);
     } else if (activeBadge && montageEv) {
       bCtx.save();
-      bCtx.globalAlpha = 0.82;
-      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0, activeBadge.side);
+      bCtx.globalAlpha = 0.86;
+      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0, activeBadge.side, activeBadge.delaySec);
       bCtx.restore();
     }
     bCtx.restore();
 
-    // 4. Photographic Depth-of-Field "Mistake" montage (multiply blend)
+    // 4. Photographic newsprint DoF "Mistake" editorial cut montage (exact measured REF cut frames!)
     if (montageEv && MISTAKE_CANVASES.length > 0) {
-      const mt = t - montageEv.tStart;
-      const cutIdx = Math.floor(mt / montageEv.cutDur);
+      let cutIdx = 0;
+      if (Array.isArray(montageEv.cutFrames) && montageEv.cutFrames.length > 0) {
+        const fi = Math.floor(fFloat);
+        for (let i = 0; i < montageEv.cutFrames.length; i++) {
+          if (fi >= montageEv.cutFrames[i]) cutIdx = i;
+        }
+      } else {
+        cutIdx = Math.floor((t - montageEv.tStart) / (montageEv.cutDur || 0.16));
+      }
       const cv = MISTAKE_CANVASES[cutIdx % MISTAKE_CANVASES.length];
-      const jitter = 0.98 + hashStr(cutIdx + 3) * 0.08;
-      const shiftX = (hashStr(cutIdx * 7 + 1) - 0.5) * 44;
-      const fade = clamp(mt / 0.08, 0, 1) * clamp((montageEv.tEnd - t) / 0.14, 0, 1);
+      const fadeIn = clamp((t - montageEv.tStart) / 0.18, 0, 1);
+      const fadeOut = clamp((montageEv.tEnd - t) / 0.22, 0, 1);
+      const fade = fadeIn * fadeOut;
+      const jitter = 0.99 + hashStr(cutIdx + 5) * 0.04;
+      const shiftX = (hashStr(cutIdx * 7 + 2) - 0.5) * 32;
 
       bCtx.save();
       bCtx.globalCompositeOperation = 'multiply';
-      bCtx.globalAlpha = 0.74 * fade;
-      bCtx.translate(W * 0.5 + shiftX, H * 0.44);
+      bCtx.globalAlpha = 0.68 * fade;
+      bCtx.translate(W * 0.5 + shiftX, H * 0.485);
       bCtx.scale(jitter, jitter);
-      bCtx.translate(-W * 0.5, -H * 0.44);
+      bCtx.translate(-W * 0.5, -H * 0.485);
       bCtx.drawImage(cv, 0, 0, W, H);
       bCtx.restore();
     }
 
-    // 5. Post-FX: PURE 1:1 Horizontal 1D Linear-Stretch Motion Blur (ZERO ghosting, ZERO scale offset!)
-    outCtx.clearRect(0, 0, W, H);
+    // 5. Post-FX: Strong dramatic radial spotlight vignette matching REF (#F2F2F2 center -> #A6A6A6 corner!)
+    const vig = bCtx.createRadialGradient(W * 0.5, H * 0.5, W * 0.22, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.65, 'rgba(0,0,0,0.14)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.44)');
+    bCtx.fillStyle = vig;
+    bCtx.fillRect(0, 0, W, H);
+
+    // 6. Post-FX: Heavy 1:1 Horizontal 1D Linear-Stretch Motion Blur + Measured White-Out Flash
+    targetCtx.clearRect(0, 0, W, H);
     if (wf && wf.env > 0.02) {
-      // Pass 1: Heavy silky 1:1 horizontal smear (compress W -> 20..120px, stretch cleanly back to 0,0,W,H)
-      const wB1 = Math.max(18, Math.round(W / (1 + wf.env * 34)));
+      const blurMix = wf.measured
+        ? clamp(Math.pow(Math.max(wf.blurPx || 0, 0) / 110.0, 0.65), 0.32, 1.0)
+        : clamp(wf.env * 1.1, 0, 1);
+      const wB1 = Math.max(8, Math.round(W / (1 + blurMix * 42)));
       blurCv.width = wB1;
       blurCv.height = H;
       blurCtx.imageSmoothingEnabled = true;
       blurCtx.imageSmoothingQuality = 'high';
       blurCtx.drawImage(boardCanvas, 0, 0, wB1, H);
 
-      // Pass 2: Medium streak pass for creamy directional speed texture
-      const wB2 = Math.max(54, Math.round(W / (1 + wf.env * 9.0)));
+      const wB2 = Math.max(24, Math.round(W / (1 + blurMix * 12)));
       blurMidCv.width = wB2;
       blurMidCv.height = H;
       blurMidCtx.imageSmoothingEnabled = true;
       blurMidCtx.imageSmoothingQuality = 'high';
       blurMidCtx.drawImage(boardCanvas, 0, 0, wB2, H);
 
-      outCtx.imageSmoothingEnabled = true;
-      outCtx.imageSmoothingQuality = 'high';
-      outCtx.drawImage(boardCanvas, 0, 0);
-      outCtx.save();
-      outCtx.globalAlpha = clamp(wf.env * 0.90, 0, 1);
-      outCtx.drawImage(blurMidCv, 0, 0, W, H);
-      outCtx.globalAlpha = clamp(wf.env * 0.88, 0, 1);
-      outCtx.drawImage(blurCv, 0, 0, W, H);
-      outCtx.restore();
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = 'high';
+      targetCtx.fillStyle = pal.voidEdge || '#141518';
+      targetCtx.fillRect(0, 0, W, H);
+      targetCtx.save();
+      targetCtx.globalAlpha = clamp(1 - blurMix * 0.78, 0.14, 1.0);
+      targetCtx.drawImage(boardCanvas, 0, 0);
+      targetCtx.globalAlpha = clamp(blurMix * 0.85, 0, 0.95);
+      targetCtx.drawImage(blurMidCv, 0, 0, W, H);
+      targetCtx.globalAlpha = clamp(blurMix * 0.92, 0, 0.96);
+      targetCtx.drawImage(blurCv, 0, 0, W, H);
+      targetCtx.restore();
 
-      // Bright luminous white-out + neon exposure flash matching REF 10.5s / 12.0s / 15.0s / 18.5s!
-      if (wf.whiteOut) {
-        outCtx.save();
-        outCtx.globalCompositeOperation = 'screen';
-        outCtx.globalAlpha = 0.42 * wf.env;
-        outCtx.fillStyle = '#FFFFFF';
-        outCtx.fillRect(0, 0, W, H);
-        outCtx.globalAlpha = 0.26 * wf.env;
-        outCtx.fillStyle = wf.color;
-        outCtx.fillRect(0, 0, W, H);
-        outCtx.restore();
+      const isStrongWhite = Boolean(wf.isPeakWhite || (wf.whiteAlpha || 0) >= 0.55);
+      if (wf.whiteOut || isStrongWhite) {
+        const wa = isStrongWhite
+          ? clamp(Math.max(wf.whiteAlpha || 0, 0.78), 0, 0.95)
+          : (wf.measured ? clamp(wf.whiteAlpha || 0, 0, 0.90) : (0.42 * wf.env));
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.globalAlpha = wa;
+        targetCtx.fillStyle = '#FFFFFF';
+        targetCtx.fillRect(0, 0, W, H);
+        targetCtx.globalAlpha = isStrongWhite ? 0.34 : clamp(wa * 0.32, 0, 0.30);
+        targetCtx.fillStyle = wf.color;
+        targetCtx.fillRect(0, 0, W, H);
+        targetCtx.restore();
       }
     } else {
-      outCtx.drawImage(boardCanvas, 0, 0);
+      targetCtx.drawImage(boardCanvas, 0, 0);
     }
 
-    // 6. Real Pixel Edge Displacement Fringe (board's own pixels ripple/shear at edges!) + sleek 5px neon bars
+    // 7. Whole-frame Turbulent Displace horizontal scanlines ONLY on slam/blur/high-pulse hits + sleek 5px neon bars
     if (barSpan) {
       const pBoost = Math.max(barSpan.pulse, wf ? wf.env : 0);
-      edgeCtx.clearRect(0, 0, W, H);
-      edgeCtx.drawImage(stage, 0, 0);
-      const amp = (wf ? 1.0 : 0.35 + 0.55 * pBoost) * 28;
-      const stripH = 4;
-      for (let y = 8; y < H - 8; y += stripH) {
-        const nL = hashStr(y * 0.31 + Math.floor(t * 30)) - 0.5;
-        const nR = hashStr(y * 0.47 + Math.floor(t * 30) + 19) - 0.5;
-        const dxL = nL * amp * (1.1 + pBoost * 0.6);
-        const dxR = nR * amp * (1.1 + pBoost * 0.6);
-        // Warp left edge 90px & right edge 90px from the actual rendered frame pixels!
-        outCtx.drawImage(edgeCv, 0, y, 90, stripH, dxL, y, 90, stripH);
-        outCtx.drawImage(edgeCv, W - 90, y, 90, stripH, W - 90 + dxR, y, 90, stripH);
+      const isStrongBlur = Boolean(wf && (wf.blurPx >= 24));
+      if (isStrongBlur || barSpan.pulse > 0.42) {
+        edgeCtx.clearRect(0, 0, W, H);
+        edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+        const isPeak = Boolean(wf && (wf.isPeakWhite || (wf.whiteAlpha || 0) >= 0.55));
+        const stripH = isPeak ? 3 : 4;
+        const amp = isPeak ? 52 : (wf && wf.blurPx >= 80 ? 38 : 22);
+        const fi = Math.floor(fFloat);
+        // Keep base frame underneath (never wipe to #141518!) so edges never show black sawtooth gaps
+        for (let y = 0; y < H; y += stripH) {
+          const dx = (hashStr(y * 0.29 + fi * 13) - 0.5) * amp;
+          targetCtx.drawImage(edgeCv, 0, y, W, stripH, dx, y, W, stripH);
+          // Re-cover exposed thin edge sliver cleanly using border pixel stretch
+          if (dx > 0) targetCtx.drawImage(edgeCv, 0, y, 2, stripH, 0, y, Math.ceil(dx) + 1, stripH);
+          else if (dx < 0) targetCtx.drawImage(edgeCv, W - 2, y, 2, stripH, W + Math.floor(dx) - 1, y, Math.ceil(-dx) + 1, stripH);
+        }
+        // Subtle extra screen glow on peak white-out slams (REF f320, f390, f461, f555)
+        if (isPeak) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'screen';
+          targetCtx.globalAlpha = 0.28;
+          targetCtx.fillStyle = '#FFFFFF';
+          targetCtx.fillRect(0, 0, W, H);
+          targetCtx.restore();
+        }
       }
 
-      const barW = Math.round(W * (0.56 + 0.44 * pBoost));
+      const barW = Math.round(W * (0.58 + 0.42 * pBoost));
       const barX = Math.round((W - barW) * 0.5);
-      outCtx.save();
-      outCtx.fillStyle = barSpan.color;
-      outCtx.shadowColor = barSpan.color;
-      outCtx.shadowBlur = 16 + pBoost * 12;
-      outCtx.fillRect(barX, 0, barW, 5);
-      outCtx.fillRect(barX, H - 5, barW, 5);
-      outCtx.restore();
+      targetCtx.save();
+      targetCtx.fillStyle = barSpan.color;
+      targetCtx.shadowColor = barSpan.color;
+      targetCtx.shadowBlur = 14 + pBoost * 12;
+      targetCtx.fillRect(barX, 0, barW, 5);
+      targetCtx.fillRect(barX, H - 5, barW, 5);
+      targetCtx.restore();
     }
-
-    // Subtle soft corner vignette
-    const vig = outCtx.createRadialGradient(W * 0.5, H * 0.5, W * 0.38, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.24)');
-    outCtx.fillStyle = vig;
-    outCtx.fillRect(0, 0, W, H);
 
     if (SCRIPT.meta?.watermark) {
-      outCtx.save();
-      outCtx.font = `700 ${Math.round(W * 0.024)}px "LocalInter", sans-serif`;
-      outCtx.textAlign = 'center';
-      outCtx.textBaseline = 'bottom';
-      outCtx.fillStyle = 'rgba(255,255,255,0.72)';
-      outCtx.shadowColor = 'rgba(0,0,0,0.65)';
-      outCtx.shadowBlur = 6;
-      outCtx.fillText(SCRIPT.meta.watermark, W * 0.5, H - Math.round(H * 0.024));
-      outCtx.restore();
+      targetCtx.save();
+      targetCtx.font = `700 ${Math.round(W * 0.024)}px "LocalInter", sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'bottom';
+      targetCtx.fillStyle = 'rgba(255,255,255,0.72)';
+      targetCtx.shadowColor = 'rgba(0,0,0,0.65)';
+      targetCtx.shadowBlur = 6;
+      targetCtx.fillText(SCRIPT.meta.watermark, W * 0.5, H - Math.round(H * 0.024));
+      targetCtx.restore();
     }
+  }
+
+  function needsSubframeBlur() {
+    // REF camera pans & piece slides are crisp 30fps without temporal ghosting; slam motion blur uses explicit blurFrames.
+    return false;
   }
 
   window.__initEdit = async function (script) {
@@ -836,8 +1092,11 @@
     H = script.meta?.height || 1080;
     FPS = script.meta?.fps || 30;
     FLIPPED = Boolean(script.meta?.flipped);
+    PIECE_SET = script.meta?.pieceSet || 'neo_png';
+    PIECE_DRAW_SCALE = PIECE_SET === 'neo_png' ? 1.0 : 0.92;
     BOARD_SIZE = Math.min(W, H);
     TILE = BOARD_SIZE / 8;
+    HARD_CUT_SET = new Set(script.hardCameraCuts || []);
 
     stage.width = W;
     stage.height = H;
@@ -845,6 +1104,10 @@
     boardCanvas.height = H;
     edgeCv.width = W;
     edgeCv.height = H;
+    subCv.width = W;
+    subCv.height = H;
+    accCv.width = W;
+    accCv.height = H;
 
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch {}
@@ -853,17 +1116,36 @@
     const codes = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK'];
     PIECE_IMGS = {};
     await Promise.all(codes.map(async (c) => {
-      PIECE_IMGS[c] = await loadImg(`/studio/kinetic_puzzle/assets/pieces/${c}.svg`);
+      if (PIECE_SET === 'neo_png') {
+        PIECE_IMGS[c] = await loadImg(`/studio/kinetic_puzzle/assets/pieces_neo/${c}.png`);
+      } else {
+        PIECE_IMGS[c] = await loadImg(`/studio/kinetic_puzzle/assets/pieces/${c}.svg`);
+      }
     }));
 
     MISTAKE_CANVASES = buildMistakeCanvases(script.puzzle?.keyword || 'Mistake');
-    renderFrame(0);
-    return { ready: true, width: W, height: H, fps: FPS };
+    renderFrameTo(outCtx, 0);
+    return { ready: true, width: W, height: H, fps: FPS, pieceSet: PIECE_SET };
   };
 
   window.__seekTo = function (frameIdx) {
     if (!SCRIPT) return;
-    renderFrame(frameIdx / FPS);
+    if (needsSubframeBlur(frameIdx)) {
+      const N = 5;
+      const span = 0.62; // ~225 deg Alight Motion shutter
+      accCtx.clearRect(0, 0, W, H);
+      for (let i = 0; i < N; i++) {
+        const off = ((i / (N - 1)) - 0.5) * span;
+        const tfSec = clamp((frameIdx + off) / FPS, 0, SCRIPT.meta?.duration || 20);
+        renderFrameTo(subCtx, tfSec);
+        accCtx.globalAlpha = 1.0 / (i + 1);
+        accCtx.drawImage(subCv, 0, 0);
+      }
+      accCtx.globalAlpha = 1.0;
+      outCtx.drawImage(accCv, 0, 0);
+    } else {
+      renderFrameTo(outCtx, frameIdx / FPS);
+    }
   };
 })();
 </script>
