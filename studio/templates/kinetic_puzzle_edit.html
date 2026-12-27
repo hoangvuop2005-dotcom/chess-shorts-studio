@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Kinetic Tactical Puzzle Edit</title>
+<title>Kinetic Tactical Puzzle Edit V2</title>
 <style>
   @font-face {
     font-family: 'LocalInter';
@@ -46,7 +46,6 @@
   const boardCanvas = document.createElement('canvas');
   const bCtx = boardCanvas.getContext('2d');
 
-  // --- Easing ---
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const EASES = {
@@ -76,13 +75,10 @@
     for (let rIdx = 0; rIdx < 8; rIdx++) {
       let f = 0;
       for (const ch of rows[rIdx]) {
-        if (ch >= '1' && ch <= '8') {
-          f += parseInt(ch, 10);
-        } else {
+        if (ch >= '1' && ch <= '8') f += parseInt(ch, 10);
+        else {
           const sq = FILES[f] + String(8 - rIdx);
-          const color = ch === ch.toUpperCase() ? 'w' : 'b';
-          const type = ch.toUpperCase();
-          pieces[sq] = color + type;
+          pieces[sq] = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
           f++;
         }
       }
@@ -99,29 +95,26 @@
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = (e) => reject(new Error(`Failed to load ${url}`));
+      img.onerror = () => reject(new Error(`Failed to load ${url}`));
       img.src = url;
     });
   }
 
+  // Pure-white macro-cropped headline editorial paper canvases matching REF 6s-8s!
   function buildMistakeCanvases(keyword = 'Mistake') {
     const templates = [
-      { pre: 'Common ', post: ' in Chess', head: 'Home / Tactics / Endgame', body: 'Players often rush forcing checks before checking escape squares.' },
-      { pre: 'Historical ', post: ' that Cost Gold', head: 'Archive / Study / Analysis', body: 'Throughout chess history, hasty pawn pushes throw away forced wins.' },
-      { pre: 'Making the ', post: ' Across Rounds', head: 'Review / Mistakes / Guide', body: 'How to spot self-blocking sacrifices and avoid the classic blunder.' },
-      { pre: 'How to Avoid a ', post: ' Under Time', head: 'Coaching / Bullet / Tips', body: 'A single careless tempo lets the opponent crown with tempo.' },
-      { pre: 'Notable ', post: ' in Grandmaster Play', head: 'Journal / Games / Vol. 12', body: 'Critical turning points reveal why calculation always beats instinct.' },
-      { pre: 'Fatal ', post: ' Before the Endgame', head: 'Home / Theory / Review', body: 'Ignoring the hidden rook sacrifice turns mate-in-four into disaster.' },
-      { pre: 'The Classic ', post: ' Everyone Makes', head: 'Guide / Patterns / Mate', body: 'Always evaluate the quiet deflection move before grabbing checks.' },
-      { pre: 'Spotting the ', post: ' in Seconds', head: 'Blitz / Puzzles / Tactics', body: 'Pattern recognition separates clean finishes from heartbreaking draws.' },
-      { pre: 'That One ', post: ' Changes Everything', head: 'Analysis / Stockfish / Deep', body: 'Evaluation plunges from forced mate to completely lost in one ply.' },
-      { pre: 'Biggest ', post: ' When Winning', head: 'Strategy / Psychology / Play', body: 'Overconfidence right before promotion invites devastating counterplay.' },
-      { pre: 'One ', post: ' Ruins the Study', head: 'Endgame / Studies / Rook', body: 'Blocking the king flight square demands sacrificing the stronger piece.' },
-      { pre: 'Classic ', post: ' in Pawn Races', head: 'Course / Finals / Lesson 4', body: 'Never assume the obvious check is best when promotion looms.' },
-      { pre: 'Why This ', post: ' Happens So Often', head: 'Blog / Mind / Focus', body: 'Human intuition favors safe pawn pushes over bold rook sacrifices.' },
-      { pre: 'Costly ', post: ' at the Finish Line', head: 'Match / Report / Round 9', body: 'Finding the only winning resource requires looking two moves deeper.' },
-      { pre: 'Another ', post: ' Caught by Engine', head: 'Engine / MultiPV / Depth 20', body: 'Only one tactical blow keeps the decisive forced mate alive.' },
-      { pre: 'Never Repeat This ', post: ' Again', head: 'Drills / Daily / Tactics', body: 'Train your eye for self-block, decoy, and deflection motifs.' },
+      { top: 'Home / Tactics / Endgame', pre: 'Common ', post: ' in Science', bot: 'to Avoid Them' },
+      { top: 'Archive / Analysis / Vol. 4', pre: 'Historical ', post: ' that Cost', bot: 'can lead to Disaster' },
+      { top: 'Review / Guides / Play', pre: 'Making the ', post: ' in History', bot: 'to Avoid It' },
+      { top: 'Blog / Mind / Strategy', pre: 'Notable ', post: ' Across Rounds', bot: 'explores the frequency' },
+      { top: 'Journal / Study / Endgame', pre: 'Fatal ', post: ' Under Pressure', bot: 'to Avoid Them' },
+      { top: 'Guide / Patterns / Tactics', pre: 'The Classic ', post: ' Everyone Sees', bot: 'can lead to Loss' },
+      { top: 'Theory / Course / Lesson 9', pre: 'Spotting the ', post: ' in Seconds', bot: 'explores the tactic' },
+      { top: 'Home / Chess / Calculation', pre: 'Biggest ', post: ' When Winning', bot: 'to Avoid It' },
+      { top: 'Engine / Depth 20 / Review', pre: 'One ', post: ' Changes Everything', bot: 'turns mate to dust' },
+      { top: 'Endgame / Rook / Sacrifice', pre: 'Another ', post: ' Caught Deep', bot: 'to Avoid Them' },
+      { top: 'Study / Finals / Tactics', pre: 'Classic ', post: ' in Pawn Races', bot: 'can lead to Blunder' },
+      { top: 'Reports / Games / Archive', pre: 'Costly ', post: ' Before Mate', bot: 'explores the error' },
     ];
 
     const list = [];
@@ -132,78 +125,49 @@
       cv.height = H;
       const ctx = cv.getContext('2d');
 
-      // Warm off-white editorial paper base
-      const paperShade = 242 + (i % 3) * 4;
-      ctx.fillStyle = `rgb(${paperShade}, ${paperShade - 2}, ${paperShade - 7})`;
+      // PURE #FFFFFF ground so multiply preserves 100% crisp bright board!
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle paper fiber lines
-      ctx.fillStyle = 'rgba(0,0,0,0.028)';
-      for (let y = 0; y < H; y += 6) {
-        if ((y + i * 3) % 12 === 0) ctx.fillRect(0, y, W, 1);
-      }
-
       const cx = W * 0.50;
-      const cy = H * 0.43;
-      const fontSize = Math.round(W * 0.088 + (i % 4 - 1.5) * 4);
-      const serifFonts = i % 2 === 0
-        ? `700 ${fontSize}px "LocalInter", sans-serif`
-        : `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+      const cy = H * 0.44;
+      const fontSize = Math.round(W * 0.098 + (i % 3 - 1) * 5);
+      const fontStack = `700 ${fontSize}px "LocalInter", sans-serif`;
 
-      // Breadcrumb header above
-      ctx.fillStyle = 'rgba(35,35,35,0.42)';
-      ctx.font = `600 ${Math.round(W * 0.032)}px "LocalInter", sans-serif`;
+      // Subtle faint upper context line (breadcrumb)
+      ctx.fillStyle = 'rgba(35,35,35,0.28)';
+      ctx.font = `600 ${Math.round(W * 0.056)}px "LocalInter", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(tpl.head, cx + ((i % 3) - 1) * 85, cy - fontSize * 2.15);
+      ctx.fillText(tpl.top, cx + ((i % 3) - 1) * 70, cy - fontSize * 1.48);
 
-      // Secondary upper paragraph lines
-      ctx.fillStyle = 'rgba(28,28,28,0.52)';
-      ctx.font = `600 ${Math.round(W * 0.044)}px Georgia, serif`;
-      ctx.fillText(tpl.body.slice(0, 44), cx + (i % 2 ? -50 : 60), cy - fontSize * 1.15);
-
-      // Measure target keyword locked at dead-center (cx, cy)!
-      ctx.font = serifFonts;
+      // Measure hero keyword pinned at EXACT (cx, cy)
+      ctx.font = fontStack;
       const kwW = ctx.measureText(keyword).width;
 
-      // Yellow highlighter streak behind keyword
+      // Vivid bright yellow highlighter tightly wrapping Mistake
       ctx.save();
-      ctx.fillStyle = '#FFE93B';
-      const padX = fontSize * 0.24;
-      const padY = fontSize * 0.16;
-      const tilt = ((i % 5) - 2) * 0.008;
+      ctx.fillStyle = '#FFEE38';
       ctx.translate(cx, cy);
-      ctx.rotate(tilt);
-      ctx.fillRect(-kwW / 2 - padX, -fontSize * 0.52 - padY * 0.3, kwW + padX * 2, fontSize * 1.08 + padY * 0.6);
+      ctx.rotate(((i % 5) - 2) * 0.005);
+      ctx.fillRect(-kwW * 0.54, -fontSize * 0.54, kwW * 1.08, fontSize * 1.08);
       ctx.restore();
 
-      // Prefix + keyword + postfix aligned so keyword CENTER sits right at (cx, cy)!
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#141414';
+      // Hero macro-headline row
+      ctx.fillStyle = '#202020';
       ctx.textAlign = 'center';
       ctx.fillText(keyword, cx, cy);
-
-      ctx.fillStyle = 'rgba(24,24,24,0.82)';
+      ctx.fillStyle = 'rgba(38,38,38,0.88)';
       ctx.textAlign = 'right';
-      ctx.fillText(tpl.pre, cx - kwW / 2 - 4, cy);
+      ctx.fillText(tpl.pre, cx - kwW * 0.52 - 4, cy);
       ctx.textAlign = 'left';
-      ctx.fillText(tpl.post, cx + kwW / 2 + 4, cy);
+      ctx.fillText(tpl.post, cx + kwW * 0.52 + 4, cy);
 
-      // Lower article text lines for dense newspaper texture
+      // Clean bold bottom line (spacious, only 3 total lines like REF 6s-8s!)
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(30,30,30,0.48)';
-      ctx.font = `600 ${Math.round(W * 0.045)}px "LocalInter", sans-serif`;
-      ctx.fillText(tpl.body.slice(12, 58), cx + ((i % 4) - 1.5) * 70, cy + fontSize * 1.15);
-
-      ctx.fillStyle = 'rgba(30,30,30,0.34)';
-      ctx.font = `500 ${Math.round(W * 0.036)}px Georgia, serif`;
-      ctx.fillText('to Avoid Them · Tactics · Endgame Calculation · Stockfish 19', cx + ((i % 3) - 1) * 90, cy + fontSize * 2.05);
-      ctx.fillText('1. Evaluation shifts dramatically after the tempting check fails.', cx - 20, cy + fontSize * 2.90);
-
-      // Top/bottom faint grey article bars
-      ctx.fillStyle = 'rgba(0,0,0,0.06)';
-      ctx.fillRect(0, 0, W, Math.round(H * 0.06));
-      ctx.fillRect(0, Math.round(H * 0.90), W, Math.round(H * 0.10));
+      ctx.fillStyle = 'rgba(38,38,38,0.62)';
+      ctx.font = `700 ${Math.round(fontSize * 0.80)}px "LocalInter", sans-serif`;
+      ctx.fillText(tpl.bot, cx + ((i % 3) - 1) * 55, cy + fontSize * 1.24);
 
       list.push(cv);
     }
@@ -240,7 +204,7 @@
         const mag = sh.amp * decay;
         sx += Math.sin(dt * 95 + sh.t * 17) * mag;
         sy += Math.cos(dt * 83 + sh.t * 23) * mag * 0.85;
-        rot += Math.sin(dt * 71 + sh.t * 11) * decay * (sh.amp * 0.08);
+        rot += Math.sin(dt * 71 + sh.t * 11) * decay * (sh.amp * 0.05);
       }
     }
     return { sx, sy, rot };
@@ -253,35 +217,50 @@
       if (dt >= 0 && dt <= wf.dur) {
         const p = 1 - dt / wf.dur;
         if (!best || p > best.p) {
-          best = { ...wf, dt, p, env: Math.pow(p, 1.55) };
+          best = { ...wf, dt, p, env: Math.pow(p, 1.45) };
         }
       }
     }
     return best;
   }
 
+  function activeAccentBar(t) {
+    for (const sp of (SCRIPT.accentBarSpans || [])) {
+      if (t >= sp.tStart && t <= sp.tEnd) {
+        let pulse = 0;
+        for (const bt of (sp.pulseBeats || [])) {
+          const dt = t - bt;
+          if (dt >= 0 && dt < 0.28) pulse = Math.max(pulse, 1 - dt / 0.28);
+        }
+        return { ...sp, pulse };
+      }
+    }
+    return null;
+  }
+
+  // Exact Chess.com classification palette & soft translucent square glows
   function clsStyle(cls) {
     switch (cls) {
       case 'best':
-        return { bg: '#22C55E', glow: '#22E54A', soft: 'rgba(34,229,74,0.40)', strong: 'rgba(34,229,74,0.78)', glyph: '★' };
+        return { bg: '#81B64C', glow: '#5EE64E', soft: 'rgba(104, 214, 78, 0.28)', strong: 'rgba(92, 224, 76, 0.56)', glyph: '★' };
       case 'great':
-        return { bg: '#3B82F6', glow: '#5B8DEF', soft: 'rgba(91,141,239,0.38)', strong: 'rgba(91,141,239,0.76)', glyph: '!' };
+        return { bg: '#5C8BB0', glow: '#6CA8EB', soft: 'rgba(98, 148, 228, 0.26)', strong: 'rgba(98, 152, 232, 0.52)', glyph: '!' };
       case 'inaccuracy':
-        return { bg: '#EAB308', glow: '#F5D838', soft: 'rgba(245,216,56,0.42)', strong: 'rgba(245,216,56,0.78)', glyph: '?!' };
+        return { bg: '#F0C15C', glow: '#F5D64B', soft: 'rgba(245, 214, 75, 0.28)', strong: 'rgba(245, 214, 75, 0.56)', glyph: '?!' };
       case 'mistake':
-        return { bg: '#F97316', glow: '#FB923C', soft: 'rgba(251,146,60,0.42)', strong: 'rgba(251,146,60,0.78)', glyph: '?' };
+        return { bg: '#E6912C', glow: '#F29F3D', soft: 'rgba(242, 159, 61, 0.28)', strong: 'rgba(242, 159, 61, 0.56)', glyph: '?' };
       case 'miss':
-        return { bg: '#EF4444', glow: '#EA4C57', soft: 'rgba(234,76,87,0.42)', strong: 'rgba(234,76,87,0.82)', glyph: '×' };
+        return { bg: '#E55A52', glow: '#EE625A', soft: 'rgba(234, 88, 92, 0.30)', strong: 'rgba(234, 84, 88, 0.58)', glyph: '×' };
       case 'brilliant':
-        return { bg: '#06B6D4', glow: '#2EE6E0', soft: 'rgba(46,230,224,0.38)', strong: 'rgba(46,230,224,0.82)', glyph: '!!' };
+        return { bg: '#26C2A3', glow: '#36F2E2', soft: 'rgba(46, 232, 218, 0.28)', strong: 'rgba(46, 232, 218, 0.58)', glyph: '!!' };
       case 'forced':
-        return { bg: '#7E9183', glow: '#8FA394', soft: 'rgba(130,152,135,0.44)', strong: 'rgba(130,152,135,0.62)', glyph: '→' };
+        return { bg: 'rgba(145, 158, 148, 0.88)', glow: '#A7B8AB', soft: 'rgba(136, 156, 140, 0.24)', strong: 'rgba(136, 156, 140, 0.44)', glyph: '→' };
       default:
-        return { bg: '#22C55E', glow: '#22E54A', soft: 'rgba(34,229,74,0.38)', strong: 'rgba(34,229,74,0.72)', glyph: '★' };
+        return { bg: '#81B64C', glow: '#5EE64E', soft: 'rgba(104, 214, 78, 0.28)', strong: 'rgba(92, 224, 76, 0.56)', glyph: '★' };
     }
   }
 
-  function drawGlowSquare(ctx, sq, fillRgba, bloomColor, bloomBlur = 22) {
+  function drawGlowSquare(ctx, sq, fillRgba, bloomColor, bloomBlur = 28) {
     const p = sqToBoardXY(sq);
     const x = p.bx * TILE;
     const y = p.by * TILE;
@@ -295,101 +274,96 @@
     ctx.restore();
   }
 
-  function drawBadge(ctx, sq, cls, age, pulseBoost = 0) {
+  // Borderless sleek Chess.com badges + 2 razor-thin concentric halo circles
+  function drawBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null) {
     const st = clsStyle(cls);
     const p = sqToBoardXY(sq);
-    // Flip badge to top-left if near right board edge so it NEVER clips!
-    const nearRight = p.bx >= 7;
-    const nearTop = p.by <= 0;
-    const cx = nearRight ? (p.bx * TILE + TILE * 0.14) : ((p.bx + 1) * TILE - TILE * 0.14);
-    const cy = nearTop ? (p.by * TILE + TILE * 0.22) : (p.by * TILE + TILE * 0.14);
-    const r = TILE * 0.205;
+    const placeLeft = sideOverride ? (sideOverride === 'left') : (p.bx >= 7);
+    const cx = placeLeft ? (p.bx * TILE + TILE * 0.08) : ((p.bx + 1) * TILE - TILE * 0.08);
+    const cy = p.by * TILE + TILE * 0.08;
+    const r = TILE * 0.148;
 
-    const pop = age < 0.22 ? lerp(0.15, 1.0, EASES.backOut(clamp(age / 0.22, 0, 1))) : 1.0;
+    const pop = age < 0.22 ? lerp(0.18, 1.0, EASES.backOut(clamp(age / 0.22, 0, 1))) : 1.0;
 
-    // 2 expanding concentric halo rings
+    // 2 razor-thin expanding concentric halo rings
     for (let k = 0; k < 2; k++) {
-      const cycle = ((age + k * 0.42) % 0.84) / 0.84;
-      const rr = r * (1.05 + cycle * (1.35 + pulseBoost * 0.55));
-      const alpha = (1 - cycle) * (cls === 'brilliant' ? 0.82 : 0.62);
+      const cycle = ((age + k * 0.44) % 0.88) / 0.88;
+      const rr = r * (1.05 + cycle * (1.42 + pulseBoost * 0.60));
+      const alpha = (1 - cycle) * (cls === 'brilliant' ? 0.84 : 0.68);
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       ctx.strokeStyle = st.glow;
       ctx.globalAlpha = alpha;
-      ctx.lineWidth = k === 0 ? 4.2 : 2.6;
+      ctx.lineWidth = k === 0 ? 1.8 : 1.1;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Main circular badge
+    // Solid borderless badge with soft drop shadow
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
 
-    ctx.shadowColor = st.glow;
-    ctx.shadowBlur = cls === 'brilliant' ? 22 : 12;
+    ctx.shadowColor = cls === 'brilliant' ? st.glow : 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = cls === 'brilliant' ? 16 : 8;
+    ctx.shadowOffsetY = 2;
 
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fillStyle = st.bg;
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.stroke();
 
     ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     if (cls === 'best') {
-      // Crisp 5-point star vector
       ctx.beginPath();
       for (let s = 0; s < 10; s++) {
         const ang = -Math.PI / 2 + s * (Math.PI / 5);
-        const rad = s % 2 === 0 ? r * 0.58 : r * 0.26;
+        const rad = s % 2 === 0 ? r * 0.56 : r * 0.25;
         const sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad;
         if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
       }
       ctx.closePath();
       ctx.fill();
     } else if (cls === 'forced') {
-      // Crisp right-arrow vector
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(-r * 0.42, 0); ctx.lineTo(r * 0.38, 0);
-      ctx.moveTo(r * 0.08, -r * 0.30); ctx.lineTo(r * 0.40, 0); ctx.lineTo(r * 0.08, r * 0.30);
+      ctx.moveTo(-r * 0.38, 0); ctx.lineTo(r * 0.34, 0);
+      ctx.moveTo(r * 0.06, -r * 0.28); ctx.lineTo(r * 0.36, 0); ctx.lineTo(r * 0.06, r * 0.28);
       ctx.stroke();
     } else if (cls === 'miss') {
-      // Crisp × vector
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 5.2;
+      ctx.lineWidth = 3.6;
       ctx.lineCap = 'round';
-      const d = r * 0.34;
+      const d = r * 0.33;
       ctx.beginPath();
       ctx.moveTo(-d, -d); ctx.lineTo(d, d);
       ctx.moveTo(d, -d); ctx.lineTo(-d, d);
       ctx.stroke();
     } else {
-      ctx.font = `900 ${Math.round(r * (st.glyph.length > 1 ? 1.02 : 1.28))}px "LocalInter", sans-serif`;
-      ctx.fillText(st.glyph, 0, 1.5);
+      ctx.font = `800 ${Math.round(r * (st.glyph.length > 1 ? 1.04 : 1.32))}px "LocalInter", sans-serif`;
+      ctx.fillText(st.glyph, 0, 1);
     }
     ctx.restore();
   }
 
   function renderFrame(t) {
-    // 1. Background charcoal radial void
-    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.1, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    bgGrad.addColorStop(0, '#2A2A2A');
+    // 1. Dark charcoal radial void
+    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.12, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, '#2B2B2B');
     bgGrad.addColorStop(1, '#121212');
     bCtx.fillStyle = bgGrad;
     bCtx.fillRect(0, 0, W, H);
 
-    // 2. Determine active state from events timeline
+    // 2. Resolve active board state from events
     let activePieces = parseFenMap(SCRIPT.puzzle.startFen);
     let activeMove = null;
     let activeMoveP = 1;
@@ -418,7 +392,6 @@
           } else {
             activePieces = parseFenMap(ev.fenAfter);
             if (ev.isPromotion && ev.promoMorphTime && t < ev.promoMorphTime) {
-              // Hold pawn briefly before green slit-scan morph into Queen
               activePieces[ev.to] = ev.color + 'P';
             }
             if (ev.captured && dt < ev.tMoveDur + 0.14) {
@@ -427,15 +400,10 @@
             }
           }
           if (t <= (ev.tBadgeEnd ?? 999)) {
-            activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to };
+            activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
           }
-          if (ev.inCheck) checkSq = ev.kingInCheckSq;
-          else checkSq = null;
-          if (ev.isCheckmate) {
-            mateEscape = ev.escapeSquares || [];
-          } else {
-            mateEscape = [];
-          }
+          checkSq = ev.inCheck ? ev.kingInCheckSq : null;
+          mateEscape = ev.isCheckmate ? (ev.escapeSquares || []) : [];
         }
       } else if (ev.type === 'miss') {
         if (t >= ev.t && t < ev.tEnd) {
@@ -447,8 +415,8 @@
           } else {
             activePieces = parseFenMap(ev.fenAfter);
           }
-          activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to };
-          if (ev.inCheck) checkSq = ev.kingInCheckSq;
+          activeBadge = { sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
+          checkSq = ev.inCheck ? ev.kingInCheckSq : null;
         }
       } else if (ev.type === 'mistakeMontage') {
         if (t >= ev.tStart && t < ev.tEnd) montageEv = ev;
@@ -473,19 +441,19 @@
         if (t >= ev.t) {
           const dt = t - ev.t;
           activePieces = parseFenMap(ev.fenAfter);
-          if (dt < 0.16) {
+          if (dt < 0.14) {
             activePieces = parseFenMap(ev.fenBefore);
             activeMove = { ...ev, isDropSlam: true };
-            activeMoveP = clamp(dt / 0.16, 0, 1);
+            activeMoveP = clamp(dt / 0.14, 0, 1);
           }
           if (t < ev.tEnd) {
-            activeBadge = { sq: ev.to, cls: 'brilliant', age: dt, from: ev.from, to: ev.to };
+            activeBadge = { sq: ev.to, cls: 'brilliant', age: dt, from: ev.from, to: ev.to, side: ev.badgeSide };
             checkSq = ev.inCheck ? ev.kingInCheckSq : null;
-            if (dt < 0.35) {
-              corridorGlow = { sqs: ev.corridorSquares, p: 1 - dt / 0.35, mode: 'impact' };
+            if (dt < 0.30) {
+              corridorGlow = { sqs: ev.corridorSquares, p: 1 - dt / 0.30, mode: 'impact' };
             }
             for (const bt of (ev.pulseBeats || [])) {
-              if (t >= bt && t < bt + 0.22) pulseBoost = Math.max(pulseBoost, 1 - (t - bt) / 0.22);
+              if (t >= bt && t < bt + 0.24) pulseBoost = Math.max(pulseBoost, 1 - (t - bt) / 0.24);
             }
           }
         }
@@ -494,11 +462,12 @@
       }
     }
 
-    // 3. Apply camera transform + trauma shake + subtle beat kick zoom
+    // 3. Apply camera transform + shake
     const cam = sampleCamera(t);
     const sh = sampleShake(t);
     const wf = activeWhip(t);
-    const kickZoom = wf ? wf.env * 0.045 : 0;
+    const barSpan = activeAccentBar(t);
+    const kickZoom = wf ? wf.env * 0.05 : 0;
 
     bCtx.save();
     bCtx.translate(W * 0.5 + sh.sx, H * 0.5 + sh.sy);
@@ -506,80 +475,72 @@
     bCtx.scale(cam.zoom + kickZoom, cam.zoom + kickZoom);
     bCtx.translate(-cam.fx * TILE, -cam.fy * TILE);
 
-    // Board outer drop shadow
+    // Crisp board shadow over dark void
     bCtx.save();
-    bCtx.shadowColor = 'rgba(0,0,0,0.72)';
-    bCtx.shadowBlur = 44;
-    bCtx.fillStyle = '#EAEAEA';
+    bCtx.shadowColor = 'rgba(0,0,0,0.74)';
+    bCtx.shadowBlur = 48;
+    bCtx.fillStyle = '#EFEFEF';
     bCtx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
     bCtx.restore();
 
-    // 8x8 Silver/Grey crisp board tiles
+    // 8x8 Silver/Grey Neo board tiles
     for (let by = 0; by < 8; by++) {
       for (let bx = 0; bx < 8; bx++) {
-        bCtx.fillStyle = (bx + by) % 2 === 0 ? '#F2F2F2' : '#9B9B9B';
+        bCtx.fillStyle = (bx + by) % 2 === 0 ? '#F2F2F2' : '#9E9E9E';
         bCtx.fillRect(bx * TILE, by * TILE, TILE + 0.5, TILE + 0.5);
       }
     }
 
-    // Active move square highlights (from soft + to vivid glow)
+    // Luminous translucent square highlights
     if (activeBadge) {
       const st = clsStyle(activeBadge.cls);
-      drawGlowSquare(bCtx, activeBadge.from, st.soft, st.glow, 10);
-      drawGlowSquare(bCtx, activeBadge.to, st.strong, st.glow, activeBadge.cls === 'brilliant' ? 30 : 20);
+      drawGlowSquare(bCtx, activeBadge.from, st.soft, st.glow, 12);
+      drawGlowSquare(bCtx, activeBadge.to, st.strong, st.glow, activeBadge.cls === 'brilliant' ? 32 : 22);
     }
 
-    // Giant wind-up glowing cyan corridor beam!
+    // Full glowing cyan corridor beam during Giant Rook wind-up
     if (corridorGlow) {
       const alpha = corridorGlow.mode === 'windup'
-        ? lerp(0.32, 0.72, corridorGlow.p)
-        : corridorGlow.p * 0.58;
+        ? lerp(0.24, 0.58, corridorGlow.p)
+        : corridorGlow.p * 0.44;
       for (const sq of corridorGlow.sqs) {
-        drawGlowSquare(bCtx, sq, `rgba(56, 232, 228, ${alpha.toFixed(3)})`, '#2CE5E0', 24);
+        drawGlowSquare(bCtx, sq, `rgba(60, 232, 224, ${alpha.toFixed(3)})`, '#2CE5E0', 26);
       }
     }
 
-    // Check & Checkmate crimson escape-square glow
+    // Check / Checkmate crimson-coral escape glow (4 squares on mate!)
     if (mateEscape.length > 0) {
       mateEscape.forEach((sq, idx) => {
-        const a = idx === 0 ? 0.85 : 0.62;
-        drawGlowSquare(bCtx, sq, `rgba(218, 46, 60, ${a})`, '#E03A46', idx === 0 ? 28 : 16);
+        const a = idx === 0 ? 0.72 : (idx < 3 ? 0.56 : 0.44);
+        drawGlowSquare(bCtx, sq, `rgba(218, 48, 62, ${a})`, '#E03A46', idx === 0 ? 28 : 16);
       });
     } else if (checkSq) {
-      drawGlowSquare(bCtx, checkSq, 'rgba(218, 46, 60, 0.76)', '#E03A46', 26);
+      drawGlowSquare(bCtx, checkSq, 'rgba(218, 48, 62, 0.64)', '#E03A46', 24);
     }
 
-    // Captured piece fading/spinning out
-    if (capturedFade && capturedFade.code) {
-      const img = PIECE_IMGS[capturedFade.code];
-      if (img) {
-        const cp = sqToBoardXY(capturedFade.sq);
-        const fade = capturedFade.post ? (1 - capturedFade.p) : (1 - capturedFade.p * 0.5);
-        bCtx.save();
-        bCtx.globalAlpha = clamp(fade, 0, 1);
-        bCtx.translate(cp.cx, cp.cy);
-        bCtx.rotate(capturedFade.p * 1.4);
-        const sc = lerp(1.0, 0.45, capturedFade.p);
-        bCtx.scale(sc, sc);
-        bCtx.drawImage(img, -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
-        bCtx.restore();
-      }
+    // Captured piece spinning fade
+    if (capturedFade && capturedFade.code && PIECE_IMGS[capturedFade.code]) {
+      const cp = sqToBoardXY(capturedFade.sq);
+      const fade = capturedFade.post ? (1 - capturedFade.p) : (1 - capturedFade.p * 0.5);
+      bCtx.save();
+      bCtx.globalAlpha = clamp(fade, 0, 1);
+      bCtx.translate(cp.cx, cp.cy);
+      bCtx.rotate(capturedFade.p * 1.4);
+      const sc = lerp(1.0, 0.42, capturedFade.p);
+      bCtx.scale(sc, sc);
+      bCtx.drawImage(PIECE_IMGS[capturedFade.code], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+      bCtx.restore();
     }
 
-    // Draw stationary pieces (skip moving/wind-up piece and toppling king drawn on top)
-    let drawMovingCode = null;
-    if (activeMove) {
-      drawMovingCode = activeMove.color.toUpperCase() === 'W'
-        ? 'w' + activeMove.piece.toUpperCase()
-        : 'b' + activeMove.piece.toUpperCase();
-    }
+    // Stationary pieces
+    const drawMovingCode = activeMove
+      ? (activeMove.color.toUpperCase() === 'W' ? 'w' : 'b') + activeMove.piece.toUpperCase()
+      : null;
     const windupCode = windupEv ? (windupEv.color + windupEv.piece.toUpperCase()) : null;
 
     for (const [sq, code] of Object.entries(activePieces)) {
-      if (activeMove && sq === activeMove.from && !activeMove.isRewind) continue;
-      if (activeMove && activeMove.isRewind && sq === activeMove.from) continue;
+      if (activeMove && sq === activeMove.from) continue;
       if (windupEv && sq === windupEv.from) continue;
-
       const img = PIECE_IMGS[code];
       if (!img) continue;
       const p = sqToBoardXY(sq);
@@ -587,30 +548,27 @@
 
       bCtx.save();
       if (isToppling) {
-        const td = clamp((t - toppleEv.tStart) / 0.58, 0, 1);
-        // Damped bounce to 90 deg
+        const td = clamp((t - toppleEv.tStart) / 0.56, 0, 1);
         let angDeg = 90 * EASES.cubicOut(td);
         if (td > 0.65) {
           const b = (td - 0.65) / 0.35;
-          angDeg = 90 - Math.sin(b * Math.PI) * 9 * (1 - b);
+          angDeg = 90 - Math.sin(b * Math.PI) * 8 * (1 - b);
         }
         bCtx.translate(p.cx + TILE * 0.20, p.cy + TILE * 0.34);
         bCtx.rotate(angDeg * Math.PI / 180);
-        bCtx.shadowColor = 'rgba(0,0,0,0.34)';
-        bCtx.shadowBlur = 10;
-        bCtx.shadowOffsetY = 6;
+        bCtx.shadowColor = 'rgba(0,0,0,0.28)';
+        bCtx.shadowBlur = 8;
+        bCtx.shadowOffsetY = 5;
         bCtx.drawImage(img, -TILE * 0.66, -TILE * 0.80, TILE * 0.92, TILE * 0.92);
       } else {
-        bCtx.shadowColor = 'rgba(0,0,0,0.22)';
-        bCtx.shadowBlur = 5;
-        bCtx.shadowOffsetY = 4;
+        bCtx.shadowColor = 'rgba(0,0,0,0.18)';
+        bCtx.shadowBlur = 4;
+        bCtx.shadowOffsetY = 3;
         let popSc = 1.0;
-        // Brief promotion morph pop on Queen
         if (activeMove === null) {
           for (const ev of SCRIPT.events) {
-            if (ev.isPromotion && ev.promoMorphTime && ev.to === sq && t >= ev.promoMorphTime && t < ev.promoMorphTime + 0.25) {
-              const mp = (t - ev.promoMorphTime) / 0.25;
-              popSc = lerp(1.34, 1.0, EASES.expoOut(mp));
+            if (ev.isPromotion && ev.promoMorphTime && ev.to === sq && t >= ev.promoMorphTime && t < ev.promoMorphTime + 0.28) {
+              popSc = lerp(1.30, 1.0, EASES.expoOut((t - ev.promoMorphTime) / 0.28));
             }
           }
         }
@@ -621,7 +579,7 @@
       bCtx.restore();
     }
 
-    // Draw moving/rewinding piece on top
+    // Moving / rewinding / leap-tilting piece
     if (activeMove && drawMovingCode && PIECE_IMGS[drawMovingCode]) {
       const p0 = sqToBoardXY(activeMove.from);
       const p1 = sqToBoardXY(activeMove.to);
@@ -629,168 +587,208 @@
       const pe = easeFn(activeMoveP);
       const mx = lerp(p0.cx, p1.cx, pe);
       const my = lerp(p0.cy, p1.cy, pe);
-      const lift = activeMove.isDropSlam ? (1 - pe) * 0.25 : 0;
-      const img = PIECE_IMGS[drawMovingCode];
       bCtx.save();
       bCtx.translate(mx, my);
-      if (activeMove.isDropSlam) {
-        bCtx.rotate((1 - pe) * 0.45);
-        bCtx.scale(1 + lift * 1.8, 1 + lift * 1.8);
+      if (activeMove.leapTilt) {
+        // REF 14.0-14.3s pawn leap-tilt (+44 -> -32 deg) mid-leap onto g6 before green whip slam!
+        const tiltRad = (activeMoveP < 0.55
+          ? lerp(0, 44, activeMoveP / 0.55)
+          : lerp(44, -32, (activeMoveP - 0.55) / 0.45)) * Math.PI / 180;
+        bCtx.rotate(tiltRad);
+        const hopSc = 1.0 + Math.sin(activeMoveP * Math.PI) * 0.16;
+        bCtx.scale(hopSc, hopSc);
+      } else if (activeMove.hopBounce) {
+        const hopSc = activeMoveP < 0.4 ? lerp(0.88, 1.08, activeMoveP / 0.4) : lerp(1.08, 1.0, (activeMoveP - 0.4) / 0.6);
+        bCtx.scale(hopSc, hopSc);
+      } else if (activeMove.isDropSlam) {
+        bCtx.rotate((1 - pe) * 0.35);
+        const lift = (1 - pe) * 0.24;
+        bCtx.scale(1 + lift * 1.4, 1 + lift * 1.4);
       }
-      bCtx.shadowColor = 'rgba(0,0,0,0.34)';
-      bCtx.shadowBlur = activeMove.isDropSlam ? 22 : 10;
-      bCtx.shadowOffsetY = 6;
-      bCtx.drawImage(img, -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
+      bCtx.shadowColor = 'rgba(0,0,0,0.30)';
+      bCtx.shadowBlur = activeMove.isDropSlam ? 18 : 8;
+      bCtx.shadowOffsetY = 5;
+      bCtx.drawImage(PIECE_IMGS[drawMovingCode], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
       bCtx.restore();
     }
 
-    // Draw GIANT WIND-UP PIECE towering above the cyan corridor!
+    // Exact CLOCKWISE Battering-Ram Giant Rook Wind-up (ref_drop_6fps.jpg tiles 1-7!)
     if (windupEv && windupCode && PIECE_IMGS[windupCode]) {
       const p0 = sqToBoardXY(windupEv.from);
       const p1 = sqToBoardXY(windupEv.to);
       const wp = clamp((t - windupEv.tStart) / Math.max(0.1, windupEv.tEnd - windupEv.tStart), 0, 1);
-      // Slide to middle corridor while growing HUGE and tilting dynamically (+28 -> +78 -> +35 deg)
-      const slide = wp < 0.65
-        ? lerp(0.0, 0.56, EASES.cubicOut(wp / 0.65))
-        : lerp(0.56, 0.68, EASES.quadInOut((wp - 0.65) / 0.35));
-      const mx = lerp(p0.cx, p1.cx, slide);
-      const my = lerp(p0.cy, p1.cy, slide) - Math.sin(wp * Math.PI) * TILE * 0.26;
-      const scale = wp < 0.45
-        ? lerp(1.0, 2.38, EASES.expoOut(wp / 0.45))
-        : lerp(2.38, 2.15, (wp - 0.45) / 0.55);
-      const rotDeg = wp < 0.42
-        ? lerp(0, -18, wp / 0.42)
-        : wp < 0.72
-          ? lerp(-18, 88, EASES.cubicInOut((wp - 0.42) / 0.30))
-          : lerp(88, 28, EASES.cubicOut((wp - 0.72) / 0.28));
+
+      let mx, my, scale, rotDeg;
+      if (wp < 0.16) {
+        // 0..16%: lifts on d6, tilts -26 deg anticipation
+        const q = wp / 0.16;
+        mx = p0.cx;
+        my = p0.cy - TILE * 0.08 * q;
+        scale = lerp(1.0, 1.35, EASES.cubicOut(q));
+        rotDeg = lerp(0, -26, EASES.cubicOut(q));
+      } else if (wp < 0.72) {
+        // 16..72%: grows huge to 2.42x, rotates CLOCKWISE battering ram (+30 -> +52 -> +88 deg!) across e6->f6
+        const q = (wp - 0.16) / 0.56;
+        mx = lerp(p0.cx, p1.cx, lerp(0.08, 0.58, EASES.cubicInOut(q)));
+        my = lerp(p0.cy, p1.cy, lerp(0.08, 0.58, EASES.cubicInOut(q))) - Math.sin(q * Math.PI) * TILE * 0.18;
+        scale = lerp(1.35, 2.42, EASES.expoOut(clamp(q * 1.4, 0, 1)));
+        rotDeg = lerp(-26, 88, EASES.cubicInOut(q));
+      } else {
+        // 72..100%: snaps upright (0 deg) over g6 compressing 2.15 -> 1.45 before slamming h6!
+        const q = (wp - 0.72) / 0.28;
+        mx = lerp(p0.cx, p1.cx, lerp(0.58, 0.80, EASES.cubicOut(q)));
+        my = lerp(p0.cy, p1.cy, lerp(0.58, 0.80, EASES.cubicOut(q)));
+        scale = lerp(2.15, 1.45, EASES.cubicOut(q));
+        rotDeg = lerp(88, 0, EASES.expoOut(q));
+      }
 
       bCtx.save();
       bCtx.translate(mx, my);
       bCtx.rotate(rotDeg * Math.PI / 180);
       bCtx.scale(scale, scale);
-      bCtx.shadowColor = 'rgba(0,0,0,0.42)';
-      bCtx.shadowBlur = 24;
-      bCtx.shadowOffsetY = 14;
+      bCtx.shadowColor = 'rgba(0,0,0,0.34)';
+      bCtx.shadowBlur = 20;
+      bCtx.shadowOffsetY = 12;
       bCtx.drawImage(PIECE_IMGS[windupCode], -TILE * 0.46, -TILE * 0.46, TILE * 0.92, TILE * 0.92);
       bCtx.restore();
     }
 
-    // Draw classification badge + concentric halo rings (above pieces)
+    // Sleek borderless classification badge + razor-thin halo rings
     if (activeBadge && !montageEv) {
-      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost);
+      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost, activeBadge.side);
     } else if (activeBadge && montageEv) {
-      // Slightly muted badge showing under Mistake paper montage
       bCtx.save();
-      bCtx.globalAlpha = 0.72;
-      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0);
+      bCtx.globalAlpha = 0.78;
+      drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0, activeBadge.side);
       bCtx.restore();
     }
 
     bCtx.restore(); // end camera transform
 
-    // 4. "Mistake" rapid semi-transparent editorial flash montage (multiply paper + vivid yellow highlight pass!)
+    // 4. Pure-white macro-headline "Mistake" editorial flash montage (crisp multiply!)
     if (montageEv && MISTAKE_CANVASES.length > 0) {
       const mt = t - montageEv.tStart;
       const cutIdx = Math.floor(mt / montageEv.cutDur);
       const cv = MISTAKE_CANVASES[cutIdx % MISTAKE_CANVASES.length];
-      const jitter = 0.97 + hashStr(cutIdx + 1) * 0.08;
+      const jitter = 0.97 + hashStr(cutIdx + 1) * 0.07;
       const fade = clamp(mt / 0.10, 0, 1) * clamp((montageEv.tEnd - t) / 0.14, 0, 1);
 
       bCtx.save();
       bCtx.globalCompositeOperation = 'multiply';
-      bCtx.globalAlpha = 0.54 * fade;
-      bCtx.translate(W * 0.5, H * 0.43);
+      bCtx.globalAlpha = 0.72 * fade;
+      bCtx.translate(W * 0.5, H * 0.44);
       bCtx.scale(jitter, jitter);
-      bCtx.translate(-W * 0.5, -H * 0.43);
+      bCtx.translate(-W * 0.5, -H * 0.44);
       bCtx.drawImage(cv, 0, 0, W, H);
       bCtx.restore();
 
-      // Luminous yellow highlighter reinforcement centered behind the keyword so it never goes muddy
+      // Subtle vivid yellow highlight glow punch strictly behind Mistake
       const kw = SCRIPT.puzzle?.keyword || 'Mistake';
-      const fSize = Math.round(W * 0.088);
+      const fSize = Math.round(W * 0.098);
       bCtx.save();
       bCtx.font = `700 ${fSize}px "LocalInter", sans-serif`;
       const kwW = bCtx.measureText(kw).width;
       bCtx.globalCompositeOperation = 'source-over';
-      bCtx.globalAlpha = 0.42 * fade;
-      bCtx.fillStyle = '#FFE93B';
-      bCtx.fillRect(W * 0.50 - kwW * 0.56, H * 0.43 - fSize * 0.54, kwW * 1.12, fSize * 1.08);
-      bCtx.globalAlpha = 0.88 * fade;
-      bCtx.fillStyle = '#141414';
-      bCtx.textAlign = 'center';
-      bCtx.textBaseline = 'middle';
-      bCtx.fillText(kw, W * 0.50, H * 0.43);
+      bCtx.globalAlpha = 0.26 * fade;
+      bCtx.fillStyle = '#FFEE38';
+      bCtx.fillRect(W * 0.50 - kwW * 0.54, H * 0.44 - fSize * 0.54, kwW * 1.08, fSize * 1.08);
       bCtx.restore();
     }
 
-    // 5. Post-FX pass onto visible canvas (silky directional blur + bounded slit-scan + neon bars!)
+    // 5. Post-FX pass onto visible canvas
     outCtx.clearRect(0, 0, W, H);
     if (wf && wf.env > 0.02) {
-      // Base stretched bleed frame avoids dark gaps at screen edges during horizontal slit-scan
+      // Bleed base prevents dark tears
       outCtx.save();
       outCtx.translate(W * 0.5, H * 0.5);
-      outCtx.scale(1.06, 1.06);
+      outCtx.scale(1.06 + wf.env * 0.05, 1.06 + wf.env * 0.05);
       outCtx.drawImage(boardCanvas, -W * 0.5, -H * 0.5);
       outCtx.restore();
 
-      // Smooth 14-tap directional motion blur along smash vector
-      const taps = 14;
-      const maxOff = 128 * wf.strength * wf.env;
+      // Silky 22-tap directional + radial motion-blur smear matching REF drop & green whip!
+      const taps = 22;
+      const maxOff = 175 * wf.strength * wf.env;
       for (let k = 1; k <= taps; k++) {
         const frac = k / taps;
-        const alpha = (1 - frac * 0.76) * 0.24 * wf.env;
+        const alpha = (1 - frac * 0.80) * 0.19 * wf.env;
         outCtx.save();
         outCtx.globalAlpha = alpha;
-        const ox = wf.dirX * maxOff * frac * (k % 2 === 0 ? 1 : -0.62);
-        const oy = wf.dirY * maxOff * frac;
-        outCtx.drawImage(boardCanvas, ox, oy);
+        const ox = wf.dirX * maxOff * frac * (k % 2 === 0 ? 1 : -0.68);
+        const oy = wf.dirY * maxOff * frac + Math.sin(k * 1.7) * 14 * wf.env;
+        const rScale = 1 + frac * 0.14 * wf.env;
+        outCtx.translate(W * 0.5 + ox, H * 0.5 + oy);
+        outCtx.scale(rScale, rScale);
+        outCtx.drawImage(boardCanvas, -W * 0.5, -H * 0.5);
         outCtx.restore();
       }
 
-      // Bounded cinematic horizontal slit-scan wave (clean, no jagged black tear gaps)
+      // Subtle bounded horizontal displacement ripple blended inside smear
       const stripH = 6;
-      const maxShift = 34 * wf.strength * wf.env;
+      const maxShift = 18 * wf.strength * wf.env;
       outCtx.save();
-      outCtx.globalAlpha = 0.72 * wf.env;
+      outCtx.globalAlpha = 0.45 * wf.env;
       for (let y = 0; y < H; y += stripH) {
         const yn = y / H;
-        const wave = Math.sin(yn * 38 + t * 52) * 0.65 + (hashStr(y * 0.17 + Math.floor(t * 30)) - 0.5) * 1.1;
-        const edgeBoost = 0.45 + Math.abs(yn - 0.5) * 0.85;
-        const dx = wave * maxShift * edgeBoost;
-        if (Math.abs(dx) > 3) {
+        const wave = Math.sin(yn * 42 + t * 50) * 0.7 + (hashStr(y * 0.17 + Math.floor(t * 30)) - 0.5) * 0.8;
+        const dx = wave * maxShift;
+        if (Math.abs(dx) > 2) {
           outCtx.drawImage(boardCanvas, 0, y, W, stripH, dx, y, W, stripH);
         }
       }
       outCtx.restore();
 
-      // Soft neon edge flash tint matching cyan/green bars
-      outCtx.save();
-      outCtx.globalAlpha = 0.12 * wf.env;
-      outCtx.fillStyle = wf.color;
-      outCtx.fillRect(0, 0, W, H);
-      outCtx.restore();
-
-      // Top & bottom glowing neon accent bars (#00F0FF cyan / #22FF44 green)
-      const barH = Math.round(14 * (0.45 + 0.55 * wf.env));
-      outCtx.save();
-      outCtx.fillStyle = wf.color;
-      outCtx.shadowColor = wf.color;
-      outCtx.shadowBlur = 24;
-      outCtx.fillRect(0, 0, W, barH);
-      outCtx.fillRect(0, H - barH, W, barH);
-      outCtx.restore();
+      // White-out + subtle neon tint exposure flash on slam peaks!
+      if (wf.whiteOut) {
+        outCtx.save();
+        outCtx.globalAlpha = 0.34 * wf.env;
+        outCtx.fillStyle = '#FFFFFF';
+        outCtx.fillRect(0, 0, W, H);
+        outCtx.globalAlpha = 0.18 * wf.env;
+        outCtx.fillStyle = wf.color;
+        outCtx.fillRect(0, 0, W, H);
+        outCtx.restore();
+      }
     } else {
       outCtx.drawImage(boardCanvas, 0, 0);
     }
 
-    // Subtle soft corner vignette (adds crisp cinema depth like ref)
-    const vig = outCtx.createRadialGradient(W * 0.5, H * 0.5, W * 0.36, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    // Persistent center-expanding 8px glowing neon bars + left/right vibrating waveform spikes!
+    if (barSpan) {
+      const pBoost = Math.max(barSpan.pulse, wf ? wf.env : 0);
+      const barW = Math.round(W * (0.58 + 0.42 * pBoost));
+      const barX = Math.round((W - barW) * 0.5);
+      const barH = 8;
+      outCtx.save();
+      outCtx.fillStyle = barSpan.color;
+      outCtx.shadowColor = barSpan.color;
+      outCtx.shadowBlur = 18 + pBoost * 14;
+      outCtx.fillRect(barX, 0, barW, barH);
+      outCtx.fillRect(barX, H - barH, barW, barH);
+      outCtx.restore();
+
+      // Left/right edge 2px horizontal silver-white waveform fringe spikes
+      const ampMul = wf ? (0.8 + 0.9 * wf.env) : (0.35 + 0.65 * pBoost);
+      outCtx.save();
+      outCtx.fillStyle = 'rgba(235, 248, 250, 0.72)';
+      for (let y = 16; y < H - 16; y += 6) {
+        const nL = hashStr(y * 0.31 + Math.floor(t * 28));
+        const nR = hashStr(y * 0.47 + Math.floor(t * 28) + 19);
+        const wL = Math.round((4 + nL * 22) * ampMul);
+        const wR = Math.round((4 + nR * 22) * ampMul);
+        outCtx.fillRect(0, y, wL, 2);
+        outCtx.fillRect(W - wR, y, wR, 2);
+      }
+      outCtx.restore();
+    }
+
+    // Subtle soft corner vignette
+    const vig = outCtx.createRadialGradient(W * 0.5, H * 0.5, W * 0.38, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.28)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.22)');
     outCtx.fillStyle = vig;
     outCtx.fillRect(0, 0, W, H);
 
-    // Optional watermark (empty by default for clean copyright-free output)
+    // Optional watermark (clean empty by default)
     if (SCRIPT.meta?.watermark) {
       outCtx.save();
       outCtx.font = `700 ${Math.round(W * 0.024)}px "LocalInter", sans-serif`;
@@ -803,9 +801,9 @@
       outCtx.restore();
     }
 
-    // Stage 2 clean hook for hyper_neon VFX (untouched during Stage 1 replica!)
+    // Stage 2 clean hook for hyper_neon VFX
     if (SCRIPT.meta?.style === 'hyper_neon') {
-      // Reserved for Stage 2: neon aura, electric lightning arcs, chromatic aberration & cyber sparks
+      // Reserved for Stage 2: neon aura, lightning arcs, chromatic aberration & cyber sparks
     }
   }
 
@@ -827,7 +825,6 @@
       try { await document.fonts.ready; } catch {}
     }
 
-    // Preload all 12 bold-outline kinetic SVG pieces
     const codes = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK'];
     PIECE_IMGS = {};
     await Promise.all(codes.map(async (c) => {
@@ -841,8 +838,7 @@
 
   window.__seekTo = function (frameIdx) {
     if (!SCRIPT) return;
-    const t = frameIdx / FPS;
-    renderFrame(t);
+    renderFrame(frameIdx / FPS);
   };
 })();
 </script>

@@ -30,7 +30,7 @@ function parseArgs(argv) {
     depth: 20,
     style: 'replica',
     aspect: '1:1',
-    track: 'assets/music/phonk/favela_bass_brazilian_phonk.mp3',
+    track: 'assets/music/phonk/phonk_masha_ultrafunk_girl.mp3',
     watermark: '',
     out: 'out/kinetic_short.mp4',
     skipRender: false,
