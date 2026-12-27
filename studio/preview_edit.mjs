@@ -72,11 +72,13 @@ async function main() {
       await page.screenshot({ path: frameFile, type: 'png' });
     }
 
+    const tileW = 360;
+    const tileH = Math.round((tileW * height) / width);
     execFileSync('ffmpeg', [
       '-y',
       '-framerate', '1',
       '-i', path.join(tmpDir, 'tile_%02d.png'),
-      '-vf', 'scale=360:640,tile=6x2:padding=6:color=black',
+      '-vf', `scale=${tileW}:${tileH},tile=6x2:padding=6:color=black`,
       '-frames:v', '1',
       '-q:v', '2',
       outPath,

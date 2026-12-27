@@ -66,9 +66,14 @@ def check_container_spec(video_path, script):
     sample_rate = int(a_stream.get("sample_rate", 0)) if a_stream else 0
     channels = int(a_stream.get("channels", 0)) if a_stream else 0
 
+    exp_w = int(script.get("meta", {}).get("width") or 1080)
+    exp_h = int(script.get("meta", {}).get("height") or 1920)
+
     failures = []
-    if width != 1080 or height != 1920:
-        failures.append(f"resolution {width}x{height} != 1080x1920")
+    if (exp_w, exp_h) not in ((1080, 1920), (1080, 1080)):
+        failures.append(f"script resolution {exp_w}x{exp_h} not in allowed pairs (1080x1920, 1080x1080)")
+    if width != exp_w or height != exp_h:
+        failures.append(f"resolution {width}x{height} != {exp_w}x{exp_h}")
     if not (29.5 <= fps <= 30.5):
         failures.append(f"fps {fps:.3f} outside 29.5..30.5")
     if v_codec != "h264":
@@ -490,22 +495,27 @@ def check_safe_zone_and_cutaway_bleed(frames, script):
         idxs = np.linspace(0, len(gp_samples) - 1, 24, dtype=int)
         gp_samples = [gp_samples[i] for i in idxs]
 
+    exp_w = int(script.get("meta", {}).get("width") or 1080)
+    exp_h = int(script.get("meta", {}).get("height") or 1920)
+    is_full_bleed_board = bool(script.get("meta", {}).get("fullBleedBoard")) or (exp_w == exp_h)
+
     failures = []
     safe_zone_details = []
     max_top_edge = 0.0
     max_bot_edge = 0.0
-    for t_s in gp_samples:
-        fi = min(n_frames - 1, max(0, int(round(t_s * 5.0))))
-        fr = luma[fi]
-        # Top y=0..95 -> 0..24; Bottom y=1720..1920 -> 430..480
-        top_hi = float((np.abs(np.diff(fr[:24, :], axis=1)) > 18).mean() + (np.abs(np.diff(fr[:24, :], axis=0)) > 18).mean())
-        bot_hi = float((np.abs(np.diff(fr[430:, :], axis=1)) > 18).mean() + (np.abs(np.diff(fr[430:, :], axis=0)) > 18).mean())
-        max_top_edge = max(max_top_edge, top_hi)
-        max_bot_edge = max(max_bot_edge, bot_hi)
-        if top_hi > 0.05 or bot_hi > 0.05:
-            safe_zone_details.append({"t": round(t_s, 2), "top_edge": round(top_hi, 4), "bot_edge": round(bot_hi, 4)})
-    if len(safe_zone_details) >= 2:
-        failures.append(f"HUD/text edge density > 0.05 inside Shorts extreme top/bottom zone across {len(safe_zone_details)} frames: {safe_zone_details[:3]}")
+    if not is_full_bleed_board:
+        for t_s in gp_samples:
+            fi = min(n_frames - 1, max(0, int(round(t_s * 5.0))))
+            fr = luma[fi]
+            # Top y=0..95 -> 0..24; Bottom y=1720..1920 -> 430..480
+            top_hi = float((np.abs(np.diff(fr[:24, :], axis=1)) > 18).mean() + (np.abs(np.diff(fr[:24, :], axis=0)) > 18).mean())
+            bot_hi = float((np.abs(np.diff(fr[430:, :], axis=1)) > 18).mean() + (np.abs(np.diff(fr[430:, :], axis=0)) > 18).mean())
+            max_top_edge = max(max_top_edge, top_hi)
+            max_bot_edge = max(max_bot_edge, bot_hi)
+            if top_hi > 0.05 or bot_hi > 0.05:
+                safe_zone_details.append({"t": round(t_s, 2), "top_edge": round(top_hi, 4), "bot_edge": round(bot_hi, 4)})
+        if len(safe_zone_details) >= 2:
+            failures.append(f"HUD/text edge density > 0.05 inside Shorts extreme top/bottom zone across {len(safe_zone_details)} frames: {safe_zone_details[:3]}")
 
     # Check cutaways for full-bleed (detect hard neon card rectangle at x~64px/1016px)
     cutaways = script.get("qaAnchors", {}).get("cutaways", [])
