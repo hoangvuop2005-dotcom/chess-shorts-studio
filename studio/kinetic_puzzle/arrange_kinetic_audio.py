@@ -186,7 +186,9 @@ def main():
         move_times = [round(t0 + k * beat_sec, 4) for k in (0, 3, 5, 7, 10)]
         miss_time = round(t0 + 12 * beat_sec, 4)      # ~5.33s
         montage_start = 5.95
-        montage_end = 8.85
+        montage_end = 7.80
+        refutation_start = 7.80
+        refutation_end = 8.85
         rewind_start = 8.85
         rewind_end = 9.25
         windup_start = 9.25
@@ -206,8 +208,10 @@ def main():
             cur_beat += 2
         miss_time = round(t0 + cur_beat * beat_sec, 4)
         montage_start = round(miss_time + 1.4 * beat_sec, 4)
-        montage_end = round(montage_start + 6.5 * beat_sec, 4)
-        rewind_start = montage_end
+        montage_end = round(montage_start + 4.4 * beat_sec, 4)
+        refutation_start = montage_end
+        refutation_end = round(refutation_start + 2.3 * beat_sec, 4)
+        rewind_start = refutation_end
         rewind_end = round(rewind_start + 0.9 * beat_sec, 4)
         windup_start = rewind_end
         drop_beat_idx = int(round((windup_start + 3.1 * beat_sec - t0) / beat_sec))
@@ -300,7 +304,11 @@ def main():
         ct += 0.14
         ci += 1
 
-    add_at(sfx_bed, synth_rewind_swoosh(0.34), rewind_start, gain=0.40)
+    ref_line = puzzle.get("missMove", {}).get("refutationLine") or []
+    ref0 = ref_line[0] if ref_line else None
+    add_at(sfx_bed, s_cap if (ref0 and ref0.get("captured")) else s_move, refutation_start + 0.08, gain=0.32)
+
+    add_at(sfx_bed, synth_rewind_swoosh(max(0.30, rewind_end - rewind_start)), rewind_start, gain=0.46)
     add_at(sfx_bed, s_riser, max(0.0, drop_time - len(s_riser) / SR), gain=0.42)
 
     add_at(sfx_bed, s_drop, drop_time, gain=0.80)
@@ -370,6 +378,8 @@ def main():
             "missTime": miss_time,
             "montageStart": montage_start,
             "montageEnd": montage_end,
+            "refutationStart": refutation_start,
+            "refutationEnd": refutation_end,
             "rewindStart": rewind_start,
             "rewindEnd": rewind_end,
             "windupStart": windup_start,

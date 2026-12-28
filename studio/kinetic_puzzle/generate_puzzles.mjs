@@ -305,18 +305,38 @@ async function verifyAndBuildPuzzle(sf, spec, depth) {
     throw new Error(`missMove '${spec.missMove}' did not ruin mate cleanly (${JSON.stringify(missAfterMover)})`);
   }
 
-  const refutationSan = (() => {
-    if (!oppBest?.pv?.[0]) return null;
+  const refutationLine = [];
+  if (oppBest?.pv?.length) {
     const rc = new Chess(cMiss.fen());
-    try {
-      const m = rc.move({
-        from: oppBest.pv[0].slice(0, 2),
-        to: oppBest.pv[0].slice(2, 4),
-        promotion: oppBest.pv[0][4] || undefined,
-      });
-      return m ? m.san : null;
-    } catch { return null; }
-  })();
+    for (const uci of oppBest.pv.slice(0, 3)) {
+      if (!uci || uci.length < 4) break;
+      const preRefFen = rc.fen();
+      try {
+        const m = rc.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4] || undefined,
+        });
+        if (!m) break;
+        refutationLine.push({
+          san: m.san,
+          from: m.from,
+          to: m.to,
+          piece: m.piece,
+          color: m.color,
+          captured: m.captured || null,
+          promotion: m.promotion || null,
+          inCheck: rc.inCheck(),
+          kingInCheckSq: rc.inCheck() ? getMateEscapeGlow(rc, rc.turn()).matedKingSq : null,
+          fenBefore: preRefFen,
+          fenAfter: rc.fen(),
+        });
+      } catch {
+        break;
+      }
+    }
+  }
+  const refutationSan = refutationLine[0]?.san || null;
 
   const missOut = {
     san: missMv.san,
@@ -332,6 +352,8 @@ async function verifyAndBuildPuzzle(sf, spec, depth) {
     classification: spec.missClass || 'miss',
     keyword: spec.keyword || 'Mistake',
     refutationSan,
+    refutationLine,
+    evalBeforeMover: { moverType: pv1.scoreType, moverVal: pv1.scoreVal },
     evalAfterMover: missAfterMover,
     kingInCheckSq: cMiss.inCheck() ? getMateEscapeGlow(cMiss, cMiss.turn()).matedKingSq : null,
   };

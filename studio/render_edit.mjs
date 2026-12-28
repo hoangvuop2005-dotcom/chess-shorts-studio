@@ -36,10 +36,8 @@ async function renderRangeChunk(workerId, browsers, baseUrl, script, startIdx, e
       '-framerate', String(fps),
       '-i', 'pipe:0',
       '-c:v', 'libx264',
-      '-preset', 'fast',
-      '-crf', '21',
-      '-maxrate', '2300k',
-      '-bufsize', '4600k',
+      '-preset', 'ultrafast',
+      '-crf', '14',
       '-pix_fmt', 'yuv420p',
       chunkOutPath,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -152,12 +150,37 @@ async function main() {
     const concatList = path.join(tmpDir, 'chunks.txt');
     fs.writeFileSync(concatList, chunkPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
 
+    const targetMaxK = Math.min(3500, Math.max(1400, Math.floor(((17.2 * 8192) / Math.max(10, duration)) - 220)));
     const ffArgs = ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', concatList];
     if (audioPath && fs.existsSync(audioPath)) {
-      ffArgs.push('-i', audioPath, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath);
+      ffArgs.push('-i', audioPath, '-map', '0:v:0', '-map', '1:a:0');
     } else {
-      ffArgs.push('-c:v', 'copy', '-an', '-movflags', '+faststart', outPath);
+      ffArgs.push('-map', '0:v:0');
     }
+    ffArgs.push(
+      '-c:v', 'libx264',
+      '-profile:v', 'main',
+      '-level:v', '4.0',
+      '-preset', 'fast',
+      '-crf', '19',
+      '-maxrate', `${targetMaxK}k`,
+      '-bufsize', `${targetMaxK * 2}k`,
+      '-pix_fmt', 'yuv420p',
+      '-g', String(fps * 2),
+      '-keyint_min', String(fps * 2),
+      '-sc_threshold', '0',
+      '-bf', '0',
+      '-colorspace', 'bt709',
+      '-color_primaries', 'bt709',
+      '-color_trc', 'bt709',
+      '-color_range', 'tv',
+    );
+    if (audioPath && fs.existsSync(audioPath)) {
+      ffArgs.push('-c:a', 'aac', '-profile:a', 'aac_low', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-af', 'aresample=async=1:first_pts=0', '-shortest');
+    } else {
+      ffArgs.push('-an');
+    }
+    ffArgs.push('-fflags', '+genpts', '-movflags', '+faststart', '-brand', 'mp42', '-map_metadata', '-1', '-map_chapters', '-1', outPath);
 
     execFileSync('ffmpeg', ffArgs, { stdio: 'inherit' });
     const elapsed = ((Date.now() - t0) / 1000).toFixed(1);

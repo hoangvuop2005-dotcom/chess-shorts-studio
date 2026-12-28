@@ -1,0 +1,73 @@
+{
+  "track": "assets/music/phonk/phonk_masha_ultrafunk_girl.mp3",
+  "srcBpm": 117.45,
+  "bpm": 136.0,
+  "arrangedBpm": 136.0,
+  "usedStretch": true,
+  "srcDropTimeSec": 22.1286,
+  "usedSplice": false,
+  "duration": 13.472,
+  "dropRmsRatio": 1.608,
+  "beats": [
+    0.209,
+    0.743,
+    1.2074,
+    1.6486,
+    2.0898,
+    2.5542,
+    2.9954,
+    3.4366,
+    3.901,
+    4.3654,
+    4.8065,
+    5.2245,
+    5.6424,
+    6.0604,
+    6.4784,
+    6.8963,
+    7.3143,
+    7.7322,
+    8.1734,
+    8.6378,
+    9.079,
+    9.4737,
+    9.9149,
+    10.3561,
+    10.8205,
+    11.2617,
+    11.7261,
+    12.1673,
+    12.6317,
+    13.0728
+  ],
+  "anchors": {
+    "moveTimes": [
+      0.04,
+      0.9224,
+      1.8047,
+      2.6871
+    ],
+    "missTime": 3.5694,
+    "montageStart": 4.187,
+    "montageEnd": 6.1282,
+    "refutationStart": 6.1282,
+    "refutationEnd": 7.1429,
+    "rewindStart": 7.1429,
+    "rewindEnd": 7.54,
+    "windupStart": 7.54,
+    "dropTime": 8.8635,
+    "dropPulseBeats": [
+      9.3047,
+      9.7459,
+      10.187
+    ],
+    "finishTimes": [
+      11.0694,
+      11.9518
+    ],
+    "greenSlamTime": 12.393,
+    "promoMorphTime": null,
+    "mateTime": 11.9518,
+    "hardCutTime": 12.8718
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "id": "auto_queen_smother_a2_e8_569",
+  "family": "queen_decoy_smother",
+  "title": "Queen Sacrifice Smothered Mate (Nf7#)",
+  "depth": 20,
+  "verifiedBy": "Stockfish 19 depth 20 MultiPV 2",
+  "perspective": "w",
+  "startFen": "4r2k/6pp/8/1p4N1/8/3p4/Q5PP/6K1 w - - 0 1",
+  "criticalFen": "4r2k/6pp/7N/1p6/8/3p4/Q5PP/6K1 w - - 4 3",
+  "finalFen": "6rk/5Npp/8/1p6/8/3p4/6PP/6K1 b - - 1 4",
+  "keyword": "Mistake",
+  "preludeMoves": [
+    {
+      "san": "Nf7+",
+      "from": "g5",
+      "to": "f7",
+      "piece": "n",
+      "color": "w",
+      "captured": null,
+      "promotion": null,
+      "inCheck": true,
+      "fenBefore": "4r2k/6pp/8/1p4N1/8/3p4/Q5PP/6K1 w - - 0 1",
+      "fenAfter": "4r2k/5Npp/8/1p6/8/3p4/Q5PP/6K1 b - - 1 1",
+      "classification": "best",
+      "sfBest": "g5f7",
+      "evalBefore": {
+        "moverType": "mate",
+        "moverVal": 4,
+        "whiteType": "mate",
+        "whiteVal": 4
+      },
+      "isPromotion": false,
+      "kingInCheckSq": "h8"
+    },
+    {
+      "san": "Kg8",
+      "from": "h8",
+      "to": "g8",
+      "piece": "k",
+      "color": "b",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "4r2k/5Npp/8/1p6/8/3p4/Q5PP/6K1 b - - 1 1",
+      "fenAfter": "4r1k1/5Npp/8/1p6/8/3p4/Q5PP/6K1 w - - 2 2",
+      "classification": "forced",
+      "sfBest": "h8g8",
+      "evalBefore": {
+        "moverType": "mate",
+        "moverVal": -3,
+        "whiteType": "mate",
+        "whiteVal": 3
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    },
+    {
+      "san": "Nh6+",
+      "from": "f7",
+      "to": "h6",
+      "piece": "n",
+      "color": "w",
+      "captured": null,
+      "promotion": null,
+      "inCheck": true,
+      "fenBefore": "4r1k1/5Npp/8/1p6/8/3p4/Q5PP/6K1 w - - 2 2",
+      "fenAfter": "4r1k1/6pp/7N/1p6/8/3p4/Q5PP/6K1 b - - 3 2",
+      "classification": "best",
+      "sfBest": "f7h6",
+      "evalBefore": {
+        "moverType": "mate",
+        "moverVal": 3,
+        "whiteType": "mate",
+        "whiteVal": 3
+      },
+      "isPromotion": false,
+      "kingInCheckSq": "g8"
+    },
+    {
+      "san": "Kh8",
+      "from": "g8",
+      "to": "h8",
+      "piece": "k",
+      "color": "b",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "4r1k1/6pp/7N/1p6/8/3p4/Q5PP/6K1 b - - 3 2",
+      "fenAfter": "4r2k/6pp/7N/1p6/8/3p4/Q5PP/6K1 w - - 4 3",
+      "classification": "great",
+      "sfBest": "g8h8",
+      "evalBefore": {
+        "moverType": "mate",
+        "moverVal": -2,
+        "whiteType": "mate",
+        "whiteVal": 2
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    }
+  ],
+  "missMove": {
+    "san": "Qa8",
+    "from": "a2",
+    "to": "a8",
+    "piece": "q",
+    "color": "w",
+    "captured": null,
+    "promotion": null,
+    "inCheck": false,
+    "fenBefore": "4r2k/6pp/7N/1p6/8/3p4/Q5PP/6K1 w - - 4 3",
+    "fenAfter": "Q3r2k/6pp/7N/1p6/8/3p4/6PP/6K1 b - - 5 3",
+    "classification": "miss",
+    "keyword": "Mistake",
+    "refutationSan": "Rxa8",
+    "refutationLine": [
+      {
+        "san": "Rxa8",
+        "from": "e8",
+        "to": "a8",
+        "piece": "r",
+        "color": "b",
+        "captured": "q",
+        "promotion": null,
+        "inCheck": false,
+        "kingInCheckSq": null,
+        "fenBefore": "Q3r2k/6pp/7N/1p6/8/3p4/6PP/6K1 b - - 5 3",
+        "fenAfter": "r6k/6pp/7N/1p6/8/3p4/6PP/6K1 w - - 0 4"
+      },
+      {
+        "san": "Ng4",
+        "from": "h6",
+        "to": "g4",
+        "piece": "n",
+        "color": "w",
+        "captured": null,
+        "promotion": null,
+        "inCheck": false,
+        "kingInCheckSq": null,
+        "fenBefore": "r6k/6pp/7N/1p6/8/3p4/6PP/6K1 w - - 0 4",
+        "fenAfter": "r6k/6pp/8/1p6/6N1/3p4/6PP/6K1 b - - 1 4"
+      },
+      {
+        "san": "Re8",
+        "from": "a8",
+        "to": "e8",
+        "piece": "r",
+        "color": "b",
+        "captured": null,
+        "promotion": null,
+        "inCheck": false,
+        "kingInCheckSq": null,
+        "fenBefore": "r6k/6pp/8/1p6/6N1/3p4/6PP/6K1 b - - 1 4",
+        "fenAfter": "4r2k/6pp/8/1p6/6N1/3p4/6PP/6K1 w - - 2 5"
+      }
+    ],
+    "evalBeforeMover": {
+      "moverType": "mate",
+      "moverVal": 2
+    },
+    "evalAfterMover": {
+      "moverType": "cp",
+      "moverVal": -907
+    },
+    "kingInCheckSq": null
+  },
+  "brilliantMove": {
+    "san": "Qg8+",
+    "from": "a2",
+    "to": "g8",
+    "piece": "q",
+    "color": "w",
+    "captured": null,
+    "promotion": null,
+    "inCheck": true,
+    "fenBefore": "4r2k/6pp/7N/1p6/8/3p4/Q5PP/6K1 w - - 4 3",
+    "fenAfter": "4r1Qk/6pp/7N/1p6/8/3p4/6PP/6K1 b - - 5 3",
+    "classification": "brilliant",
+    "corridorSquares": [
+      "a2",
+      "b3",
+      "c4",
+      "d5",
+      "e6",
+      "f7",
+      "g8"
+    ],
+    "mateIn": 2,
+    "sfMultiPv1": {
+      "type": "mate",
+      "val": 2,
+      "uci": "a2g8"
+    },
+    "sfMultiPv2": {
+      "type": "mate",
+      "val": 4,
+      "uci": "h6f7"
+    },
+    "altEvalApproxCp": 9600,
+    "kingInCheckSq": "h8"
+  },
+  "finishMoves": [
+    {
+      "san": "Rxg8",
+      "from": "e8",
+      "to": "g8",
+      "piece": "r",
+      "color": "b",
+      "captured": "q",
+      "promotion": null,
+      "inCheck": false,
+      "isCheckmate": false,
+      "isPromotion": false,
+      "fenBefore": "4r1Qk/6pp/7N/1p6/8/3p4/6PP/6K1 b - - 5 3",
+      "fenAfter": "6rk/6pp/7N/1p6/8/3p4/6PP/6K1 w - - 0 4",
+      "classification": "forced",
+      "legalCount": 1,
+      "kingInCheckSq": null,
+      "escapeSquares": []
+    },
+    {
+      "san": "Nf7#",
+      "from": "h6",
+      "to": "f7",
+      "piece": "n",
+      "color": "w",
+      "captured": null,
+      "promotion": null,
+      "inCheck": true,
+      "isCheckmate": true,
+      "isPromotion": false,
+      "fenBefore": "6rk/6pp/7N/1p6/8/3p4/6PP/6K1 w - - 0 4",
+      "fenAfter": "6rk/5Npp/8/1p6/8/3p4/6PP/6K1 b - - 1 4",
+      "classification": "best",
+      "legalCount": 11,
+      "kingInCheckSq": "h8",
+      "escapeSquares": [
+        "h8"
+      ]
+    }
+  ],
+  "finalMate": {
+    "matedKingSq": "h8",
+    "escapeSquares": [
+      "h8"
+    ]
+  }
+}

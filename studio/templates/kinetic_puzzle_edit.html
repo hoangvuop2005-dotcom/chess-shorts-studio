@@ -60,6 +60,11 @@ import {
   drawPromotionAscensionFx,
   drawCheckTensionReticle,
   drawBeatReactiveScreenFx,
+  evalMissPieceShake,
+  drawMissImpactFx,
+  drawGhostRefutationFx,
+  drawTimeRewindBoardFx,
+  drawBlunderRewindScreenFx,
 } from '/studio/kinetic_puzzle/hyper_neon_vfx.mjs';
 import {
   sampleCameraSmooth,
@@ -913,6 +918,12 @@ import {
           };
           pushHyperBadge(ev, ev.classification, dt, ev.tBadgeEnd ?? ev.tEnd);
           if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; checkMuted = false; }
+          if (IS_HYPER && SCRIPT.hyperNeon?.ghostRefutation) {
+            const gr = SCRIPT.hyperNeon.ghostRefutation;
+            if (t >= gr.tStart + 0.08 && t < gr.tEnd && gr.checkSqBroken && checkSq === gr.checkSqBroken) {
+              checkSq = null;
+            }
+          }
         }
       } else if (ev.type === 'mistakeMontage') {
         if (t >= ev.tStart && t < ev.tEnd) montageEv = ev;
@@ -1092,6 +1103,7 @@ import {
     if (IS_HYPER) {
       drawCyberBoardEnhancements(bCtx, BOARD_SIZE, TILE, t, phase, corridorGlow, sqToBoardXY);
       drawMoveKineticFx(bCtx, { t, TILE, sqToBoardXY, activeMove, activeMoveP, script: SCRIPT, phase });
+      drawMissImpactFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon });
       drawUnderPieceVfx(bCtx, {
         t, TILE, sqToBoardXY, activeMove, activeMoveP, script: SCRIPT,
         hn: SCRIPT.hyperNeon, phase, checkSq, mateEscape, checkMuted,
@@ -1228,9 +1240,31 @@ import {
           popScY *= sp.scaleY;
           popRot += sp.rotOffset;
         }
-        bCtx.translate(p.cx, p.cy);
+        let missDx = 0;
+        let missDy = 0;
+        let missGlitch = 0;
+        if (IS_HYPER && SCRIPT.hyperNeon?.missImpact?.sq === sq) {
+          const ms = evalMissPieceShake(t, SCRIPT.hyperNeon);
+          if (ms.active) {
+            missDx = ms.dx;
+            missDy = ms.dy;
+            popRot += ms.rotRad;
+            missGlitch = ms.glitchAlpha;
+          }
+        }
+        bCtx.translate(p.cx + missDx, p.cy + missDy);
         if (popRot !== 0) bCtx.rotate(popRot);
         bCtx.scale(popScX, popScY);
+        if (missGlitch > 0.02) {
+          bCtx.save();
+          bCtx.globalAlpha = missGlitch * 0.55;
+          bCtx.shadowColor = '#FF2E54';
+          bCtx.shadowBlur = 12;
+          bCtx.drawImage(img, pOff - 4.5, pOff, pSz, pSz);
+          bCtx.shadowColor = '#00F5FF';
+          bCtx.drawImage(img, pOff + 4.5, pOff, pSz, pSz);
+          bCtx.restore();
+        }
         bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       }
       bCtx.restore();
@@ -1381,6 +1415,10 @@ import {
       bCtx.globalAlpha = 0.86;
       drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0, activeBadge.side, activeBadge.delaySec);
       bCtx.restore();
+    }
+    if (IS_HYPER) {
+      drawGhostRefutationFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
+      drawTimeRewindBoardFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
     }
     bCtx.restore();
 
@@ -1596,6 +1634,7 @@ import {
       applyChromaticSplit(targetCtx, { rgbRCv, rgbRCtx, rgbCCv, rgbCCtx }, W, H, t, SCRIPT.hyperNeon);
       drawShapeCarryBridge(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       drawBeatReactiveScreenFx(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon, phase, checkSq);
+      drawBlunderRewindScreenFx(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon, phase);
       drawMomentumMicroSan(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       drawHeroSanSlams(targetCtx, W, H, t, SCRIPT.hyperNeon);
       if (barSpan) drawNeonEdgeBars(targetCtx, W, H, barSpan, pBoost);

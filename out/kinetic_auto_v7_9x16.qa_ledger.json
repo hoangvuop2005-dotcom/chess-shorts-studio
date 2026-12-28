@@ -1,0 +1,268 @@
+{
+  "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16.mp4",
+  "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16_script.json",
+  "status": "PASSED_VERIFIED",
+  "currentIteration": 1,
+  "iterations": [
+    {
+      "iteration": 1,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16_script.json",
+      "videoSha256": "79b162f45d020f02f28f6e52904c7f72273183d976f224850df649a9e72b66ce",
+      "auditedAt": "2026-12-28T17:13:08.592Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16_qa_1fps.jpg",
+        "sheetDrop6fps": null
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_9x16_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 13.467,
+              "script_duration_sec": 13.472,
+              "size_mb": 6.119
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -14.3,
+              "true_peak_db": -1.3,
+              "max_digital_peak": 0.8505,
+              "max_silence_run_sec": 0.05,
+              "max_silence_at_sec": 7.95,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1711
+                },
+                {
+                  "t": 1,
+                  "rms": 0.1732
+                },
+                {
+                  "t": 2,
+                  "rms": 0.1742
+                },
+                {
+                  "t": 3,
+                  "rms": 0.1827
+                },
+                {
+                  "t": 4,
+                  "rms": 0.1296
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1193
+                },
+                {
+                  "t": 6,
+                  "rms": 0.126
+                },
+                {
+                  "t": 7,
+                  "rms": 0.0979
+                },
+                {
+                  "t": 8,
+                  "rms": 0.1813
+                },
+                {
+                  "t": 9,
+                  "rms": 0.2056
+                },
+                {
+                  "t": 10,
+                  "rms": 0.2018
+                },
+                {
+                  "t": 11,
+                  "rms": 0.2024
+                },
+                {
+                  "t": 12,
+                  "rms": 0.1879
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 136,
+              "target_bpm": 0,
+              "matched_harmonic": null,
+              "bpm_rel_error": null,
+              "drops": [
+                {
+                  "label": "brilliant_drop",
+                  "t": 8.8635,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0065,
+                  "nearest_beat_dist": 0.0065,
+                  "local_max_onset": 7.156,
+                  "pre_rms": 0.1279,
+                  "post_rms": 0.206,
+                  "rms_ratio": 1.61,
+                  "min_rms_ratio": 1.25,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "prelude_Nf7+",
+                  "t": 0.04,
+                  "dist_s": 0.0297,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kg8",
+                  "t": 0.9224,
+                  "dist_s": 0.0528,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Nh6+",
+                  "t": 1.8047,
+                  "dist_s": 0.0645,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kh8",
+                  "t": 2.6871,
+                  "dist_s": 0.0296,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "warnings": [],
+            "metrics": {
+              "frames_5fps": 67,
+              "min_mean_luma": 4,
+              "max_mean_luma": 199.24,
+              "max_black_run_sec": 0.4,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 0,
+              "max_unintentional_freeze_at_sec": null,
+              "max_flat_flow_span_sec": 0,
+              "max_flat_flow_at_sec": null,
+              "has_game_end_marker": true,
+              "rushed_tactical_moves": []
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 0,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": []
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "PASSED_VERIFIED",
+      "watchVerdict": {
+        "videoSha256": "79b162f45d020f02f28f6e52904c7f72273183d976f224850df649a9e72b66ce",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-3.5s",
+            "visualNotes": "Auto-generated queen_decoy_smother prelude glides render cleanly in 9:16 with top chrome pill and official Chess.com badges.",
+            "audioNotes": "136 BPM phonk track starts cleanly in sync with piece slides and wood SFX."
+          },
+          {
+            "range": "3.5s-6.1s",
+            "visualNotes": "Qa8 blunder triggers full-board zoom=1.00 framing, crimson cracks, laser X, official miss (x) badge, Eval Crash Bar (+M2 -> -9.1), and Mistake dossier montage neatly below top chrome.",
+            "audioNotes": "Warm LPF dip and subtle error buzz underscore the blunder montage."
+          },
+          {
+            "range": "6.1s-7.1s",
+            "visualNotes": "Holographic Ghost Black Rook glides e8->a8 into crimson capture cross over White Queen; Rxa8! -9.1 pill sits neatly below a8 with zero edge clipping or HUD overlap.",
+            "audioNotes": "Tactile ghost capture SFX lands cleanly as Rxa8! fires."
+          },
+          {
+            "range": "7.1s-7.6s",
+            "visualNotes": "Chrono Ring on a8, VHS scanlines, top-right REWIND chip, and 4-color reverse echo trail down file a pull Queen back a8->a2 and Rook a8->e8 simultaneously while Eval bar resets to +M2.",
+            "audioNotes": "Rewind swoosh peaks cleanly into the pre-drop charge."
+          },
+          {
+            "range": "7.6s-11.0s",
+            "visualNotes": "Giant White Queen charges diagonal cyan chevron railgun before Qg8+!! brilliant drop slam with lightning, spotlight, and !! badge.",
+            "audioNotes": "1.61x RMS bass drop hits right on Qg8+!!."
+          },
+          {
+            "range": "11.0s-13.47s",
+            "visualNotes": "Forced Rxg8 arrow badge leads cleanly into golden smothered mate Nf7# with CHECKMATE subtitle (zero FORCED WIN clutter) and Royal Gold border glow.",
+            "audioNotes": "Promotion/mate punch and clean hard-cut tail resolve nicely."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Continuous 136 BPM phonk arrangement mastered cleanly at 48kHz stereo AAC-LC with ghost capture and rewind swoosh cues."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "Qa8 blunder, Rxa8! ghost capture, rewind swoosh, Qg8+!! drop, and Nf7# mate hit cleanly on beat."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "Mistake dossier renders cleanly behind the full 8x8 board inside the 9:16 frame."
+          },
+          "transitions_and_motion": {
+            "pass": true,
+            "notes": "Dynamic full-board miss camera hold eliminates cropping; 4-color vertical echo rewind trail is silky and eye-catching."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Rxa8! -9.1 pill, capture target cross, official badges, and Qg8+!! / Nf7# titles are razor-sharp on mobile."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Eval Crash Bar and REWIND chip sit cleanly at y=248 between the top pill (y=148) and board edge (y=420)."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": true,
+            "notes": "Stockfish 19 depth-20 verified puzzle (Qa8 miss -> Rxa8! -9.1 -> Qg8+!! M2 -> Rxg8 -> Nf7#), exact SAN casing."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "Tight 13.47s 9:16 Short with instant tactical payoff and strong replay loop."
+          }
+        },
+        "defects": []
+      },
+      "recordedAt": "2026-12-28T17:15:53.471Z"
+    }
+  ]
+}

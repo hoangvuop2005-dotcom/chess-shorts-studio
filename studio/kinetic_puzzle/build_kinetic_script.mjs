@@ -11,10 +11,69 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Chess } from 'chess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const FILES = 'abcdefgh';
+
+function formatEvalShort(sc) {
+  if (!sc || sc.moverType == null || sc.moverVal == null) return null;
+  if (sc.moverType === 'mate') {
+    const v = Number(sc.moverVal);
+    return `${v >= 0 ? '+' : '-'}M${Math.abs(v)}`;
+  }
+  const pawns = Number(sc.moverVal) / 100;
+  return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(1)}`;
+}
+
+function resolveRefutationSteps(miss) {
+  if (!miss) return [];
+  if (Array.isArray(miss.refutationLine) && miss.refutationLine.length > 0) {
+    return miss.refutationLine.map((m) => ({
+      san: m.san,
+      from: m.from,
+      to: m.to,
+      piece: m.piece,
+      color: m.color,
+      captured: m.captured || null,
+      promotion: m.promotion || null,
+      inCheck: Boolean(m.inCheck),
+      kingInCheckSq: m.kingInCheckSq || null,
+    }));
+  }
+  if (miss.refutationSan && miss.fenAfter) {
+    try {
+      const ch = new Chess(miss.fenAfter);
+      const m = ch.move(miss.refutationSan);
+      if (m) {
+        let kingInCheckSq = null;
+        if (ch.inCheck()) {
+          const turn = ch.turn();
+          const board = ch.board();
+          for (let r = 0; r < 8; r++) {
+            for (let f = 0; f < 8; f++) {
+              const sq = board[r][f];
+              if (sq && sq.type === 'k' && sq.color === turn) kingInCheckSq = sq.square;
+            }
+          }
+        }
+        return [{
+          san: m.san,
+          from: m.from,
+          to: m.to,
+          piece: m.piece,
+          color: m.color,
+          captured: m.captured || null,
+          promotion: m.promotion || null,
+          inCheck: ch.inCheck(),
+          kingInCheckSq,
+        }];
+      }
+    } catch {}
+  }
+  return [];
+}
 
 function sqToCoords(sq) {
   return { f: FILES.indexOf(sq[0]), r: parseInt(sq[1], 10) - 1 };
@@ -262,8 +321,10 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.34, sq: firstCap.to, count: 16, color: '#00F5FF', seed: nextSeed() });
   }
 
-  // Green slam (g6+)
-  const greenEv = finishMoves[1] || finishMoves[0];
+  // Green slam (g6+) — skip on short <= 2-move finishes where mate arrives immediately
+  const greenEv = (finishMoves.length > 2 && greenSlamT < mateMorphT - 0.15)
+    ? (finishMoves[1] || finishMoves[0])
+    : null;
   if (greenEv) {
     speedLineWindows.push({ tStart: Number((greenSlamT - 0.55).toFixed(4)), tEnd: greenSlamT, mode: 'inward', color: '#2DFF64', intensity: 0.65 });
     speedLineWindows.push({ tStart: greenSlamT, tEnd: Number((greenSlamT + 0.28).toFixed(4)), mode: 'outward', color: '#2DFF64', intensity: 0.95 });
@@ -427,10 +488,125 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   // Disabled in Hyper-Neon V4 (eliminates orange Mistake box and green rewind box)
   const bridges = [];
 
+  // Hyper-Neon V7: Blunder/Miss Impact + Stockfish Ghost Refutation + Chrono Time-Rewind
+  const rewindEv = events.find((e) => e.type === 'rewind');
+  const evalBeforeLabel = formatEvalShort(puzzle.missMove?.evalBeforeMover)
+    || (puzzle.brilliantMove?.mateIn ? `+M${puzzle.brilliantMove.mateIn}` : '+M4');
+  const evalAfterLabel = formatEvalShort(puzzle.missMove?.evalAfterMover) || '-10.0';
+
+  let missImpact = null;
+  if (missEv) {
+    const tLand = Number((missEv.t + (missEv.tMoveDur || 0.33) * 0.78).toFixed(4));
+    const tEnd = Number((rewindEv ? rewindEv.tEnd : missEv.tEnd).toFixed(4));
+    missImpact = {
+      sq: missEv.to,
+      from: missEv.from,
+      tLand,
+      tEnd,
+      shakeDur: 0.42,
+      crackDur: 0.95,
+      slashDur: 0.36,
+      evalBeforeLabel,
+      evalAfterLabel,
+      color: '#FF2E54',
+      seed: nextSeed(),
+    };
+  }
+
+  let ghostRefutation = null;
+  const rawRefSteps = resolveRefutationSteps(puzzle.missMove);
+  if (missEv && rawRefSteps.length >= 1) {
+    const gStart = refTrack
+      ? fToT(256)
+      : (anc.refutationStart != null
+        ? anc.refutationStart
+        : Number(Math.max((montageEv?.tStart ?? 5.9) + 1.4, (rewindEv?.tStart ?? 8.85) - 0.95).toFixed(4)));
+    const gEnd = refTrack
+      ? (rewindEv ? rewindEv.tStart : fToT(279))
+      : (rewindEv ? rewindEv.tStart : (anc.refutationEnd ?? Number((gStart + 0.95).toFixed(4))));
+    const span = Math.max(0.35, gEnd - gStart);
+    const step0 = rawRefSteps[0];
+    const useTwoSteps = !refTrack && rawRefSteps.length >= 2 && span >= 1.0 && step0.inCheck;
+    const steps = [];
+    if (useTwoSteps) {
+      const s0Dur = Number((span * 0.52).toFixed(4));
+      steps.push({
+        ...step0,
+        tStart: gStart,
+        tMoveDur: Number(Math.min(0.28, s0Dur * 0.62).toFixed(4)),
+        tEnd: gEnd,
+        label: `${step0.san}!  ${evalAfterLabel}`,
+      });
+      const step1 = rawRefSteps[1];
+      steps.push({
+        ...step1,
+        tStart: Number((gStart + s0Dur).toFixed(4)),
+        tMoveDur: Number(Math.min(0.26, (span - s0Dur) * 0.62).toFixed(4)),
+        tEnd: gEnd,
+        label: `${step1.san}`,
+      });
+    } else {
+      steps.push({
+        ...step0,
+        tStart: gStart,
+        tMoveDur: Number(Math.min(0.30, span * 0.42).toFixed(4)),
+        tEnd: gEnd,
+        label: `${step0.san}!  ${evalAfterLabel}`,
+      });
+    }
+    const checkSqBroken = (missEv.kingInCheckSq && step0.from === missEv.kingInCheckSq)
+      ? missEv.kingInCheckSq
+      : null;
+    if (checkSqBroken) {
+      shatters.push({
+        t: Number((gStart + 0.06).toFixed(4)),
+        dur: 0.28,
+        sq: checkSqBroken,
+        rays: 8,
+        rings: 2,
+        shards: 10,
+        color: '#FF2E54',
+        seed: nextSeed(),
+      });
+    }
+    ghostRefutation = {
+      tStart: gStart,
+      tEnd: gEnd,
+      missSq: missEv.to,
+      missFrom: missEv.from,
+      checkSqBroken,
+      evalBeforeLabel,
+      evalAfterLabel,
+      steps,
+    };
+  }
+
+  let timeRewind = null;
+  if (rewindEv) {
+    timeRewind = {
+      tStart: rewindEv.tStart,
+      tEnd: rewindEv.tEnd,
+      missFrom: rewindEv.to,
+      missTo: rewindEv.from,
+      missPiece: rewindEv.piece,
+      missColor: rewindEv.color,
+      ghostSteps: ghostRefutation?.steps || [],
+      centerSq: missEv?.to || rewindEv.from,
+      seed: nextSeed(),
+    };
+    rgbSplits.push({
+      t: rewindEv.tStart,
+      dur: Number(Math.max(0.18, rewindEv.tEnd - rewindEv.tStart).toFixed(4)),
+      amp: 14,
+      alpha: 0.28,
+    });
+  }
+
   return {
     phases, lightnings, shatters, slashes, starbursts, rgbSplits, sparkBursts,
     heroTitles, microSans, fisheyePulses, spotlights, bridges, beatJolts,
     promotions, endKingBadges, anamorphicFlares, speedLineWindows,
+    missImpact, ghostRefutation, timeRewind,
   };
 }
 
@@ -526,21 +702,21 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   });
   beatAlignedCues.push({ t: missT, label: `miss_${miss.san}` });
 
-  // Editorial newsprint DoF "Mistake" cut montage (exact 16 cut frames)
+  // Editorial newsprint DoF "Mistake" cut montage (exact 16 cut frames; trimmed to f264 in hyper_neon so Ghost Kh6! reads cleanly)
   events.push({
     type: 'mistakeMontage',
     tStart: fToT(anc.montageStartFrame),
-    tEnd: fToT(anc.montageEndFrame),
+    tEnd: isHyper ? fToT(264) : fToT(anc.montageEndFrame),
     keyword: puzzle.keyword || 'Mistake',
     cutFrames: refTrack.mistakeCutFrames || [],
     cutDur: 0.17,
   });
 
-  // Rewind g6 -> g5 (f279..f284 in hyper_neon, f282..f286 in replica)
+  // Rewind g6 -> g5 (f279..f285 in hyper_neon, f282..f286 in replica)
   events.push({
     type: 'rewind',
     tStart: fToT(isHyper ? 279 : anc.rewindStartFrame),
-    tEnd: fToT(isHyper ? 284 : anc.rewindEndFrame),
+    tEnd: fToT(isHyper ? 285 : anc.rewindEndFrame),
     from: miss.to,
     to: miss.from,
     piece: miss.piece,
@@ -952,9 +1128,21 @@ function buildAutoScript(args, puzzle, beats) {
     kingInCheckSq: miss.kingInCheckSq, classification: miss.classification || 'miss',
     fenBefore: miss.fenBefore, fenAfter: miss.fenAfter,
   });
-  cameraKeys.push({ t: anc.missTime + 0.15, zoom: 1.24, fx: 5.2, fy: 3.05, tiltDeg: 0.0, ease: 'cubicOut' });
-  cameraKeys.push({ t: anc.montageEnd, zoom: 1.24, fx: 5.2, fy: 3.05, tiltDeg: 0.0, ease: 'linear' });
-  events.push({ type: 'mistakeMontage', tStart: anc.montageStart, tEnd: anc.montageEnd, keyword: puzzle.keyword || 'Mistake', cutDur: 0.17 });
+  const missPts = [sqToBoardXY(miss.to, flipped)];
+  const autoRefSteps = resolveRefutationSteps(miss);
+  if (autoRefSteps[0]) {
+    missPts.push(sqToBoardXY(autoRefSteps[0].from, flipped), sqToBoardXY(autoRefSteps[0].to, flipped));
+  }
+  const avgMx = missPts.reduce((s, p) => s + p.x, 0) / missPts.length;
+  const avgMy = missPts.reduce((s, p) => s + p.y, 0) / missPts.length;
+  const missZoom = isHyper ? 1.00 : 1.24;
+  const missFb = isHyper ? { fx: 4.0, fy: 4.0 } : { fx: 5.2, fy: 3.05 };
+  cameraKeys.push({ t: anc.missTime + 0.15, zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0, ease: 'cubicOut' });
+  cameraKeys.push({ t: isHyper ? anc.rewindEnd : anc.montageEnd, zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0, ease: 'linear' });
+  const refStart = anc.refutationStart != null
+    ? anc.refutationStart
+    : Number(Math.max(anc.montageStart + 1.4, anc.rewindStart - 0.95).toFixed(4));
+  events.push({ type: 'mistakeMontage', tStart: anc.montageStart, tEnd: isHyper ? refStart : anc.montageEnd, keyword: puzzle.keyword || 'Mistake', cutDur: 0.17 });
   events.push({ type: 'rewind', tStart: anc.rewindStart, tEnd: anc.rewindEnd, from: miss.to, to: miss.from, piece: miss.piece, color: miss.color, fenBeforeMiss: miss.fenBefore });
 
   const br = puzzle.brilliantMove;

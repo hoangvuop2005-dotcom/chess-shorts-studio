@@ -1602,4 +1602,699 @@ export function drawBeatReactiveScreenFx(ctx, W, H, t, xform, sqToBoardXY, TILE,
   }
 }
 
+// =============================================================================
+// Hyper-Neon V7: Blunder Impact + Ghost Refutation + Chrono Time-Rewind VFX
+// =============================================================================
+
+let _ghostScanCv = null;
+let _ghostScanCtx = null;
+
+function easeOutCubicV7(p) {
+  const c = clamp(p, 0, 1);
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function drawGhostPieceSprite(ctx, img, x, y, pSz, alpha, tintColor, scanPhase) {
+  if (!img) return;
+  const pad = Math.ceil(pSz * 0.15);
+  const sz = Math.ceil(pSz + pad * 2);
+  if (!_ghostScanCv || _ghostScanCv.width !== sz || _ghostScanCv.height !== sz) {
+    _ghostScanCv = document.createElement('canvas');
+    _ghostScanCv.width = sz;
+    _ghostScanCv.height = sz;
+    _ghostScanCtx = _ghostScanCv.getContext('2d');
+  }
+  const gc = _ghostScanCtx;
+  gc.clearRect(0, 0, sz, sz);
+  gc.globalCompositeOperation = 'source-over';
+  gc.drawImage(img, pad, pad, pSz, pSz);
+  // Subtle crimson/magenta hologram tint strictly on piece silhouette
+  gc.globalCompositeOperation = 'source-atop';
+  gc.fillStyle = hexToRgba(tintColor, 0.36);
+  gc.fillRect(0, 0, sz, sz);
+  // Fine horizontal hologram scanlines strictly clipped to silhouette
+  gc.fillStyle = 'rgba(255, 110, 175, 0.32)';
+  const offset = Math.floor(scanPhase * 12) % 6;
+  for (let sy = offset; sy < sz; sy += 6) {
+    gc.fillRect(0, sy, sz, 2);
+  }
+  gc.globalCompositeOperation = 'source-over';
+
+  ctx.save();
+  // Cyan/magenta chromatic hologram echoes
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = alpha * 0.42;
+  ctx.drawImage(_ghostScanCv, x - sz * 0.5 - 3.5, y - sz * 0.5);
+  ctx.globalAlpha = alpha * 0.36;
+  ctx.drawImage(_ghostScanCv, x - sz * 0.5 + 3.5, y - sz * 0.5);
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = tintColor;
+  ctx.shadowBlur = 22;
+  ctx.drawImage(_ghostScanCv, x - sz * 0.5, y - sz * 0.5);
+  ctx.restore();
+}
+
+function drawNeonArrow(ctx, x0, y0, x1, y1, color, alpha, dashOffset, TILE) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  if (len < 10) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const headLen = Math.min(TILE * 0.28, len * 0.38);
+  const headW = headLen * 0.68;
+  const endX = x1 - ux * (headLen * 0.55);
+  const endY = y1 - uy * (headLen * 0.55);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 16;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(5, TILE * 0.068);
+  ctx.setLineDash([12, 8]);
+  ctx.lineDashOffset = -dashOffset;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const nx = -uy;
+  const ny = ux;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux * headLen + nx * headW, y1 - uy * headLen + ny * headW);
+  ctx.lineTo(x1 - ux * headLen - nx * headW, y1 - uy * headLen - ny * headW);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Deterministic horizontal damped rejection shake for the blundered piece on impact.
+ */
+export function evalMissPieceShake(t, hn) {
+  const mi = hn?.missImpact;
+  if (!mi) return { active: false, dx: 0, dy: 0, rotRad: 0, glitchAlpha: 0 };
+  const dt = t - mi.tLand;
+  if (dt < 0 || dt > mi.shakeDur) return { active: false, dx: 0, dy: 0, rotRad: 0, glitchAlpha: 0 };
+  const p = clamp(dt / Math.max(0.05, mi.shakeDur), 0, 1);
+  const decay = Math.exp(-6.5 * p);
+  const osc = Math.sin(p * Math.PI * 6.5);
+  return {
+    active: true,
+    dx: 7.5 * decay * osc,
+    dy: 1.5 * decay * Math.cos(p * Math.PI * 9.0),
+    rotRad: (5.0 * decay * osc * Math.PI) / 180,
+    glitchAlpha: clamp(0.62 * Math.pow(1 - p, 1.4), 0, 0.65),
+  };
+}
+
+/**
+ * Board-space blunder impact VFX (under pieces):
+ *   - Radial crimson tile fracture cracks clipped strictly inside the blunder tile
+ *   - Pulsing crimson hazard corner brackets
+ *   - Twin crimson laser X cross-slash + contracting warning ring on landing
+ */
+export function drawMissImpactFx(ctx, state) {
+  const { t, TILE, sqToBoardXY, hn } = state;
+  const mi = hn?.missImpact;
+  if (!mi || t < mi.tLand || t > mi.tEnd) return;
+
+  const tr = hn?.timeRewind;
+  const dt = t - mi.tLand;
+  const sq = sqToBoardXY(mi.sq);
+  const col = mi.color || '#FF2E54';
+  const rewindFade = (tr && t >= tr.tStart)
+    ? (1 - clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1))
+    : 1.0;
+
+  // 1. Clipped tile cracks + crimson core glow
+  const crackIn = clamp(dt / 0.14, 0, 1);
+  const holdAlpha = dt < mi.crackDur ? 0.92 : lerp(0.92, 0.50, clamp((dt - mi.crackDur) / 0.8, 0, 1));
+  const aCrack = holdAlpha * rewindFade;
+  if (aCrack > 0.02) {
+    const pad = TILE * 0.02;
+    const x0 = sq.bx * TILE + pad;
+    const y0 = sq.by * TILE + pad;
+    const sz = TILE - pad * 2;
+    const rnd = seededRandom((mi.seed || 301) + 19);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, sz, sz);
+    ctx.clip();
+
+    const g = ctx.createRadialGradient(sq.cx, sq.cy, 4, sq.cx, sq.cy, sz * 0.62);
+    g.addColorStop(0, hexToRgba(col, 0.54 * aCrack));
+    g.addColorStop(0.6, hexToRgba('#C81038', 0.28 * aCrack));
+    g.addColorStop(1, 'rgba(255,46,84,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, y0, sz, sz);
+
+    // 7 jagged fracture branches strictly inside tile
+    ctx.strokeStyle = '#FFD0DA';
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = aCrack * 0.92;
+    for (let i = 0; i < 7; i++) {
+      const baseAng = (i / 7) * Math.PI * 2 + (rnd() - 0.5) * 0.4;
+      const maxLen = sz * (0.28 + rnd() * 0.24) * crackIn;
+      ctx.lineWidth = 2.6 - (i % 3) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(sq.cx, sq.cy);
+      const segs = 3;
+      for (let s = 1; s <= segs; s++) {
+        const f = s / segs;
+        const jit = (rnd() - 0.5) * 0.34;
+        ctx.lineTo(
+          sq.cx + Math.cos(baseAng + jit * f) * maxLen * f,
+          sq.cy + Math.sin(baseAng + jit * f) * maxLen * f
+        );
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Pulsing hazard corner brackets around blunder square
+    const brk = TILE * 0.22;
+    const pulse = 0.72 + 0.28 * Math.sin(t * 16);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 12;
+    ctx.globalAlpha = aCrack * pulse;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + brk); ctx.lineTo(x0, y0); ctx.lineTo(x0 + brk, y0);
+    ctx.moveTo(x0 + sz - brk, y0); ctx.lineTo(x0 + sz, y0); ctx.lineTo(x0 + sz, y0 + brk);
+    ctx.moveTo(x0, y0 + sz - brk); ctx.lineTo(x0, y0 + sz); ctx.lineTo(x0 + brk, y0 + sz);
+    ctx.moveTo(x0 + sz - brk, y0 + sz); ctx.lineTo(x0 + sz, y0 + sz); ctx.lineTo(x0 + sz, y0 + sz - brk);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Twin crimson laser X cross-slash + contracting warning shock-ring
+  if (dt <= mi.slashDur) {
+    const sp = clamp(dt / Math.max(0.05, mi.slashDur), 0, 1);
+    const sEnv = Math.pow(1 - sp, 1.35) * rewindFade;
+    const reach = TILE * lerp(0.18, 0.52, easeOutCubicV7(sp));
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 18;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7.5 * sEnv + 2.0;
+    ctx.globalAlpha = 0.92 * sEnv;
+    ctx.beginPath();
+    ctx.moveTo(sq.cx - reach, sq.cy - reach);
+    ctx.lineTo(sq.cx + reach, sq.cy + reach);
+    ctx.moveTo(sq.cx + reach, sq.cy - reach);
+    ctx.lineTo(sq.cx - reach, sq.cy + reach);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.6 * sEnv + 0.8;
+    ctx.stroke();
+
+    // Contracting crimson warning ring
+    ctx.globalAlpha = 0.78 * (1 - sp) * rewindFade;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(sq.cx, sq.cy, TILE * lerp(0.86, 0.30, sp), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Board-space Stockfish Ghost Refutation VFX (over pieces):
+ *   - Forward: neon escape/capture arrow, breaking check reticle shards, translucent hologram
+ *     ghost piece with clipped scanlines, and clamped exact-SAN dark-glass micro-pill
+ *   - Reverse: synchronized pull-back with 4 color-shifted reverse echo trails during timeRewind
+ */
+export function drawGhostRefutationFx(ctx, state) {
+  const { t, TILE, sqToBoardXY, hn, PIECE_IMGS, PIECE_DRAW_SCALE } = state;
+  const gr = hn?.ghostRefutation;
+  const tr = hn?.timeRewind;
+  if (!gr || !Array.isArray(gr.steps) || gr.steps.length === 0) return;
+
+  const inForward = t >= gr.tStart && t < gr.tEnd;
+  const inRewind = Boolean(tr && t >= tr.tStart && t <= tr.tEnd);
+  if (!inForward && !inRewind) return;
+
+  const pSz = TILE * (PIECE_DRAW_SCALE || 1.0);
+  const steps = gr.steps;
+  const echoColors = ['#FF2E54', '#C84BFF', '#5E8BFF', '#00F5FF'];
+
+  if (inForward) {
+    // Draw check-ring fracture shards right as King escapes h7
+    if (gr.checkSqBroken) {
+      const bt = t - gr.tStart;
+      if (bt >= 0 && bt <= 0.36) {
+        const bp = bt / 0.36;
+        const cSq = sqToBoardXY(gr.checkSqBroken);
+        ctx.save();
+        ctx.strokeStyle = '#FF2E54';
+        ctx.shadowColor = '#FF2E54';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 4.2 * (1 - bp) + 1.0;
+        ctx.globalAlpha = 0.90 * (1 - bp);
+        for (let k = 0; k < 6; k++) {
+          const a0 = (k / 6) * Math.PI * 2 + bp * 0.55;
+          const rr = TILE * (0.50 + bp * 0.58);
+          ctx.beginPath();
+          ctx.arc(cSq.cx, cSq.cy, rr, a0, a0 + 0.55);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Determine currently active step (hold earlier completed step ghost faintly if 2-step line)
+    let activeStep = steps[0];
+    for (const s of steps) {
+      if (t >= s.tStart) activeStep = s;
+    }
+
+    for (const s of steps) {
+      if (t < s.tStart) continue;
+      const isActive = s === activeStep;
+      const p0 = sqToBoardXY(s.from);
+      const p1 = sqToBoardXY(s.to);
+      const rawP = clamp((t - s.tStart) / Math.max(0.06, s.tMoveDur || 0.26), 0, 1);
+      const ep = easeOutCubicV7(rawP);
+      const gx = lerp(p0.cx, p1.cx, ep);
+      const gy = lerp(p0.cy, p1.cy, ep);
+      const code = (s.color === 'w' ? 'w' : 'b') + String(s.piece || 'k').toUpperCase();
+      const tint = isActive ? '#FF2E7A' : '#FF5A7F';
+
+      // Vacated square origin halo
+      ctx.save();
+      ctx.strokeStyle = tint;
+      ctx.shadowColor = tint;
+      ctx.shadowBlur = 12;
+      ctx.globalAlpha = isActive ? 0.62 : 0.30;
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.arc(p0.cx, p0.cy, TILE * 0.32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Target capture cross/ring if refutation takes a piece
+      if (s.captured) {
+        ctx.save();
+        ctx.strokeStyle = '#FF2E54';
+        ctx.shadowColor = '#FF2E54';
+        ctx.shadowBlur = 16;
+        ctx.globalAlpha = isActive ? 0.85 : 0.45;
+        ctx.lineWidth = 3.6;
+        const cr = TILE * 0.34;
+        ctx.beginPath();
+        ctx.arc(p1.cx, p1.cy, cr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p1.cx - cr * 0.65, p1.cy - cr * 0.65);
+        ctx.lineTo(p1.cx + cr * 0.65, p1.cy + cr * 0.65);
+        ctx.moveTo(p1.cx + cr * 0.65, p1.cy - cr * 0.65);
+        ctx.lineTo(p1.cx - cr * 0.65, p1.cy + cr * 0.65);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Glowing dashed escape/refutation arrow
+      drawNeonArrow(ctx, p0.cx, p0.cy, lerp(p0.cx, p1.cx, Math.max(0.2, ep)), lerp(p0.cy, p1.cy, Math.max(0.2, ep)), '#FF2E7A', isActive ? 0.92 : 0.42, t * 48, TILE);
+
+      // Holographic translucent Ghost Piece
+      drawGhostPieceSprite(ctx, PIECE_IMGS[code], gx, gy, pSz, isActive ? 0.80 : 0.44, tint, t);
+
+      // Floating dark-glass micro-pill near destination (auto-clamped inside board bounds, exact SAN casing!)
+      if (isActive && rawP > 0.28 && s.label) {
+        const pillIn = clamp((rawP - 0.28) / 0.42, 0, 1);
+        const fontSize = Math.max(16, Math.round(TILE * 0.205));
+        ctx.save();
+        ctx.font = `800 ${fontSize}px "LocalInter", "LocalOswald", sans-serif`;
+        const tw = ctx.measureText(s.label).width;
+        const pillW = tw + 26;
+        const pillH = fontSize + 16;
+        const boardPx = TILE * 8;
+        let px = p1.cx;
+        let py = p1.by <= 2 ? (p1.cy + TILE * 0.66) : (p1.cy - TILE * 0.68);
+        if (py - pillH * 0.5 < 10) py = p1.cy + TILE * 0.68;
+        if (py + pillH * 0.5 > boardPx - 10) py = p1.cy - TILE * 0.68;
+        px = clamp(px, pillW * 0.5 + 8, boardPx - pillW * 0.5 - 8);
+        py = clamp(py, pillH * 0.5 + 8, boardPx - pillH * 0.5 - 8);
+
+        ctx.translate(px, py);
+        const sc = lerp(0.84, 1.0, easeOutCubicV7(pillIn));
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = 0.95 * pillIn;
+
+        ctx.fillStyle = 'rgba(14, 7, 18, 0.92)';
+        ctx.strokeStyle = '#FF2E7A';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = '#FF2E7A';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.roundRect(-pillW * 0.5, -pillH * 0.5, pillW, pillH, pillH * 0.5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.label, 0, 1);
+        ctx.restore();
+      }
+    }
+  } else if (inRewind) {
+    // Synchronized Chrono pull-back of ghost piece(s) to -> from with 4 reverse echo afterimages!
+    const wp = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
+    const rp = 1 - easeOutCubicV7(wp);
+    const baseAlpha = lerp(0.78, 0.0, wp);
+    for (const s of steps) {
+      const p0 = sqToBoardXY(s.from);
+      const p1 = sqToBoardXY(s.to);
+      const code = (s.color === 'w' ? 'w' : 'b') + String(s.piece || 'k').toUpperCase();
+      for (let i = 3; i >= 0; i--) {
+        const lagP = clamp(wp - i * 0.08, 0, 1);
+        const lrp = 1 - easeOutCubicV7(lagP);
+        const ex = lerp(p0.cx, p1.cx, lrp);
+        const ey = lerp(p0.cy, p1.cy, lrp);
+        const ea = (i === 0 ? baseAlpha : baseAlpha * (0.48 - i * 0.11));
+        if (ea <= 0.02) continue;
+        drawGhostPieceSprite(ctx, PIECE_IMGS[code], ex, ey, pSz, ea, echoColors[i], t + i * 0.2);
+      }
+    }
+  }
+}
+
+/**
+ * Board-space Chrono Time-Rewind VFX (over pieces):
+ *   - Counter-clockwise rotating segmented cyan/magenta Chrono Ring around centerSq
+ *   - 16 reverse-implosion shards flying back from missTo -> missFrom
+ *   - 4 color-shifted reverse echo afterimages trailing the rewinding blunder piece
+ *   - Crisp cyan timeline-reset ring launching directly into the brilliant wind-up
+ */
+export function drawTimeRewindBoardFx(ctx, state) {
+  const { t, TILE, sqToBoardXY, hn, PIECE_IMGS, PIECE_DRAW_SCALE } = state;
+  const tr = hn?.timeRewind;
+  if (!tr || t < tr.tStart || t > tr.tEnd) return;
+
+  const p = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
+  const env = Math.sin(p * Math.PI);
+  const cSq = sqToBoardXY(tr.centerSq || tr.missTo);
+  const pFrom = sqToBoardXY(tr.missFrom); // g5 (target of rewind)
+  const pTo = sqToBoardXY(tr.missTo);     // g6 (blunder square)
+  const pSz = TILE * (PIECE_DRAW_SCALE || 1.0);
+
+  // 1. Counter-clockwise Chrono Ring
+  ctx.save();
+  ctx.translate(cSq.cx, cSq.cy);
+  const ringR = TILE * lerp(1.18, 0.56, easeOutCubicV7(p));
+  ctx.globalAlpha = clamp(0.28 + 0.68 * env, 0, 0.96);
+
+  // Outer magenta arc (CCW)
+  ctx.save();
+  ctx.rotate(-p * Math.PI * 2.4);
+  ctx.strokeStyle = '#FF2E7A';
+  ctx.shadowColor = '#FF2E7A';
+  ctx.shadowBlur = 16;
+  ctx.lineWidth = 4.0;
+  ctx.setLineDash([28, 14]);
+  ctx.beginPath();
+  ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Two CCW arrowheads
+  for (let k = 0; k < 2; k++) {
+    const a = k * Math.PI;
+    const tx = Math.cos(a) * ringR;
+    const ty = Math.sin(a) * ringR;
+    // CCW tangent vector is (sin a, -cos a)
+    const tangX = Math.sin(a);
+    const tangY = -Math.cos(a);
+    ctx.fillStyle = '#00F5FF';
+    ctx.beginPath();
+    ctx.moveTo(tx + tangX * 14, ty + tangY * 14);
+    ctx.lineTo(tx - Math.cos(a) * 8, ty - Math.sin(a) * 8);
+    ctx.lineTo(tx + Math.cos(a) * 8, ty + Math.sin(a) * 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Inner cyan clock ticks (CCW)
+  ctx.save();
+  ctx.rotate(-p * Math.PI * 1.4);
+  ctx.strokeStyle = '#00F5FF';
+  ctx.shadowColor = '#00F5FF';
+  ctx.shadowBlur = 12;
+  ctx.lineWidth = 2.6;
+  const tickIn = ringR * 0.72;
+  const tickOut = ringR * 0.85;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * tickIn, Math.sin(a) * tickIn);
+    ctx.lineTo(Math.cos(a) * tickOut, Math.sin(a) * tickOut);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+
+  // 2. 16 Reverse-implosion shards flying inward from g6 -> g5
+  const rnd = seededRandom((tr.seed || 701) + 33);
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const startDist = TILE * (0.42 + rnd() * 0.65);
+    const sx = pTo.cx + Math.cos(ang) * startDist;
+    const sy = pTo.cy + Math.sin(ang) * startDist;
+    const px = lerp(sx, pFrom.cx, easeOutCubicV7(p));
+    const py = lerp(sy, pFrom.cy, easeOutCubicV7(p));
+    const col = i % 3 === 0 ? '#00F5FF' : (i % 2 === 0 ? '#FF2E54' : '#FFFFFF');
+    const rSz = (3.5 + rnd() * 5.0) * (1 - p * 0.35);
+    ctx.globalAlpha = clamp(env * 0.95, 0, 1);
+    ctx.fillStyle = col;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(px, py, rSz, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 3. 4 color-shifted reverse echo afterimages trailing blunder piece (missTo -> missFrom)
+  const missCode = (tr.missColor === 'w' ? 'w' : 'b') + String(tr.missPiece || 'p').toUpperCase();
+  const missImg = PIECE_IMGS[missCode];
+  const echoCols = ['#FF2E54', '#C84BFF', '#5E8BFF', '#00F5FF'];
+  if (missImg) {
+    for (let i = 3; i >= 0; i--) {
+      const lagP = clamp(p - (i + 1) * 0.08, 0, 1);
+      const u = easeOutCubicV7(lagP);
+      const ex = lerp(pTo.cx, pFrom.cx, u);
+      const ey = lerp(pTo.cy, pFrom.cy, u);
+      const ea = clamp(0.46 * (1 - i * 0.20) * (0.45 + 0.55 * env), 0, 0.55);
+      drawGhostPieceSprite(ctx, missImg, ex, ey, pSz, ea, echoCols[i], t + i * 0.14);
+    }
+  }
+
+  // 4. Crisp Cyan timeline-reset ring launching cleanly into brilliant wind-up (p >= 0.72)
+  if (p >= 0.72) {
+    const rp = clamp((p - 0.72) / 0.28, 0, 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.strokeStyle = '#00F5FF';
+    ctx.shadowColor = '#00F5FF';
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 5.0 * (1 - rp) + 1.5;
+    ctx.globalAlpha = 0.90 * (1 - rp);
+    ctx.beginPath();
+    ctx.arc(pFrom.cx, pFrom.cy, TILE * lerp(0.24, 1.38, rp), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Screen-space V7 HUD overlays:
+ *   - Live Mini Eval Crash Bar (+M4 cyan -> crashes to -14.9 crimson -> rewinds to +M4 cyan)
+ *   - VHS / Cyber Tape-Rewind scanline overlay + pulsing neon ⏪ REWIND HUD chip
+ */
+export function drawBlunderRewindScreenFx(ctx, W, H, t, _xform, _sqToBoardXY, _TILE, hn, _phase) {
+  const mi = hn?.missImpact;
+  const tr = hn?.timeRewind;
+  const isVert = H > W;
+
+  // 1. Live Mini Eval Crash Bar
+  if (mi && t >= mi.tLand && t <= (tr ? tr.tEnd + 0.14 : mi.tEnd + 0.12)) {
+    const crashP = clamp((t - mi.tLand) / 0.45, 0, 1);
+    const inRewind = Boolean(tr && t >= tr.tStart && t <= tr.tEnd);
+    const afterRewind = Boolean(tr && t > tr.tEnd);
+    const fadeIn = clamp((t - mi.tLand) / 0.14, 0, 1);
+    const fadeOut = tr ? clamp(((tr.tEnd + 0.14) - t) / 0.14, 0, 1) : 1.0;
+
+    let fill = lerp(0.86, 0.12, easeOutCubicV7(crashP));
+    let barColor = crashP < 0.35 ? '#00F5FF' : '#FF2E54';
+    let label = crashP < 0.32 ? (mi.evalBeforeLabel || '+M4') : (mi.evalAfterLabel || '-14.9');
+    let subTag = crashP < 0.32 ? 'WINNING' : 'BLUNDER';
+
+    if (inRewind) {
+      const rp = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
+      fill = lerp(0.12, 0.88, easeOutCubicV7(rp));
+      barColor = rp > 0.45 ? '#00F5FF' : '#C84BFF';
+      label = rp > 0.48 ? (mi.evalBeforeLabel || '+M4') : (mi.evalAfterLabel || '-14.9');
+      subTag = 'REWINDING';
+    } else if (afterRewind) {
+      fill = 0.88;
+      barColor = '#00F5FF';
+      label = mi.evalBeforeLabel || '+M4';
+      subTag = 'RESET';
+    }
+
+    const bx = isVert ? 38 : 28;
+    const by = isVert ? 248 : 28;
+    const bw = isVert ? 360 : 292;
+    const bh = isVert ? 68 : 62;
+    const jx = (crashP > 0.10 && crashP < 0.55) ? Math.sin(t * 78) * 3.5 * (1 - crashP) : 0;
+
+    ctx.save();
+    ctx.globalAlpha = fadeIn * fadeOut;
+    ctx.translate(bx + jx, by);
+    ctx.fillStyle = 'rgba(8, 11, 22, 0.90)';
+    ctx.strokeStyle = barColor;
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = barColor;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, bw, bh, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Header row: subTag + exact eval number
+    ctx.font = `800 ${isVert ? 17 : 15}px "LocalInter", sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(subTag, 14, 10);
+
+    ctx.font = `900 ${isVert ? 28 : 25}px "LocalOswald", "LocalInter", sans-serif`;
+    ctx.fillStyle = barColor;
+    ctx.textAlign = 'right';
+    ctx.fillText(label, bw - 14, 4);
+
+    // Eval progress bar track
+    const trackX = 14;
+    const trackY = bh - 18;
+    const trackW = bw - 28;
+    const trackH = isVert ? 10 : 9;
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath();
+    ctx.roundRect(trackX, trackY, trackW, trackH, 4);
+    ctx.fill();
+
+    ctx.fillStyle = barColor;
+    ctx.shadowColor = barColor;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.roundRect(trackX, trackY, Math.max(8, trackW * fill), trackH, 4);
+    ctx.fill();
+
+    // Crimson spark tick at fracture point during crash
+    if (crashP > 0.12 && crashP < 0.72 && !inRewind && !afterRewind) {
+      const fx = trackX + trackW * fill;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(fx, trackY - 5);
+      ctx.lineTo(fx, trackY + trackH + 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 2. VHS / Cyber Tape-Rewind screen scanlines + tracking jitter bars + ⏪ REWIND chip
+  if (tr && t >= tr.tStart && t <= tr.tEnd) {
+    const p = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
+    const env = Math.sin(p * Math.PI);
+    const fi = Math.floor(t * 30);
+
+    // Subtle horizontal VHS tracking scanlines
+    ctx.save();
+    ctx.globalAlpha = 0.22 * (0.45 + 0.55 * env);
+    ctx.fillStyle = '#FFFFFF';
+    for (let y = (fi * 3) % 10; y < H; y += 10) {
+      ctx.fillRect(0, y, W, 1.5);
+    }
+    // 3 thin cyan/magenta VHS tracking glitch bars
+    for (let k = 0; k < 3; k++) {
+      const gy = Math.floor(hash1(fi * 7.3 + k * 19.1) * H);
+      const gh = 3 + Math.floor(hash1(fi * 3.1 + k * 11.7) * 5);
+      ctx.globalAlpha = 0.18 * (0.5 + 0.5 * env);
+      ctx.fillStyle = k % 2 === 0 ? '#00F5FF' : '#FF2E7A';
+      ctx.fillRect(0, gy, W, gh);
+    }
+    ctx.restore();
+
+    // Sleek neon ⏪ REWIND HUD chip
+    const cw = isVert ? 224 : 200;
+    const ch = isVert ? 68 : 62;
+    const cx = isVert ? (W - cw - 38) : (W - cw - 28);
+    const cy = isVert ? 248 : 28;
+    const pulse = 0.78 + 0.22 * Math.sin(t * 34);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.globalAlpha = clamp(0.45 + 0.55 * env, 0, 1) * pulse;
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.92)';
+    ctx.strokeStyle = '#00F5FF';
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = '#00F5FF';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, cw, ch, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Vector double-left rewind triangles (crisp across all Linux fonts, no missing emoji!)
+    const tx = 30;
+    const ty = ch * 0.5;
+    ctx.fillStyle = '#00F5FF';
+    ctx.beginPath();
+    ctx.moveTo(tx - 11, ty);
+    ctx.lineTo(tx + 3, ty - 10);
+    ctx.lineTo(tx + 3, ty + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(tx + 4, ty);
+    ctx.lineTo(tx + 18, ty - 10);
+    ctx.lineTo(tx + 18, ty + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.font = `900 ${isVert ? 26 : 24}px "LocalOswald", "LocalInter", sans-serif`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('REWIND', 58, ty + 1);
+    ctx.restore();
+  }
+}
+
+
 
