@@ -103,7 +103,7 @@ function easeOutCubic(c) {
  * Alight Motion smooth S-curve glide: gentle launch, smooth cruise, long silky settle.
  */
 function smoothGlide(s) {
-  return cubicBezier(0.36, 0.0, 0.18, 1.0, clamp(s, 0, 1));
+  return cubicBezier(0.28, 0.45, 0.28, 1.0, clamp(s, 0, 1));
 }
 
 function sampleSinglePose(p0, p1, rawP, opts) {
@@ -124,7 +124,7 @@ function sampleSinglePose(p0, p1, rawP, opts) {
   const u0 = isRewind ? easeOutCubic(s0) : smoothGlide(s0);
   const u1 = isRewind ? easeOutCubic(s1) : smoothGlide(s1);
   const du = Math.max(0, (u1 - u0) / Math.max(1e-4, s1 - s0));
-  const speedNorm = clamp(du / 1.95, 0, 1);
+  const speedNorm = clamp(du / 2.2, 0, 1);
 
   if (isDrop) {
     const arcMax = 10;
@@ -172,7 +172,7 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
   const cur = sampleSinglePose(p0, p1, p, opts);
   const ghosts = [];
 
-  if (cur.speedNorm > 0.22) {
+  if (cur.speedNorm > 0.35) {
     const count = 3;
     for (let i = count; i >= 1; i--) {
       const gp = p - i * 0.022;
@@ -185,7 +185,7 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
         scaleX: gPose.scaleX,
         scaleY: gPose.scaleY,
         rotRad: gPose.rotRad,
-        alpha: fade * fade * 0.16 * cur.speedNorm,
+        alpha: fade * fade * 0.11 * cur.speedNorm,
       });
     }
   }
@@ -246,6 +246,104 @@ export function evalSmoothBadge(adjAge, fadeOutAge = null, opts = {}) {
   }
 
   return { visible: true, scale, rotRad, alpha, ringScale, ringAlpha, revealP: rp };
+}
+
+/**
+ * Deterministic multi-axis impact camera jolt, directional blur vector, strobe flash,
+ * neon bloom, and scanline tear profile across df = 0..7 frames on beat-hit slams.
+ * Zero Math.random() calls.
+ */
+const JOLT_KEYS = [
+  { dZoom: 0.30,  sx:  58, sy: -28, dRotDeg: -11.0, blurAngleDeg:   0, blurStrength: 0.92, flashAlpha: 0.48, neonFlashAlpha: 0.30, tearAmp: 64 },
+  { dZoom: 0.22,  sx: -82, sy:  46, dRotDeg:  16.5, blurAngleDeg: -38, blurStrength: 0.85, flashAlpha: 0.22, neonFlashAlpha: 0.26, tearAmp: 54 },
+  { dZoom: 0.10,  sx:  68, sy: -38, dRotDeg: -13.0, blurAngleDeg:  10, blurStrength: 0.68, flashAlpha: 0.10, neonFlashAlpha: 0.18, tearAmp: 42 },
+  { dZoom: 0.14,  sx: -46, sy:  34, dRotDeg:  10.5, blurAngleDeg:  34, blurStrength: 0.52, flashAlpha: 0.04, neonFlashAlpha: 0.12, tearAmp: 32 },
+  { dZoom: 0.06,  sx:  28, sy: -20, dRotDeg:  -6.5, blurAngleDeg: -18, blurStrength: 0.38, flashAlpha: 0.00, neonFlashAlpha: 0.06, tearAmp: 22 },
+  { dZoom: 0.02,  sx: -14, sy:  10, dRotDeg:   3.2, blurAngleDeg:   6, blurStrength: 0.22, flashAlpha: 0.00, neonFlashAlpha: 0.03, tearAmp: 12 },
+  { dZoom: 0.005, sx:   5, sy:  -4, dRotDeg:  -1.2, blurAngleDeg:   0, blurStrength: 0.10, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp:  6 },
+  { dZoom: 0.00,  sx:   0, sy:   0, dRotDeg:   0.0, blurAngleDeg:   0, blurStrength: 0.00, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp:  0 },
+];
+
+export function evalBeatJolt(fFloat, beatJolts, W = 1080) {
+  const zero = {
+    active: false, dZoom: 0, sx: 0, sy: 0, dRotDeg: 0,
+    blurAngleDeg: 0, blurStrength: 0, flashAlpha: 0, neonFlashAlpha: 0,
+    tearAmp: 0, color: '#00F5FF',
+  };
+  if (!Array.isArray(beatJolts) || beatJolts.length === 0) return zero;
+
+  const pxScale = W / 1080;
+  let active = false;
+  let dZoom = 0;
+  let sx = 0;
+  let sy = 0;
+  let dRotDeg = 0;
+  let blurStrength = 0;
+  let blurAngleDeg = 0;
+  let flashAlpha = 0;
+  let neonFlashAlpha = 0;
+  let tearAmp = 0;
+  let color = '#00F5FF';
+  let bestBlur = -1;
+  let bestFlash = -1;
+  let bestNeon = -1;
+  let bestTear = -1;
+
+  for (const j of beatJolts) {
+    const durF = j.durF || 7;
+    const df = fFloat - j.f;
+    if (df < 0 || df >= durF) continue;
+    active = true;
+
+    const I = j.intensity ?? 1.0;
+    const dir = j.dirSign ?? 1;
+    const cBlur = clamp(I, 0.4, 1.15);
+    const cNeon = clamp(I, 0.4, 1.1);
+    const cFlash = clamp(I, 0.35, df < 1 ? 1.08 : 1.05);
+
+    const u = clamp(df * (7 / durF), 0, 7);
+    const i0 = Math.min(6, Math.floor(u));
+    const i1 = i0 + 1;
+    const frac = u - i0;
+    const a = JOLT_KEYS[i0];
+    const b = JOLT_KEYS[i1];
+
+    dZoom += lerp(a.dZoom, b.dZoom, frac) * I;
+    sx += lerp(a.sx, b.sx, frac) * dir * I * pxScale;
+    sy += lerp(a.sy, b.sy, frac) * I * pxScale;
+    dRotDeg += lerp(a.dRotDeg, b.dRotDeg, frac) * dir * I;
+
+    const jBlur = lerp(a.blurStrength, b.blurStrength, frac) * cBlur;
+    if (jBlur > bestBlur) {
+      bestBlur = jBlur;
+      blurStrength = jBlur;
+      blurAngleDeg = lerp(a.blurAngleDeg, b.blurAngleDeg, frac) * dir;
+      if (j.color) color = j.color;
+    }
+    const jFlash = lerp(a.flashAlpha, b.flashAlpha, frac) * cFlash;
+    if (jFlash > bestFlash) {
+      bestFlash = jFlash;
+      flashAlpha = jFlash;
+    }
+    const jNeon = lerp(a.neonFlashAlpha, b.neonFlashAlpha, frac) * cNeon;
+    if (jNeon > bestNeon) {
+      bestNeon = jNeon;
+      neonFlashAlpha = jNeon;
+      if (jBlur >= bestBlur && j.color) color = j.color;
+    }
+    const jTear = lerp(a.tearAmp, b.tearAmp, frac) * cBlur;
+    if (jTear > bestTear) {
+      bestTear = jTear;
+      tearAmp = jTear;
+    }
+  }
+
+  if (!active) return zero;
+  return {
+    active, dZoom, sx, sy, dRotDeg,
+    blurAngleDeg, blurStrength, flashAlpha, neonFlashAlpha,
+    tearAmp, color,
+  };
 }
 
 /**

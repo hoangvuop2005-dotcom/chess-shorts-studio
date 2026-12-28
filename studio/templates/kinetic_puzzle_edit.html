@@ -62,6 +62,7 @@ import {
   evalPieceFlight,
   evalLandingSpring,
   evalSmoothBadge,
+  evalBeatJolt,
   drawTileRecoilGrid,
 } from '/studio/kinetic_puzzle/smooth_motion.mjs';
 import {
@@ -93,6 +94,8 @@ import {
   const blurCtx = blurCv.getContext('2d');
   const blurMidCv = document.createElement('canvas');
   const blurMidCtx = blurMidCv.getContext('2d');
+  const dirCv = document.createElement('canvas');
+  const dirCtx = dirCv.getContext('2d');
   const edgeCv = document.createElement('canvas');
   const edgeCtx = edgeCv.getContext('2d');
   // Sub-frame temporal motion-blur accumulation canvases (Alight Motion shutter)
@@ -816,7 +819,7 @@ import {
             if (ev.isPromotion && ev.promoMorphTime && t < ev.promoMorphTime) {
               activePieces[ev.to] = ev.color + 'P';
             }
-            if (ev.captured && dt < ev.tMoveDur + 0.14) {
+            if (ev.captured && !IS_HYPER && dt < ev.tMoveDur + 0.14) {
               const prevP = parseFenMap(ev.fenBefore);
               capturedFade = { sq: ev.to, code: prevP[ev.to], p: clamp((dt - ev.tMoveDur) / 0.14, 0, 1), post: true };
             }
@@ -947,10 +950,13 @@ import {
       kickZoom = beatBounce + (wf ? wf.env * 0.055 : 0);
     }
 
-    const camCx = W * 0.5 + sh.sx + driftX;
-    const camCy = H * 0.5 + sh.sy + driftY;
-    const camRotRad = ((cam.tiltDeg || 0) + sh.rot + driftRot) * Math.PI / 180;
-    const camScale = cam.zoom + kickZoom;
+    const jolt = IS_HYPER
+      ? evalBeatJolt(fFloat, SCRIPT.hyperNeon?.beatJolts, W)
+      : { active: false, dZoom: 0, sx: 0, sy: 0, dRotDeg: 0, blurAngleDeg: 0, blurStrength: 0, flashAlpha: 0, neonFlashAlpha: 0, tearAmp: 0, color: '#00F5FF' };
+    const camCx = W * 0.5 + sh.sx + driftX + jolt.sx;
+    const camCy = H * 0.5 + sh.sy + driftY + jolt.sy;
+    const camRotRad = ((cam.tiltDeg || 0) + sh.rot + driftRot + jolt.dRotDeg) * Math.PI / 180;
+    const camScale = Math.max(0.72, cam.zoom + kickZoom + jolt.dZoom);
     const xform = { cx: camCx, cy: camCy, rotRad: camRotRad, scale: camScale, fx: cam.fx, fy: cam.fy };
 
     bCtx.save();
@@ -1364,13 +1370,93 @@ import {
     bCtx.fillStyle = vig;
     bCtx.fillRect(0, 0, W, H);
 
-    // 6. Post-FX: Heavy 1:1 Horizontal 1D Linear-Stretch Motion Blur + Measured White-Out Flash
+    // 6. Post-FX: Hyper-Neon V5 11-tap directional whip-blur + white-hot core flash (replica kept 100% verbatim!)
     targetCtx.clearRect(0, 0, W, H);
-    if (wf && wf.env > 0.02) {
+    if (IS_HYPER && (jolt.active || (wf && wf.env > 0.02))) {
+      const effBlur = jolt.active
+        ? jolt.blurStrength
+        : Math.min(clamp(Math.pow(Math.max(wf?.blurPx || 0, 0) / 110.0, 0.65), 0.25, 0.90), 0.72);
+      const angRad = (jolt.active ? jolt.blurAngleDeg : 0) * Math.PI / 180;
+      const ux = Math.cos(angRad);
+      const uy = Math.sin(angRad);
+
+      const dW = 360;
+      const dH = Math.max(1, Math.round(360 * H / W));
+      if (dirCv.width !== dW || dirCv.height !== dH) {
+        dirCv.width = dW;
+        dirCv.height = dH;
+      }
+      dirCtx.imageSmoothingEnabled = true;
+      dirCtx.imageSmoothingQuality = 'high';
+      dirCtx.clearRect(0, 0, dW, dH);
+      dirCtx.drawImage(boardCanvas, 0, 0, dW, dH);
+
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = 'high';
+      targetCtx.fillStyle = '#05070E';
+      targetCtx.fillRect(0, 0, W, H);
+
+      targetCtx.save();
+      targetCtx.globalAlpha = clamp(1 - effBlur * 0.72, 0.20, 1.0);
+      targetCtx.drawImage(boardCanvas, 0, 0);
+
+      const step = effBlur * (W * 0.019);
+      const weights = [];
+      let wSum = 0;
+      for (let k = -5; k <= 5; k++) {
+        const w = Math.exp(-(k * k) / 10);
+        weights.push(w);
+        wSum += w;
+      }
+      const scaleW = W * 1.04;
+      const scaleH = H * 1.04;
+      const smearTotal = clamp(effBlur * 0.95, 0, 0.95);
+      for (let idx = 0; idx < 11; idx++) {
+        const k = idx - 5;
+        const ox = k * step * ux;
+        const oy = k * step * uy;
+        targetCtx.globalAlpha = (weights[idx] / wSum) * smearTotal * 2.1;
+        targetCtx.drawImage(dirCv, (W - scaleW) * 0.5 + ox, (H - scaleH) * 0.5 + oy, scaleW, scaleH);
+      }
+
+      if (Math.abs(jolt.blurAngleDeg || 0) < 16 && effBlur > 0.45) {
+        const wB1 = Math.max(8, Math.round(W / (1 + effBlur * 42)));
+        blurCv.width = wB1;
+        blurCv.height = H;
+        blurCtx.imageSmoothingEnabled = true;
+        blurCtx.imageSmoothingQuality = 'high';
+        blurCtx.drawImage(boardCanvas, 0, 0, wB1, H);
+        targetCtx.globalAlpha = clamp(effBlur * 0.34, 0, 0.38);
+        targetCtx.drawImage(blurCv, 0, 0, W, H);
+      }
+      targetCtx.restore();
+
+      const flashA = jolt.active ? jolt.flashAlpha : clamp((wf?.whiteAlpha || 0) * 0.45, 0, 0.45);
+      const neonA = jolt.active ? jolt.neonFlashAlpha : clamp((wf?.whiteAlpha || 0) * 0.28, 0, 0.30);
+      const jCol = jolt.active ? jolt.color : phase.accent;
+      if (flashA > 0.01 || neonA > 0.01) {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        if (flashA > 0.01) {
+          const fa = clamp(flashA, 0, 0.78);
+          const fGrad = targetCtx.createRadialGradient(W * 0.5, H * 0.5, W * 0.06, W * 0.5, H * 0.5, Math.max(W, H) * 0.74);
+          fGrad.addColorStop(0.0, `rgba(255,255,255,${clamp(fa * 1.18, 0, 0.88).toFixed(3)})`);
+          fGrad.addColorStop(0.45, `rgba(255,255,255,${clamp(fa * 0.78, 0, 0.68).toFixed(3)})`);
+          fGrad.addColorStop(1.0, `rgba(255,255,255,${clamp(fa * 0.28, 0, 0.30).toFixed(3)})`);
+          targetCtx.fillStyle = fGrad;
+          targetCtx.fillRect(0, 0, W, H);
+        }
+        if (neonA > 0.01) {
+          targetCtx.globalAlpha = clamp(neonA, 0, 0.52);
+          targetCtx.fillStyle = jCol;
+          targetCtx.fillRect(0, 0, W, H);
+        }
+        targetCtx.restore();
+      }
+    } else if (!IS_HYPER && wf && wf.env > 0.02) {
       let blurMix = wf.measured
         ? clamp(Math.pow(Math.max(wf.blurPx || 0, 0) / 110.0, 0.65), 0.32, 1.0)
         : clamp(wf.env * 1.1, 0, 1);
-      if (IS_HYPER) blurMix = Math.min(blurMix, 0.68);
       const wB1 = Math.max(8, Math.round(W / (1 + blurMix * 42)));
       blurCv.width = wB1;
       blurCv.height = H;
@@ -1387,7 +1473,7 @@ import {
 
       targetCtx.imageSmoothingEnabled = true;
       targetCtx.imageSmoothingQuality = 'high';
-      targetCtx.fillStyle = IS_HYPER ? '#05070E' : (pal.voidEdge || '#141518');
+      targetCtx.fillStyle = pal.voidEdge || '#141518';
       targetCtx.fillRect(0, 0, W, H);
       targetCtx.save();
       targetCtx.globalAlpha = clamp(1 - blurMix * 0.78, 0.14, 1.0);
@@ -1403,22 +1489,13 @@ import {
         let wa = isStrongWhite
           ? clamp(Math.max(wf.whiteAlpha || 0, 0.78), 0, 0.95)
           : (wf.measured ? clamp(wf.whiteAlpha || 0, 0, 0.90) : (0.42 * wf.env));
-        if (IS_HYPER) {
-          // Keep board deep cyber-obsidian & vibrant neon colored instead of white haze!
-          targetCtx.save();
-          targetCtx.globalAlpha = isStrongWhite ? 0.28 : 0.16;
-          targetCtx.fillStyle = '#040814';
-          targetCtx.fillRect(0, 0, W, H);
-          targetCtx.restore();
-          wa = clamp(wa * 0.22, 0, 0.22);
-        }
         targetCtx.save();
         targetCtx.globalCompositeOperation = 'screen';
         targetCtx.globalAlpha = wa;
-        targetCtx.fillStyle = IS_HYPER ? phase.accent : '#FFFFFF';
+        targetCtx.fillStyle = '#FFFFFF';
         targetCtx.fillRect(0, 0, W, H);
-        targetCtx.globalAlpha = isStrongWhite ? (IS_HYPER ? 0.22 : 0.34) : clamp(wa * 0.32, 0, 0.30);
-        targetCtx.fillStyle = IS_HYPER ? phase.accent : wf.color;
+        targetCtx.globalAlpha = isStrongWhite ? 0.34 : clamp(wa * 0.32, 0, 0.30);
+        targetCtx.fillStyle = wf.color;
         targetCtx.fillRect(0, 0, W, H);
         targetCtx.restore();
       }
@@ -1427,33 +1504,35 @@ import {
     }
 
     // 7. Whole-frame Turbulent Displace horizontal scanlines ONLY on slam/blur/high-pulse hits
-    const pBoost = barSpan ? Math.max(barSpan.pulse, wf ? wf.env : 0) : 0;
-    if (barSpan) {
-      const isStrongBlur = Boolean(wf && (wf.blurPx >= 24));
-      if (isStrongBlur || barSpan.pulse > 0.42) {
-        edgeCtx.clearRect(0, 0, W, H);
-        edgeCtx.drawImage(targetCtx.canvas, 0, 0);
-        const isPeak = Boolean(wf && (wf.isPeakWhite || (wf.whiteAlpha || 0) >= 0.55));
-        const stripH = isPeak ? 3 : 4;
-        const amp = isPeak ? 52 : (wf && wf.blurPx >= 80 ? 38 : 22);
-        const fi = Math.floor(fFloat);
-        // Keep base frame underneath (never wipe to #141518!) so edges never show black sawtooth gaps
-        for (let y = 0; y < H; y += stripH) {
-          const dx = (hashStr(y * 0.29 + fi * 13) - 0.5) * amp;
-          targetCtx.drawImage(edgeCv, 0, y, W, stripH, dx, y, W, stripH);
-          // Re-cover exposed thin edge sliver cleanly using border pixel stretch
-          if (dx > 0) targetCtx.drawImage(edgeCv, 0, y, 2, stripH, 0, y, Math.ceil(dx) + 1, stripH);
-          else if (dx < 0) targetCtx.drawImage(edgeCv, W - 2, y, 2, stripH, W + Math.floor(dx) - 1, y, Math.ceil(-dx) + 1, stripH);
-        }
-        // Subtle extra screen glow on peak white-out slams (REF f320, f390, f461, f555)
-        if (isPeak) {
-          targetCtx.save();
-          targetCtx.globalCompositeOperation = 'screen';
-          targetCtx.globalAlpha = IS_HYPER ? 0.04 : 0.28;
-          targetCtx.fillStyle = '#FFFFFF';
-          targetCtx.fillRect(0, 0, W, H);
-          targetCtx.restore();
-        }
+    const pBoost = barSpan ? Math.max(barSpan.pulse, wf ? wf.env : 0, jolt.active ? jolt.blurStrength : 0) : 0;
+    const isStrongBlur = Boolean(wf && (wf.blurPx >= 24));
+    const doHyperTear = IS_HYPER && ((jolt.active && jolt.tearAmp >= 6) || (barSpan && (isStrongBlur || barSpan.pulse > 0.42)));
+    const doReplicaTear = !IS_HYPER && barSpan && (isStrongBlur || barSpan.pulse > 0.42);
+    if (doHyperTear || doReplicaTear) {
+      edgeCtx.clearRect(0, 0, W, H);
+      edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+      const isPeak = Boolean(wf && (wf.isPeakWhite || (wf.whiteAlpha || 0) >= 0.55));
+      const stripH = (IS_HYPER && jolt.active) ? (jolt.tearAmp >= 40 ? 3 : 4) : (isPeak ? 3 : 4);
+      const amp = (IS_HYPER && jolt.active && jolt.tearAmp >= 6)
+        ? jolt.tearAmp
+        : (isPeak ? 52 : (wf && wf.blurPx >= 80 ? 38 : 22));
+      const fi = Math.floor(fFloat);
+      // Keep base frame underneath (never wipe to #141518!) so edges never show black sawtooth gaps
+      for (let y = 0; y < H; y += stripH) {
+        const dx = (hashStr(y * 0.29 + fi * 13) - 0.5) * amp;
+        targetCtx.drawImage(edgeCv, 0, y, W, stripH, dx, y, W, stripH);
+        // Re-cover exposed thin edge sliver cleanly using border pixel stretch
+        if (dx > 0) targetCtx.drawImage(edgeCv, 0, y, 2, stripH, 0, y, Math.ceil(dx) + 1, stripH);
+        else if (dx < 0) targetCtx.drawImage(edgeCv, W - 2, y, 2, stripH, W + Math.floor(dx) - 1, y, Math.ceil(-dx) + 1, stripH);
+      }
+      // Subtle extra screen glow on peak white-out slams in replica mode (jolt.flashAlpha handles Hyper-Neon)
+      if (!IS_HYPER && isPeak) {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.globalAlpha = 0.28;
+        targetCtx.fillStyle = '#FFFFFF';
+        targetCtx.fillRect(0, 0, W, H);
+        targetCtx.restore();
       }
     }
 

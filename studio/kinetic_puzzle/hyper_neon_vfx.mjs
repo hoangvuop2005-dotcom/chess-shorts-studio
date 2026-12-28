@@ -808,7 +808,7 @@ export function applyChromaticSplit(targetCtx, scratchCtxs, W, H, t, hn) {
 
   targetCtx.save();
   targetCtx.globalCompositeOperation = 'lighter';
-  targetCtx.globalAlpha = clamp(alpha, 0, 0.28);
+  targetCtx.globalAlpha = clamp(alpha, 0, 0.36);
   targetCtx.drawImage(rgbRCv, amp, -amp * 0.22);
   targetCtx.drawImage(rgbCCv, -amp, amp * 0.22);
   targetCtx.restore();
