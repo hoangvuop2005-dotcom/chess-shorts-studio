@@ -526,34 +526,13 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
       : (rewindEv ? rewindEv.tStart : (anc.refutationEnd ?? Number((gStart + 0.95).toFixed(4))));
     const span = Math.max(0.35, gEnd - gStart);
     const step0 = rawRefSteps[0];
-    const useTwoSteps = !refTrack && rawRefSteps.length >= 2 && span >= 1.0 && step0.inCheck;
-    const steps = [];
-    if (useTwoSteps) {
-      const s0Dur = Number((span * 0.52).toFixed(4));
-      steps.push({
-        ...step0,
-        tStart: gStart,
-        tMoveDur: Number(Math.min(0.28, s0Dur * 0.62).toFixed(4)),
-        tEnd: gEnd,
-        label: `${step0.san}!  ${evalAfterLabel}`,
-      });
-      const step1 = rawRefSteps[1];
-      steps.push({
-        ...step1,
-        tStart: Number((gStart + s0Dur).toFixed(4)),
-        tMoveDur: Number(Math.min(0.26, (span - s0Dur) * 0.62).toFixed(4)),
-        tEnd: gEnd,
-        label: `${step1.san}`,
-      });
-    } else {
-      steps.push({
-        ...step0,
-        tStart: gStart,
-        tMoveDur: Number(Math.min(0.30, span * 0.42).toFixed(4)),
-        tEnd: gEnd,
-        label: `${step0.san}!  ${evalAfterLabel}`,
-      });
-    }
+    const steps = [{
+      ...step0,
+      tStart: gStart,
+      tMoveDur: Number(Math.min(0.30, span * 0.42).toFixed(4)),
+      tEnd: gEnd,
+      label: `${step0.san}!  ${evalAfterLabel}`,
+    }];
     const checkSqBroken = (missEv.kingInCheckSq && step0.from === missEv.kingInCheckSq)
       ? missEv.kingInCheckSq
       : null;
@@ -1154,14 +1133,18 @@ function buildAutoScript(args, puzzle, beats) {
     from: br.from, to: br.to, piece: br.piece, color: br.color,
     corridorSquares: br.corridorSquares || [br.from, br.to], fen: br.fenBefore,
   });
-  cameraKeys.push({ t: anc.windupStart + 0.2, zoom: 1.65, fx: corMid.fx, fy: corMid.fy, tiltDeg: 0.0, ease: 'cubicOut' });
+  cameraKeys.push({ t: anc.windupStart + 0.2, zoom: isHyper ? 1.40 : 1.65, fx: corMid.fx, fy: corMid.fy, tiltDeg: 0.0, ease: 'cubicOut' });
 
   const dropT = anc.dropTime;
   const firstFinT = anc.finishTimes[0];
-  const brShiftX = flipped ? 1.2 : 6.8;
-  const brShiftY = flipped ? 5.5 : 2.5;
+  const brFocus = isHyper
+    ? safeFocus({ x: brToPt.x, y: brToPt.y }, 1.38)
+    : { fx: flipped ? 1.2 : 6.8, fy: flipped ? 5.5 : 2.5 };
+  const brShiftX = brFocus.fx;
+  const brShiftY = brFocus.fy;
+  const brBadgeSide = isHyper ? (brToPt.x >= 4.0 ? 'left' : 'right') : (flipped ? 'right' : 'left');
   events.push({
-    type: 'brilliantDrop', t: dropT, tEnd: firstFinT - 0.02, badgeSide: flipped ? 'right' : 'left',
+    type: 'brilliantDrop', t: dropT, tEnd: firstFinT - 0.02, badgeSide: brBadgeSide,
     ...(isHyper ? { badgeDelaySec: 0.10, tBadgeEnd: Number((firstFinT + 0.22).toFixed(4)), badgeRevealSec: 0.44, badgeFadeOutAt: Number((firstFinT - 0.06).toFixed(4)), badgeFadeOutSec: 0.26 } : {}),
     san: br.san, from: br.from, to: br.to, piece: br.piece, color: br.color, captured: br.captured,
     inCheck: br.inCheck, kingInCheckSq: br.kingInCheckSq, corridorSquares: br.corridorSquares || [br.from, br.to],
@@ -1169,7 +1152,7 @@ function buildAutoScript(args, puzzle, beats) {
   });
   accentBarSpans.push({ tStart: dropT, tEnd: firstFinT - 0.15, color: isHyper ? '#00F5FF' : '#149c97', pulseBeats: [dropT, ...(anc.dropPulseBeats || [])] });
   whipFlashes.push({ t: dropT, dur: 0.22, color: isHyper ? '#00F5FF' : '#149c97', strength: 1.0, whiteOut: true });
-  cameraKeys.push({ t: dropT, zoom: 1.38, fx: brShiftX, fy: brShiftY, tiltDeg: 6.6, ease: 'snap' });
+  cameraKeys.push({ t: dropT, zoom: 1.38, fx: brShiftX, fy: brShiftY, tiltDeg: brToPt.x < 4.0 ? -6.6 : 6.6, ease: 'snap' });
   (anc.dropPulseBeats || []).forEach((bt, idx) => {
     const tilt = idx % 2 === 0 ? -7.1 : 6.9;
     whipFlashes.push({ t: bt, dur: 0.20, color: isHyper ? '#00F5FF' : '#149c97', strength: 0.95, whiteOut: true });
@@ -1210,8 +1193,19 @@ function buildAutoScript(args, puzzle, beats) {
     if (isMate) {
       const morphT = anc.promoMorphTime || (ft + 0.6);
       whipFlashes.push({ t: morphT, dur: 0.22, color: isHyper ? '#FFD700' : '#30d536', strength: 1.0, whiteOut: true });
-      cameraKeys.push({ t: morphT + 0.2, zoom: 1.43, fx: flipped ? 2.46 : 5.54, fy: flipped ? 5.54 : 2.46, tiltDeg: 0.0, ease: 'cubicOut' });
-      cameraKeys.push({ t: (anc.hardCutTime || dur) - 0.1, zoom: 0.98, fx: flipped ? 3.0 : 5.0, fy: flipped ? 5.0 : 3.0, tiltDeg: 14.9, ease: 'cubicInOut' });
+      if (isHyper && fm.kingInCheckSq) {
+        const kPt = sqToBoardXY(fm.kingInCheckSq, flipped);
+        const mateMid = safeFocus({ x: (fPt.x + kPt.x) * 0.5, y: (fPt.y + kPt.y) * 0.5 }, 1.38);
+        cameraKeys.push({ t: morphT + 0.2, zoom: 1.38, fx: mateMid.fx, fy: mateMid.fy, tiltDeg: 0.0, ease: 'cubicOut' });
+        cameraKeys.push({
+          t: (anc.hardCutTime || dur) - 0.1, zoom: 0.98,
+          fx: clamp(mateMid.fx, 3.0, 5.0), fy: clamp(mateMid.fy, 3.0, 5.0),
+          tiltDeg: mateMid.fx < 4.0 ? -12.5 : 12.5, ease: 'cubicInOut',
+        });
+      } else {
+        cameraKeys.push({ t: morphT + 0.2, zoom: 1.43, fx: flipped ? 2.46 : 5.54, fy: flipped ? 5.54 : 2.46, tiltDeg: 0.0, ease: 'cubicOut' });
+        cameraKeys.push({ t: (anc.hardCutTime || dur) - 0.1, zoom: 0.98, fx: flipped ? 3.0 : 5.0, fy: flipped ? 5.0 : 3.0, tiltDeg: 14.9, ease: 'cubicInOut' });
+      }
       events.push({ type: 'kingTopple', tStart: morphT + 0.22, tEnd: dur, kingSq: fm.kingInCheckSq, kingColor: fm.color === 'w' ? 'b' : 'w' });
     }
   });

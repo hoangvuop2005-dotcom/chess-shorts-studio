@@ -1,0 +1,73 @@
+{
+  "track": "assets/music/phonk/mokka_aggressive_brazilian_phonk.mp3",
+  "srcBpm": 129.2,
+  "bpm": 136.0,
+  "arrangedBpm": 136.0,
+  "usedStretch": true,
+  "srcDropTimeSec": 12.98,
+  "usedSplice": false,
+  "duration": 13.472,
+  "dropRmsRatio": 2.026,
+  "beats": [
+    0.0697,
+    0.5341,
+    0.9752,
+    1.4164,
+    1.8344,
+    2.2756,
+    2.74,
+    3.1579,
+    3.5759,
+    4.0403,
+    4.5047,
+    4.9226,
+    5.3638,
+    5.7818,
+    6.2462,
+    6.7338,
+    7.1982,
+    7.6858,
+    8.1966,
+    8.661,
+    9.1022,
+    9.5202,
+    9.9614,
+    10.4025,
+    10.8437,
+    11.2849,
+    11.7261,
+    12.1673,
+    12.6084,
+    13.0264
+  ],
+  "anchors": {
+    "moveTimes": [
+      0.04,
+      0.9224,
+      1.8047,
+      2.6871
+    ],
+    "missTime": 3.5694,
+    "montageStart": 4.187,
+    "montageEnd": 6.1282,
+    "refutationStart": 6.1282,
+    "refutationEnd": 7.1429,
+    "rewindStart": 7.1429,
+    "rewindEnd": 7.54,
+    "windupStart": 7.54,
+    "dropTime": 8.8635,
+    "dropPulseBeats": [
+      9.3047,
+      9.7459,
+      10.187
+    ],
+    "finishTimes": [
+      11.0694,
+      11.9518
+    ],
+    "greenSlamTime": 12.393,
+    "promoMorphTime": null,
+    "mateTime": 11.9518,
+    "hardCutTime": 12.8718
+  }
+}

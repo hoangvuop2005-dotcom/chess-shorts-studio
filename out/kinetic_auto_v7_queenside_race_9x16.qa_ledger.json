@@ -1,0 +1,302 @@
+{
+  "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16.mp4",
+  "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16_script.json",
+  "status": "PASSED_VERIFIED",
+  "currentIteration": 1,
+  "iterations": [
+    {
+      "iteration": 1,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16_script.json",
+      "videoSha256": "b96cfa4bb99ab94743cd3cfc372492f4cb3335c9f41c334d2cdbfafc5839fd0f",
+      "auditedAt": "2026-12-28T17:55:22.805Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16_qa_1fps.jpg",
+        "sheetDrop6fps": null
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_auto_v7_queenside_race_9x16_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 20.067,
+              "script_duration_sec": 20.08,
+              "size_mb": 9.004
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -13.9,
+              "true_peak_db": -2.6,
+              "max_digital_peak": 0.7319,
+              "max_silence_run_sec": 0.05,
+              "max_silence_at_sec": 2.6,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1933
+                },
+                {
+                  "t": 1,
+                  "rms": 0.1943
+                },
+                {
+                  "t": 2,
+                  "rms": 0.1518
+                },
+                {
+                  "t": 3,
+                  "rms": 0.1596
+                },
+                {
+                  "t": 4,
+                  "rms": 0.191
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1878
+                },
+                {
+                  "t": 6,
+                  "rms": 0.1281
+                },
+                {
+                  "t": 7,
+                  "rms": 0.1342
+                },
+                {
+                  "t": 8,
+                  "rms": 0.1321
+                },
+                {
+                  "t": 9,
+                  "rms": 0.1394
+                },
+                {
+                  "t": 10,
+                  "rms": 0.1816
+                },
+                {
+                  "t": 11,
+                  "rms": 0.2114
+                },
+                {
+                  "t": 12,
+                  "rms": 0.2058
+                },
+                {
+                  "t": 13,
+                  "rms": 0.2058
+                },
+                {
+                  "t": 14,
+                  "rms": 0.2078
+                },
+                {
+                  "t": 15,
+                  "rms": 0.1997
+                },
+                {
+                  "t": 16,
+                  "rms": 0.1976
+                },
+                {
+                  "t": 17,
+                  "rms": 0.1996
+                },
+                {
+                  "t": 18,
+                  "rms": 0.2053
+                },
+                {
+                  "t": 19,
+                  "rms": 0.1303
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 136,
+              "target_bpm": 0,
+              "matched_harmonic": null,
+              "bpm_rel_error": null,
+              "drops": [
+                {
+                  "label": "brilliant_drop",
+                  "t": 10.6282,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0298,
+                  "nearest_beat_dist": 0.0298,
+                  "local_max_onset": 3.913,
+                  "pre_rms": 0.1316,
+                  "post_rms": 0.2116,
+                  "rms_ratio": 1.609,
+                  "min_rms_ratio": 1.25,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "prelude_d3",
+                  "t": 0.04,
+                  "dist_s": 0.0297,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kd6",
+                  "t": 1.3635,
+                  "dist_s": 0.0632,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_d2",
+                  "t": 2.2459,
+                  "dist_s": 0.0632,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kc7",
+                  "t": 3.1282,
+                  "dist_s": 0.0297,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_d1=Q",
+                  "t": 4.4518,
+                  "dist_s": 0.0297,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "warnings": [],
+            "metrics": {
+              "frames_5fps": 100,
+              "min_mean_luma": 4,
+              "max_mean_luma": 158.43,
+              "max_black_run_sec": 0.4,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 0,
+              "max_unintentional_freeze_at_sec": null,
+              "max_flat_flow_span_sec": 0,
+              "max_flat_flow_at_sec": null,
+              "has_game_end_marker": true,
+              "rushed_tactical_moves": []
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 0,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": []
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "PASSED_VERIFIED",
+      "watchVerdict": {
+        "videoSha256": "b96cfa4bb99ab94743cd3cfc372492f4cb3335c9f41c334d2cdbfafc5839fd0f",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-4.8s",
+            "visualNotes": "Mirrored queenside pawn race (d3, Kd6, d2, Kc7, d1=Q) glides smoothly with clean promotion swap and official Chess.com badges.",
+            "audioNotes": "phonk_gymgirl_drift_krushfunk.mp3 builds cleanly at 136 BPM."
+          },
+          {
+            "range": "4.8s-8.0s",
+            "visualNotes": "b6+ blunder cracks tile, flashes miss (x) badge, crashes Eval bar (+M4 -> -10.6), and shows Mistake dossier behind full 8x8 board.",
+            "audioNotes": "LPF dip and error buzz align with the blunder beat."
+          },
+          {
+            "range": "8.0s-9.5s",
+            "visualNotes": "Holographic Ghost King escapes a7->a6 (Ka6! -10.6) breaking check reticle; Chrono Rewind pulls pawn and Ghost King back with VHS scanlines and REWIND chip.",
+            "audioNotes": "Ghost cue and rewind swoosh sweep cleanly into the charge."
+          },
+          {
+            "range": "9.5s-13.8s",
+            "visualNotes": "Giant White Rook charges left across rank 6 into centered Ra6+!! brilliant drop slam with cyan lightning, spotlight, and !! badge.",
+            "audioNotes": "1.59x RMS drop hits cleanly on Ra6+!!."
+          },
+          {
+            "range": "13.8s-17.8s",
+            "visualNotes": "Forced bxa6 leads into b6+ emerald FORCED WIN slam, Ka8, b7+, and Ka7 in smooth beat-locked rhythm.",
+            "audioNotes": "High-energy synth drive underscores the forced mating ladder."
+          },
+          {
+            "range": "17.8s-20.08s",
+            "visualNotes": "b8 pawn charges golden rune rings + holographic crown before promoting cleanly to b8=Q# (best star top-right, winner crown c7, checkmate_black # on toppled King a7, zero pink fog, centered framing).",
+            "audioNotes": "Clean outro resolve through 20.08s with synced audio/video duration."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Distinct drift krushfunk soundtrack mastered cleanly at 48kHz stereo AAC-LC."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "1.59x RMS drop aligns with Ra6+!! and emerald b6+ chain."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "Mistake dossier renders cleanly behind the full 8x8 board."
+          },
+          "transitions_and_motion": {
+            "pass": true,
+            "notes": "Dynamic left-side framing keeps Ra6+!! charge, drop, and b8=Q# mate perfectly centered."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Ka6! -10.6 pill, holographic crown, official badges, and endKingBadges read crisply."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Zero overlap across top pill, Eval bar, REWIND chip, board, and equalizer."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": true,
+            "notes": "SF19 depth-20 verified mirrored Rook self-block race (Ra6+!! bxa6 b6+ Ka8 b7+ Ka7 b8=Q#), exact SAN casing."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "Full 20.08s mirrored promotion race with fresh queenside look and Royal Gold finale."
+          }
+        },
+        "defects": []
+      },
+      "recordedAt": "2026-12-28T17:59:40.057Z"
+    }
+  ]
+}

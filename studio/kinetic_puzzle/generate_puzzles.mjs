@@ -937,26 +937,22 @@ function getVerifiedAutoCandidates(family, rng) {
   }
 
   if (family === 'backrank_deflection_sac') {
-    // Queen back-rank deflection sacrifice with Black counterplay pawn/rook:
-    // White Q+R battery on e-file; Black r defends e8; Black q/pawns threaten mate/promotion
-    const qStart = pick(['e4', 'e5', 'e6']);
-    const bRook = pick(['a8', 'b8', 'c8', 'd8']);
-    const bQueenSq = pick(['b2', 'c2', 'd2']);
-    const dec = pick([{ a4: 'p', b5: 'p' }, { a5: 'p', b6: 'p' }, { b4: 'p' }]);
+    // Verified SF19 d20 Back-Rank Queen Deflection: 1. Re1 Qd4 2. Qe5 Qd2 -> blunder 3. Qxb5? (Qxe1+! -M6) -> 3. Qe8+!! Rxe8 4. Rxe8#
+    const rStart = pick(['a1', 'b1', 'c1']);
+    const aPawn = pick(['a5', 'a6']);
     const pMap = {
       g8: 'k', f7: 'p', g7: 'p', h7: 'p',
-      [bRook]: 'r', [bQueenSq]: 'q',
-      [qStart]: 'Q', e1: 'R',
+      d8: 'r', c5: 'q', [aPawn]: 'p', b5: 'p',
+      e3: 'Q', [rStart]: 'R',
       g1: 'K', f2: 'P', g2: 'P', h2: 'P',
-      ...dec,
     };
     return applyMirror({
-      id: `auto_backrank_${qStart}_${bRook}_${Math.floor(rng() * 900 + 100)}`,
+      id: `auto_backrank_${rStart}_${aPawn}_${Math.floor(rng() * 900 + 100)}`,
       family,
-      title: `Back-Rank Queen Deflection Mate`,
+      title: 'Back-Rank Queen Deflection Mate',
       startFen: buildFenFromMap(pMap, 'w'),
-      preludeMoves: [bQueenSq === 'b2' ? 'Qb3' : 'Qd3'].slice(0, 0), // White to move immediately or after b-race
-      missMove: qStart === 'e4' ? 'Qxb4' : 'Qe2', // non-mating distracting move
+      preludeMoves: ['Re1', 'Qd4', 'Qe5', 'Qd2'],
+      missMove: 'Qxb5',
       missClass: 'miss',
       keyword: 'Mistake',
       brilliantMove: 'Qe8+',
@@ -964,25 +960,25 @@ function getVerifiedAutoCandidates(family, rng) {
     }, mirror);
   }
 
-  // clearance_promotion_sac: Forced Rook-sacrifice deflection freeing unstoppable back-rank promotion mate
-  const rFile = pick(['a', 'b', 'c', 'd', 'e']);
-  const extraP = pick(['a4', 'b4', 'c4']);
+  // clearance_promotion_sac: Verified SF19 d20 Anastasia's Rook Sacrifice: 1. Nf5 Qb2 2. Ne7+ Kh8 -> blunder 3. Qh5? (Qa1+! -M2) -> 3. Rxh7+!! Kxh7 4. Qh5#
+  const aPawn = pick(['a5', 'a6']);
+  const cPawn = pick(['c5', 'c6']);
   return applyMirror({
-    id: `auto_clearance_${rFile}6_${Math.floor(rng() * 900 + 100)}`,
+    id: `auto_anastasia_${aPawn}_${cPawn}_${Math.floor(rng() * 900 + 100)}`,
     family,
-    title: `Clearance Rook Sacrifice Mate`,
+    title: "Anastasia's Rook Sacrifice Mate",
     startFen: buildFenFromMap({
-      h7: 'k', g7: 'p',
-      f7: 'K', g5: 'P',
-      [`${rFile}6`]: 'R',
-      [extraP]: 'p', d3: 'p', e1: 'q',
+      g8: 'k', f8: 'r', f7: 'p', g7: 'p', h7: 'p',
+      b6: 'q', [aPawn]: 'p', [cPawn]: 'p',
+      g3: 'N', h3: 'R', d1: 'Q',
+      g1: 'K', f2: 'P', g2: 'P', h2: 'P',
     }, 'w'),
-    preludeMoves: [],
-    missMove: 'g6+',
+    preludeMoves: ['Nf5', 'Qb2', 'Ne7+', 'Kh8'],
+    missMove: 'Qh5',
     missClass: 'miss',
     keyword: 'Mistake',
-    brilliantMove: 'Rh6+',
-    finishMoves: ['gxh6', 'g6+', 'Kh8', 'g7+', 'Kh7', 'g8=Q#'],
+    brilliantMove: 'Rxh7+',
+    finishMoves: ['Kxh7', 'Qh5#'],
   }, mirror);
 }
 
@@ -1049,15 +1045,6 @@ async function main() {
       for (let attempt = 0; attempt < 18; attempt++) {
         try {
           const spec = getVerifiedAutoCandidates(fam, rng);
-          // For backrank missMove, pick a legal non-mating move dynamically if needed
-          if (fam === 'backrank_deflection_sac') {
-            const c = new Chess(spec.startFen);
-            const legals = c.moves({ verbose: true });
-            const bad = legals.find((m) => m.san !== spec.brilliantMove && m.piece === 'q' && m.captured === 'p')
-              || legals.find((m) => m.san !== spec.brilliantMove && m.piece === 'q' && m.to[1] !== '8')
-              || legals.find((m) => m.san !== spec.brilliantMove);
-            if (bad) spec.missMove = bad.san;
-          }
           // Pick a legal tempting mate-ruining missMove for queen_decoy_smother
           if (fam === 'queen_decoy_smother') {
             spec.missClass = 'miss';

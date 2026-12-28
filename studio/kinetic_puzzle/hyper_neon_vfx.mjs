@@ -1935,6 +1935,47 @@ export function drawGhostRefutationFx(ctx, state) {
       // Glowing dashed escape/refutation arrow
       drawNeonArrow(ctx, p0.cx, p0.cy, lerp(p0.cx, p1.cx, Math.max(0.2, ep)), lerp(p0.cy, p1.cy, Math.max(0.2, ep)), '#FF2E7A', isActive ? 0.92 : 0.42, t * 48, TILE);
 
+      // Counter-check laser beam & danger ring (e.g. Qa1+! / Qxe1+! attacking White King)
+      if (isActive && s.inCheck && s.kingInCheckSq && rawP > 0.35) {
+        const kSq = sqToBoardXY(s.kingInCheckSq);
+        const lp = clamp((rawP - 0.35) / 0.35, 0, 1);
+        const pulse = 0.72 + 0.28 * Math.sin(t * 24);
+        ctx.save();
+        ctx.strokeStyle = '#FF1E42';
+        ctx.shadowColor = '#FF1E42';
+        ctx.shadowBlur = 22;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.88 * lp * pulse;
+        ctx.lineWidth = Math.max(6, TILE * 0.085);
+        ctx.beginPath();
+        ctx.moveTo(p1.cx, p1.cy);
+        ctx.lineTo(lerp(p1.cx, kSq.cx, lp), lerp(p1.cy, kSq.cy, lp));
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.6;
+        ctx.globalAlpha = 0.92 * lp * pulse;
+        ctx.beginPath();
+        ctx.moveTo(p1.cx, p1.cy);
+        ctx.lineTo(lerp(p1.cx, kSq.cx, lp), lerp(p1.cy, kSq.cy, lp));
+        ctx.stroke();
+
+        const kg = ctx.createRadialGradient(kSq.cx, kSq.cy, 4, kSq.cx, kSq.cy, TILE * 0.62);
+        kg.addColorStop(0, hexToRgba('#FF1E42', 0.45 * lp * pulse));
+        kg.addColorStop(1, 'rgba(255,30,66,0)');
+        ctx.fillStyle = kg;
+        ctx.globalAlpha = 1.0;
+        ctx.fillRect(kSq.bx * TILE, kSq.by * TILE, TILE, TILE);
+
+        ctx.strokeStyle = '#FF1E42';
+        ctx.lineWidth = 4.0;
+        ctx.globalAlpha = 0.92 * lp * pulse;
+        ctx.beginPath();
+        ctx.arc(kSq.cx, kSq.cy, TILE * (0.48 + 0.05 * Math.sin(t * 24)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Holographic translucent Ghost Piece
       drawGhostPieceSprite(ctx, PIECE_IMGS[code], gx, gy, pSz, isActive ? 0.80 : 0.44, tint, t);
 
