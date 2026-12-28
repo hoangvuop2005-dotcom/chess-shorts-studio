@@ -313,28 +313,32 @@ export function evalBeatJolt(fFloat, beatJolts, W = 1080) {
     sy += lerp(a.sy, b.sy, frac) * I * pxScale;
     dRotDeg += lerp(a.dRotDeg, b.dRotDeg, frac) * dir * I;
 
-    const jBlur = lerp(a.blurStrength, b.blurStrength, frac) * cBlur;
-    if (jBlur > bestBlur) {
-      bestBlur = jBlur;
-      blurStrength = jBlur;
-      blurAngleDeg = lerp(a.blurAngleDeg, b.blurAngleDeg, frac) * dir;
-      if (j.color) color = j.color;
+    if (!j.noBlur) {
+      const jBlur = lerp(a.blurStrength, b.blurStrength, frac) * cBlur;
+      if (jBlur > bestBlur) {
+        bestBlur = jBlur;
+        blurStrength = jBlur;
+        blurAngleDeg = lerp(a.blurAngleDeg, b.blurAngleDeg, frac) * dir;
+        if (j.color) color = j.color;
+      }
+      const jTear = lerp(a.tearAmp, b.tearAmp, frac) * cBlur;
+      if (jTear > bestTear) {
+        bestTear = jTear;
+        tearAmp = jTear;
+      }
     }
-    const jFlash = lerp(a.flashAlpha, b.flashAlpha, frac) * cFlash;
-    if (jFlash > bestFlash) {
-      bestFlash = jFlash;
-      flashAlpha = jFlash;
-    }
-    const jNeon = lerp(a.neonFlashAlpha, b.neonFlashAlpha, frac) * cNeon;
-    if (jNeon > bestNeon) {
-      bestNeon = jNeon;
-      neonFlashAlpha = jNeon;
-      if (jBlur >= bestBlur && j.color) color = j.color;
-    }
-    const jTear = lerp(a.tearAmp, b.tearAmp, frac) * cBlur;
-    if (jTear > bestTear) {
-      bestTear = jTear;
-      tearAmp = jTear;
+    if (!j.noFlash) {
+      const jFlash = lerp(a.flashAlpha, b.flashAlpha, frac) * cFlash;
+      if (jFlash > bestFlash) {
+        bestFlash = jFlash;
+        flashAlpha = jFlash;
+      }
+      const jNeon = lerp(a.neonFlashAlpha, b.neonFlashAlpha, frac) * cNeon;
+      if (jNeon > bestNeon) {
+        bestNeon = jNeon;
+        neonFlashAlpha = jNeon;
+        if (bestBlur <= 0 && j.color) color = j.color;
+      }
     }
   }
 

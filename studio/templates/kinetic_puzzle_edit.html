@@ -56,6 +56,10 @@ import {
   applyFisheyeImpactPulse,
   drawVolumetricSpotlight,
   drawShapeCarryBridge,
+  drawMoveKineticFx,
+  drawPromotionAscensionFx,
+  drawCheckTensionReticle,
+  drawBeatReactiveScreenFx,
 } from '/studio/kinetic_puzzle/hyper_neon_vfx.mjs';
 import {
   sampleCameraSmooth,
@@ -83,6 +87,7 @@ import {
   let PIECE_SET = 'neo_png';
   let PIECE_DRAW_SCALE = 1.0; // Official Chess.com Neo 300x300 PNG fills 1.00 * TILE cleanly
   let PIECE_IMGS = {};
+  let BADGE_IMGS = {};
   let MISTAKE_CANVASES = [];
   let HARD_CUT_SET = new Set();
 
@@ -620,12 +625,18 @@ import {
         return { top: '#32dbd4', bot: '#169492', glow: '#4aeae4', soft: 'rgba(50,219,212,0.34)', strong: 'rgba(50,219,212,0.78)', glyph: '!!' };
       case 'forced':
         return { top: '#9aa89b', bot: '#6a786c', glow: '#aebbae', soft: 'rgba(154,168,155,0.26)', strong: 'rgba(154,168,155,0.54)', glyph: '→' };
+      case 'winner':
+        return { top: '#f5cc42', bot: '#dbac16', glow: '#FFD700', soft: 'rgba(255,215,0,0.26)', strong: 'rgba(255,215,0,0.62)', glyph: '♛' };
+      case 'checkmate_black':
+        return { top: '#4a4540', bot: '#312e2b', glow: '#FF2E54', soft: 'rgba(255,46,84,0.26)', strong: 'rgba(255,46,84,0.62)', glyph: '#' };
+      case 'checkmate_white':
+        return { top: '#f8f8f8', bot: '#dcdcdc', glow: '#FF2E54', soft: 'rgba(255,46,84,0.26)', strong: 'rgba(255,46,84,0.62)', glyph: '#' };
       default:
         return { top: '#86e068', bot: '#4fa63f', glow: '#6be359', soft: 'rgba(104,226,110,0.34)', strong: 'rgba(88,212,90,0.72)', glyph: '★' };
     }
   }
 
-  function drawSmoothBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null, delaySec = 0, revealSec = 0.54, fadeOutAge = null, fadeOutSec = 0.34) {
+  function drawSmoothBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null, delaySec = 0, revealSec = 0.54, fadeOutAge = null, fadeOutSec = 0.34, radiusScale = 1.0) {
     const adjAge = age - delaySec;
     const anim = evalSmoothBadge(adjAge, fadeOutAge, { revealSec, fadeOutSec });
     if (!anim.visible) return;
@@ -635,7 +646,7 @@ import {
     const placeLeft = sideOverride ? (sideOverride === 'left') : (p.bx >= 7);
     const cx = placeLeft ? (p.bx * TILE + TILE * 0.04) : ((p.bx + 1) * TILE - TILE * 0.04);
     const cy = p.by * TILE + TILE * 0.04;
-    const r = TILE * (cls === 'miss' || cls === 'brilliant' ? 0.222 : 0.202);
+    const r = TILE * (cls === 'miss' || cls === 'brilliant' ? 0.222 : 0.202) * radiusScale;
 
     // Single sleek glowing concentric halo ring leading badge bloom (NO 4 flying dots, NO radar strobe!)
     const breath = 1.0 + 0.035 * Math.sin(Math.max(0, adjAge) * 3.8) + pulseBoost * 0.20;
@@ -654,7 +665,28 @@ import {
       ctx.restore();
     }
 
-    // 3D glossy beveled Chess.com badge core
+    // Authentic official Chess.com SVG badge (viewBox 18x19 preserving 3D lip shadow)
+    const imgKey = cls === 'best_green' ? 'best' : cls;
+    const bImg = BADGE_IMGS[imgKey];
+    if (bImg) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(anim.scale, anim.scale);
+      ctx.rotate(anim.rotRad);
+      ctx.globalAlpha *= anim.alpha;
+      ctx.shadowColor = (cls === 'brilliant' || cls === 'winner' || cls === 'checkmate_black' || cls === 'checkmate_white')
+        ? palB.glow
+        : 'rgba(0,0,0,0.34)';
+      ctx.shadowBlur = cls === 'brilliant' ? 16 : (cls === 'winner' ? 14 : 8);
+      ctx.shadowOffsetY = 2;
+      const drawW = r * 2.04;
+      const drawH = r * 2.15;
+      ctx.drawImage(bImg, -drawW * 0.5, -drawH * 0.48, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+
+    // Fallback: 3D glossy beveled Chess.com badge core
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(anim.scale, anim.scale);
@@ -1059,6 +1091,7 @@ import {
 
     if (IS_HYPER) {
       drawCyberBoardEnhancements(bCtx, BOARD_SIZE, TILE, t, phase, corridorGlow, sqToBoardXY);
+      drawMoveKineticFx(bCtx, { t, TILE, sqToBoardXY, activeMove, activeMoveP, script: SCRIPT, phase });
       drawUnderPieceVfx(bCtx, {
         t, TILE, sqToBoardXY, activeMove, activeMoveP, script: SCRIPT,
         hn: SCRIPT.hyperNeon, phase, checkSq, mateEscape, checkMuted,
@@ -1176,6 +1209,19 @@ import {
             }
           }
         }
+        // Subtle Royal Gold charge breathing scale on waiting g8=Q# pawn (f545..f554)
+        if (IS_HYPER && Array.isArray(SCRIPT.hyperNeon?.promotions)) {
+          for (const pr of SCRIPT.hyperNeon.promotions) {
+            if (pr.kind === 'charged' && pr.sq === sq && t >= pr.tChargeStart && t < pr.tMorph) {
+              const cp = clamp((t - pr.tChargeStart) / Math.max(0.05, pr.tMorph - pr.tChargeStart), 0, 1);
+              const chSc = lerp(1.0, 1.10, cp) + Math.sin(t * 20) * 0.02 * cp;
+              popScX *= chSc;
+              popScY *= chSc;
+              bCtx.shadowColor = '#FFD700';
+              bCtx.shadowBlur = 18;
+            }
+          }
+        }
         if (IS_HYPER && lastLanded && sq === lastLanded.sq) {
           const sp = evalLandingSpring(lastLanded.postLandSec, { isBig: lastLanded.isBig });
           popScX *= sp.scaleX;
@@ -1233,30 +1279,28 @@ import {
           bCtx.restore();
         }
 
-        // Primary hero piece (with smooth pawn -> Queen crossfade on e2->e1=Q when activeMoveP >= 0.72)
+        // Primary hero piece (clean snap-ascension pawn -> Queen on e2->e1=Q at activeMoveP >= 0.42, ZERO ghostly overlap!)
         const promoCode = (activeMove.promotion && !activeMove.promoMorphTime)
           ? (activeMove.color.toUpperCase() === 'W' ? 'w' : 'b') + activeMove.promotion.toUpperCase()
           : null;
-        const doCrossfade = Boolean(promoCode && PIECE_IMGS[promoCode] && activeMoveP >= 0.72);
+        const isPromotedNow = Boolean(promoCode && PIECE_IMGS[promoCode] && activeMoveP >= 0.42);
+        const drawCodeFinal = isPromotedNow ? promoCode : drawMovingCode;
+        let promoPop = 1.0;
+        if (isPromotedNow) {
+          const pp = clamp((activeMoveP - 0.42) / 0.34, 0, 1);
+          promoPop = pp < 0.35 ? lerp(0.84, 1.18, pp / 0.35) : lerp(1.18, 1.0, (pp - 0.35) / 0.65);
+        }
 
         bCtx.save();
         bCtx.translate(fl.x, fl.y - fl.liftPx);
         bCtx.rotate(fl.rotRad + extraRotRad);
-        bCtx.scale(fl.scaleX * extraScale, fl.scaleY * extraScale);
-        bCtx.shadowColor = activeMove.isDropSlam ? '#00F5FF' : (mps ? mps.color : 'rgba(0,0,0,0.34)');
-        bCtx.shadowBlur = activeMove.isDropSlam ? 24 : (mps ? Math.max(mps.blur, 8) : 6);
+        bCtx.scale(fl.scaleX * extraScale * promoPop, fl.scaleY * extraScale * promoPop);
+        bCtx.shadowColor = activeMove.isDropSlam
+          ? '#00F5FF'
+          : (isPromotedNow ? '#4DFF88' : (mps ? mps.color : 'rgba(0,0,0,0.34)'));
+        bCtx.shadowBlur = activeMove.isDropSlam ? 24 : (isPromotedNow ? 20 : (mps ? Math.max(mps.blur, 8) : 6));
         bCtx.shadowOffsetY = mps ? mps.offsetY : 3;
-        if (doCrossfade) {
-          const cross = clamp((activeMoveP - 0.72) / 0.28, 0, 1);
-          const qSc = lerp(0.92, 1.0, cross);
-          bCtx.globalAlpha = 1 - cross;
-          bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
-          bCtx.globalAlpha = cross;
-          bCtx.scale(qSc, qSc);
-          bCtx.drawImage(PIECE_IMGS[promoCode], pOff, pOff, pSz, pSz);
-        } else {
-          bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
-        }
+        bCtx.drawImage(PIECE_IMGS[drawCodeFinal], pOff, pOff, pSz, pSz);
         bCtx.restore();
       } else {
         const easeFn = activeMove.isRewind ? EASES.backOut : activeMove.isDropSlam ? EASES.snap : EASES.cubicOut;
@@ -1297,7 +1341,7 @@ import {
         rotDeg = lerp(-40, 88, wp);
       }
       if (IS_HYPER) {
-        drawRailgunCharge(bCtx, mx, my, scale, wp, t, TILE);
+        drawRailgunCharge(bCtx, mx, my, scale, wp, t, TILE, windupEv.to ? sqToBoardXY(windupEv.to) : null);
       }
       bCtx.save();
       bCtx.translate(mx, my);
@@ -1311,6 +1355,8 @@ import {
     }
 
     if (IS_HYPER) {
+      drawPromotionAscensionFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon });
+      drawCheckTensionReticle(bCtx, { t, TILE, sqToBoardXY, checkSq, mateEscape, checkMuted });
       drawOverPieceVfx(bCtx, { t, TILE, sqToBoardXY, script: SCRIPT, leapEv, checkSq });
     }
 
@@ -1321,6 +1367,12 @@ import {
           b.cls === 'brilliant' ? pulseBoost : 0,
           b.side, b.delaySec, b.revealSec, b.fadeOutAge, b.fadeOutSec
         );
+      }
+      const ek = SCRIPT.hyperNeon?.endKingBadges;
+      if (ek && t >= ek.tStart) {
+        const age = t - ek.tStart;
+        drawSmoothBadge(bCtx, ek.winnerSq, 'winner', age, 0, ek.winnerSide || 'left', 0, 0.40, null, 0.2, 0.90);
+        drawSmoothBadge(bCtx, ek.loserSq, ek.loserCls || 'checkmate_black', age, 0, ek.loserSide || 'right', 0.06, 0.40, null, 0.2, 0.90);
       }
     } else if (activeBadge && !montageEv) {
       drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost, activeBadge.side, activeBadge.delaySec);
@@ -1543,6 +1595,7 @@ import {
       applyFisheyeImpactPulse(targetCtx, edgeCv, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       applyChromaticSplit(targetCtx, { rgbRCv, rgbRCtx, rgbCCv, rgbCCtx }, W, H, t, SCRIPT.hyperNeon);
       drawShapeCarryBridge(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
+      drawBeatReactiveScreenFx(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon, phase, checkSq);
       drawMomentumMicroSan(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       drawHeroSanSlams(targetCtx, W, H, t, SCRIPT.hyperNeon);
       if (barSpan) drawNeonEdgeBars(targetCtx, W, H, barSpan, pBoost);
@@ -1616,6 +1669,20 @@ import {
         PIECE_IMGS[c] = await loadImg(`/studio/kinetic_puzzle/assets/pieces_neo/${c}.png`);
       } else {
         PIECE_IMGS[c] = await loadImg(`/studio/kinetic_puzzle/assets/pieces/${c}.svg`);
+      }
+    }));
+
+    const badgeNames = [
+      'best', 'brilliant', 'great', 'inaccuracy', 'mistake', 'blunder',
+      'miss', 'forced', 'excellent', 'good', 'book',
+      'winner', 'checkmate_black', 'checkmate_white',
+    ];
+    BADGE_IMGS = {};
+    await Promise.all(badgeNames.map(async (name) => {
+      try {
+        BADGE_IMGS[name] = await loadImg(`/studio/kinetic_puzzle/assets/badges/${name}.svg`);
+      } catch {
+        BADGE_IMGS[name] = null;
       }
     }));
 

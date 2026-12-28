@@ -319,7 +319,7 @@ export function drawCyberBoardEnhancements(ctx, BOARD_SIZE, TILE, t, phase, corr
 /**
  * Giant Rook railgun charging aura, inward energy streaks, and high-voltage crackles.
  */
-export function drawRailgunCharge(ctx, mx, my, scale, wp, t, TILE) {
+export function drawRailgunCharge(ctx, mx, my, scale, wp, t, TILE, targetPt = null) {
   const p = clamp(wp, 0, 1);
   // Radial cyan power core behind the giant Rook
   ctx.save();
@@ -332,6 +332,22 @@ export function drawRailgunCharge(ctx, mx, my, scale, wp, t, TILE) {
   ctx.beginPath();
   ctx.arc(mx, my, coreR, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+
+  // 2 pulsing converging cyan shock-rings collapsing into the charging Rook
+  ctx.save();
+  ctx.strokeStyle = '#00F5FF';
+  ctx.shadowColor = '#00F5FF';
+  ctx.shadowBlur = 14;
+  for (let ri = 0; ri < 2; ri++) {
+    const cyc = (t * (1.8 + p * 1.4) + ri * 0.5) % 1;
+    const rr = lerp(TILE * (1.85 - p * 0.28), TILE * 0.28, cyc);
+    ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.34 + 0.38 * p);
+    ctx.lineWidth = 2.0 + (1 - cyc) * 2.5;
+    ctx.beginPath();
+    ctx.arc(mx, my, rr, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 
   // 24 deterministic inward-pulling charge streaks spiraling into the Rook
@@ -360,6 +376,30 @@ export function drawRailgunCharge(ctx, mx, my, scale, wp, t, TILE) {
 
   // Orbiting electric aura from shared vfx2d suite
   drawElectricAura(ctx, mx, my, TILE * 0.52 * Math.max(1.0, scale * 0.88), t, '#00F5FF');
+
+  // Target-lock lightning tether flickering from Rook toward h6 once charged past 55%
+  if (targetPt && p > 0.55) {
+    const tp = clamp((p - 0.55) / 0.45, 0, 1);
+    const rndT = seededRandom(Math.floor(t * 28) + 931);
+    ctx.save();
+    ctx.strokeStyle = '#E0FFFF';
+    ctx.shadowColor = '#00F5FF';
+    ctx.shadowBlur = 16;
+    ctx.globalAlpha = 0.42 + 0.46 * tp;
+    ctx.lineWidth = 2.2 + tp * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    for (let s = 1; s < 6; s++) {
+      const u = s / 6;
+      const bx = lerp(mx, targetPt.cx, u);
+      const by = lerp(my, targetPt.cy, u);
+      const perp = (rndT() - 0.5) * 28 * Math.sin(u * Math.PI);
+      ctx.lineTo(bx, by + perp);
+    }
+    ctx.lineTo(targetPt.cx, targetPt.cy);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // High-voltage jagged crackles once charge builds up
   if (p > 0.35) {
@@ -1103,4 +1143,463 @@ export function drawShapeCarryBridge(ctx, W, H, t, xform, sqToBoardXY, TILE, hn)
     ctx.restore();
   }
 }
+
+function getClsNeonColor(ev, phase) {
+  const c = ev?.classification || '';
+  if (ev?.isRewind) return '#FF8C32';
+  if (c === 'brilliant' || ev?.isDropSlam) return '#00F5FF';
+  if (c === 'best' || c === 'best_green') return '#50E868';
+  if (c === 'great') return '#6E9BFF';
+  if (c === 'inaccuracy') return '#F7C045';
+  if (c === 'mistake') return '#F2A544';
+  if (c === 'miss' || c === 'blunder') return '#FF5A5F';
+  if (c === 'forced') return '#96AF8B';
+  return phase?.accent || '#00F5FF';
+}
+
+/**
+ * Hyper-Neon V6 board-space move kinetics (under pieces):
+ *   - Sleek classification-colored tapered neon velocity wake on every glide
+ *   - Crisp glowing corner laser brackets & subtle arrival ring on freshly landed squares
+ *   - Cyan vaporize micro-shard burst on captures (e.g. gxh6)
+ */
+export function drawMoveKineticFx(ctx, state) {
+  const { t, TILE, sqToBoardXY, activeMove, activeMoveP, script, phase } = state;
+
+  // 1. Velocity wake during active non-drop glide
+  if (activeMove && !activeMove.isDropSlam && activeMove.from && activeMove.to && activeMoveP > 0.02) {
+    const p0 = sqToBoardXY(activeMove.from);
+    const p1 = sqToBoardXY(activeMove.to);
+    const curX = lerp(p0.cx, p1.cx, clamp(activeMoveP, 0, 1));
+    const curY = lerp(p0.cy, p1.cy, clamp(activeMoveP, 0, 1));
+    const dx = curX - p0.cx;
+    const dy = curY - p0.cy;
+    const len = Math.hypot(dx, dy);
+    if (len > 6) {
+      const col = getClsNeonColor(activeMove, phase);
+      const nx = -dy / len;
+      const ny = dx / len;
+      const halfW = TILE * (activeMove.isPromotion ? 0.30 : 0.22);
+      const fade = Math.sin(clamp(activeMoveP, 0, 1) * Math.PI);
+      ctx.save();
+      const grad = ctx.createLinearGradient(p0.cx, p0.cy, curX, curY);
+      grad.addColorStop(0, hexToRgba(col, 0.0));
+      grad.addColorStop(0.55, hexToRgba(col, 0.24 * fade));
+      grad.addColorStop(1, hexToRgba(col, 0.48 * fade));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(p0.cx + nx * (halfW * 0.2), p0.cy + ny * (halfW * 0.2));
+      ctx.lineTo(curX + nx * halfW, curY + ny * halfW);
+      ctx.lineTo(curX - nx * halfW, curY - ny * halfW);
+      ctx.lineTo(p0.cx - nx * (halfW * 0.2), p0.cy - ny * (halfW * 0.2));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 2. Crisp corner laser brackets + subtle arrival ring + capture vaporize shards
+  for (const ev of (script.events || [])) {
+    if (ev.type !== 'move' && ev.type !== 'miss') continue;
+    const dur = ev.tMoveDur || 0.30;
+    const dt = t - ev.t;
+    if (ev.to && dt >= dur - 0.06 && dt <= dur + 0.34) {
+      const p = clamp((dt - (dur - 0.06)) / 0.40, 0, 1);
+      const env = Math.sin(p * Math.PI);
+      const sq = sqToBoardXY(ev.to);
+      const col = getClsNeonColor(ev, phase);
+      const x0 = sq.bx * TILE + 5;
+      const y0 = sq.by * TILE + 5;
+      const sz = TILE - 10;
+      const brk = lerp(TILE * 0.26, TILE * 0.16, p);
+
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 12;
+      ctx.globalAlpha = 0.72 * env;
+      ctx.lineWidth = 3.0;
+      // 4 crisp corner brackets
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + brk); ctx.lineTo(x0, y0); ctx.lineTo(x0 + brk, y0);
+      ctx.moveTo(x0 + sz - brk, y0); ctx.lineTo(x0 + sz, y0); ctx.lineTo(x0 + sz, y0 + brk);
+      ctx.moveTo(x0, y0 + sz - brk); ctx.lineTo(x0, y0 + sz); ctx.lineTo(x0 + brk, y0 + sz);
+      ctx.moveTo(x0 + sz - brk, y0 + sz); ctx.lineTo(x0 + sz, y0 + sz); ctx.lineTo(x0 + sz, y0 + sz - brk);
+      ctx.stroke();
+
+      // Sleek subtle arrival pulse ring
+      ctx.globalAlpha = 0.38 * (1 - p);
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(sq.cx, sq.cy, TILE * lerp(0.24, 0.72, p), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Capture vaporize micro-shards (e.g. gxh6 exploding the sacrificed White Rook)
+    if (ev.captured && ev.to && dt >= 0.04 && dt <= dur + 0.18) {
+      const cp = clamp((dt - 0.04) / (dur + 0.14), 0, 1);
+      const sq = sqToBoardXY(ev.to);
+      const rnd = seededRandom(Math.round(ev.t * 1000) + 77);
+      const alpha = Math.pow(1 - cp, 1.35);
+      ctx.save();
+      ctx.fillStyle = '#00F5FF';
+      ctx.shadowColor = '#00F5FF';
+      ctx.shadowBlur = 10;
+      for (let i = 0; i < 14; i++) {
+        const ang = rnd() * Math.PI * 2;
+        const spd = TILE * (0.35 + rnd() * 0.95);
+        const px = sq.cx + Math.cos(ang) * spd * cp;
+        const py = sq.cy + Math.sin(ang) * spd * cp - 14 * Math.sin(cp * Math.PI);
+        const rSz = (4 + rnd() * 6) * (1 - cp * 0.65);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang + cp * 4.5);
+        ctx.globalAlpha = alpha * (0.55 + rnd() * 0.45);
+        ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : '#00F5FF';
+        ctx.fillRect(-rSz * 0.5, -rSz * 0.35, rSz, rSz * 0.7);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+}
+
+/**
+ * Draws a sleek glowing miniature Queen crown icon path centered at (cx, cy).
+ */
+function drawHoloCrown(ctx, cx, cy, sz, color, alpha) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2.0;
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.moveTo(-sz * 0.78, sz * 0.42);
+  ctx.lineTo(-sz * 0.92, -sz * 0.38);
+  ctx.lineTo(-sz * 0.38, sz * 0.04);
+  ctx.lineTo(0, -sz * 0.58);
+  ctx.lineTo(sz * 0.38, sz * 0.04);
+  ctx.lineTo(sz * 0.92, -sz * 0.38);
+  ctx.lineTo(sz * 0.78, sz * 0.42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Base bar
+  ctx.fillRect(-sz * 0.74, sz * 0.52, sz * 1.48, sz * 0.16);
+  ctx.restore();
+}
+
+/**
+ * Hyper-Neon V6 Promotion Ascension VFX (board-space over pieces):
+ *   - instant (e1=Q): vertical emerald-gold flash column + diamond shock-ring + rising sparkles
+ *   - charged (g8=Q#): converging golden rune rings + rising plasma motes + shimmering holographic
+ *     Queen crown floating above pawn during f545..f554, exploding into Royal Gold Orbital Pillar at f555!
+ */
+export function drawPromotionAscensionFx(ctx, state) {
+  const { t, TILE, sqToBoardXY, hn } = state;
+  if (!hn || !Array.isArray(hn.promotions)) return;
+
+  for (const pr of hn.promotions) {
+    const sq = sqToBoardXY(pr.sq);
+    const col = pr.color || '#FFD700';
+    const acc = pr.accent || '#4DFF88';
+
+    if (pr.kind === 'instant') {
+      if (t < pr.tStart || t > pr.tEnd) continue;
+      const p = clamp((t - pr.tStart) / Math.max(0.05, pr.tEnd - pr.tStart), 0, 1);
+      const env = Math.pow(1 - p, 1.35);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      // Vertical emerald-gold light column
+      const beamW = TILE * lerp(0.92, 0.24, p);
+      const bGrad = ctx.createLinearGradient(sq.cx, sq.cy - TILE * 2.6, sq.cx, sq.cy + TILE * 0.65);
+      bGrad.addColorStop(0, hexToRgba(acc, 0));
+      bGrad.addColorStop(0.55, hexToRgba(col, 0.58 * env));
+      bGrad.addColorStop(1, hexToRgba('#FFFFFF', 0.78 * env));
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(sq.cx - beamW * 0.5, sq.cy - TILE * 2.6, beamW, TILE * 3.25);
+
+      // Expanding diamond shock-ring
+      const dR = TILE * lerp(0.28, 1.25, p);
+      ctx.strokeStyle = acc;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 4.0 * env + 1.0;
+      ctx.globalAlpha = 0.85 * env;
+      ctx.beginPath();
+      ctx.moveTo(sq.cx, sq.cy - dR);
+      ctx.lineTo(sq.cx + dR, sq.cy);
+      ctx.lineTo(sq.cx, sq.cy + dR);
+      ctx.lineTo(sq.cx - dR, sq.cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Rising golden sparkles
+      for (let i = 0; i < 8; i++) {
+        const ox = (hash1(i * 19.3 + 4) - 0.5) * TILE * 0.95;
+        const oy = sq.cy + TILE * 0.2 - p * TILE * (0.6 + hash1(i * 7.1) * 1.15);
+        ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : acc;
+        ctx.globalAlpha = env * 0.95;
+        ctx.beginPath();
+        ctx.arc(sq.cx + ox, oy, 3.2 * (1 - p * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (pr.kind === 'charged') {
+      // Phase A: Charge-up (f545..f554)
+      if (t >= pr.tChargeStart && t < pr.tMorph) {
+        const cp = clamp((t - pr.tChargeStart) / Math.max(0.05, pr.tMorph - pr.tChargeStart), 0, 1);
+
+        ctx.save();
+        // Converging concentric golden rune rings
+        ctx.strokeStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 16;
+        for (let r = 0; r < 2; r++) {
+          const cyc = (cp * 2.2 + r * 0.5) % 1;
+          const rr = TILE * lerp(1.18, 0.34, cyc);
+          ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.42 + 0.45 * cp);
+          ctx.lineWidth = 2.6 + cp * 1.4;
+          ctx.setLineDash(r === 0 ? [10, 6] : [5, 5]);
+          ctx.beginPath();
+          ctx.arc(sq.cx, sq.cy, rr, t * (r === 0 ? 3.5 : -4.2), t * (r === 0 ? 3.5 : -4.2) + Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Soft warm aura glow right on the waiting pawn
+        const g = ctx.createRadialGradient(sq.cx, sq.cy, 6, sq.cx, sq.cy, TILE * (0.65 + 0.35 * cp));
+        g.addColorStop(0, hexToRgba('#FFFFFF', 0.25 + 0.35 * cp));
+        g.addColorStop(0.5, hexToRgba(col, 0.22 + 0.32 * cp));
+        g.addColorStop(1, 'rgba(255,215,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sq.cx, sq.cy, TILE * (0.65 + 0.35 * cp), 0, Math.PI * 2);
+        ctx.fill();
+
+        // 10 swirling rising golden plasma motes
+        for (let i = 0; i < 10; i++) {
+          const cyc = (hash1(i * 11.7) + cp * 1.9) % 1;
+          const ang = (i / 10) * Math.PI * 2 + cp * 5.2;
+          const rad = TILE * lerp(0.58, 0.14, cyc);
+          const mx = sq.cx + Math.cos(ang) * rad;
+          const my = sq.cy + TILE * 0.25 - cyc * TILE * 1.05;
+          ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : col;
+          ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.55 + 0.4 * cp);
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.0 + (i % 2) * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Shimmering holographic golden Queen crown levitating above g8 pawn
+        const crownY = sq.cy - TILE * lerp(0.46, 0.62, Math.sin(cp * Math.PI * 0.5)) + Math.sin(t * 16) * 3.5;
+        const crownSz = TILE * lerp(0.18, 0.25, cp);
+        drawHoloCrown(ctx, sq.cx, crownY, crownSz, col, lerp(0.28, 0.90, cp));
+      }
+
+      // Phase B: Orbital Royal Gold Pillar blast (f555..f571)
+      if (t >= pr.tMorph && t <= pr.tEnd) {
+        const p = clamp((t - pr.tMorph) / Math.max(0.05, pr.tEnd - pr.tMorph), 0, 1);
+        const env = Math.pow(1 - p, 1.45);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const pW = TILE * lerp(1.38, 0.18, p);
+        const pGrad = ctx.createLinearGradient(sq.cx - pW * 0.5, 0, sq.cx + pW * 0.5, 0);
+        pGrad.addColorStop(0, 'rgba(255,215,0,0)');
+        pGrad.addColorStop(0.32, hexToRgba(col, 0.62 * env));
+        pGrad.addColorStop(0.5, hexToRgba('#FFFFFF', 0.92 * env));
+        pGrad.addColorStop(0.68, hexToRgba(col, 0.62 * env));
+        pGrad.addColorStop(1, 'rgba(255,215,0,0)');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(sq.cx - pW * 0.5, sq.cy - TILE * 3.5, pW, TILE * 4.5);
+
+        // Double expanding golden shockwave rings
+        for (let k = 0; k < 2; k++) {
+          const rp = clamp((p - k * 0.14) / 0.86, 0, 1);
+          if (rp <= 0) continue;
+          ctx.strokeStyle = k === 0 ? '#FFFFFF' : col;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = (1 - rp) * 0.88;
+          ctx.lineWidth = (1 - rp) * 6.0 + 1.5;
+          ctx.beginPath();
+          ctx.arc(sq.cx, sq.cy, TILE * lerp(0.32, 1.95, rp), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+  }
+}
+
+/**
+ * Hyper-Neon V6 rotating tactical target lock-on reticle around any checked/mated King.
+ */
+export function drawCheckTensionReticle(ctx, state) {
+  const { t, TILE, sqToBoardXY, checkSq, mateEscape, checkMuted } = state;
+  const targetSq = (mateEscape && mateEscape.length > 0) ? mateEscape[0] : checkSq;
+  if (!targetSq) return;
+
+  const isMate = Boolean(mateEscape && mateEscape.length > 0);
+  const col = isMate ? '#FFD700' : (checkMuted ? '#FF9F43' : '#FF2E54');
+  const sq = sqToBoardXY(targetSq);
+  const r = TILE * (isMate ? 0.58 : 0.54) * (1.0 + 0.04 * Math.sin(t * 14));
+
+  ctx.save();
+  ctx.translate(sq.cx, sq.cy);
+  ctx.strokeStyle = col;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 16;
+  ctx.globalAlpha = isMate ? 0.86 : 0.72;
+
+  // Rotating dashed reticle ring
+  ctx.save();
+  ctx.rotate(t * (isMate ? 2.6 : 1.9));
+  ctx.lineWidth = isMate ? 3.2 : 2.6;
+  ctx.setLineDash([12, 9]);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 4 stationary outer crosshair ticks
+  ctx.lineWidth = 3.0;
+  for (let i = 0; i < 4; i++) {
+    const a = i * (Math.PI / 2) + Math.PI / 4;
+    const r0 = r + 3;
+    const r1 = r + 13;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+    ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Hyper-Neon V6 screen-space beat-reactive VFX:
+ *   - 44 tapered perimeter radial speed-lines (leaves center board 100% clear)
+ *   - Anamorphic horizontal lens flares across impact squares on all 7 beat slams
+ *   - 14 soft parallax foreground neon bokeh embers on dark cyber acts
+ */
+export function drawBeatReactiveScreenFx(ctx, W, H, t, xform, sqToBoardXY, TILE, hn, phase, checkSq) {
+  if (!hn) return;
+
+  // 1. Kinetic Anime/Manga Radial Speed-Lines around perimeter
+  for (const sw of (hn.speedLineWindows || [])) {
+    if (t < sw.tStart || t > sw.tEnd) continue;
+    const p = clamp((t - sw.tStart) / Math.max(0.05, sw.tEnd - sw.tStart), 0, 1);
+    const env = sw.mode === 'inward'
+      ? Math.pow(p, 0.7) * (sw.intensity ?? 0.75)
+      : Math.pow(1 - p, 1.45) * (sw.intensity ?? 1.0);
+    const col = sw.color || phase?.accent || '#00F5FF';
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const innerBase = Math.min(W, H) * (sw.mode === 'inward' ? lerp(0.45, 0.37, p) : lerp(0.36, 0.48, p));
+    const outerMax = Math.hypot(W, H) * 0.60;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const count = 44;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + hash1(i * 17.3 + Math.floor(t * 18)) * 0.08;
+      const rIn = innerBase + hash1(i * 9.7 + Math.floor(t * 24)) * (W * 0.06);
+      const rOut = outerMax;
+      const halfSpread = 0.006 + hash1(i * 3.1) * 0.010;
+      ctx.globalAlpha = env * (0.28 + 0.48 * hash1(i * 5.9 + Math.floor(t * 20)));
+      ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : col;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+      ctx.lineTo(cx + Math.cos(a - halfSpread) * rOut, cy + Math.sin(a - halfSpread) * rOut);
+      ctx.lineTo(cx + Math.cos(a + halfSpread) * rOut, cy + Math.sin(a + halfSpread) * rOut);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 2. Anamorphic Horizontal Lens Flares on beat impacts
+  for (const fl of (hn.anamorphicFlares || [])) {
+    const dt = t - fl.t;
+    if (dt < 0 || dt > fl.dur) continue;
+    const p = dt / fl.dur;
+    const env = Math.pow(1 - p, 1.55) * (fl.strength ?? 1.0);
+    const sp = boardToScreen(sqToBoardXY(fl.sq).cx, sqToBoardXY(fl.sq).cy, xform, TILE);
+    const col = fl.color || '#00F5FF';
+    const fW = W * lerp(0.65, 1.25, p);
+    const fH = Math.max(4, 24 * env);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const fg = ctx.createLinearGradient(sp.x - fW * 0.5, sp.y, sp.x + fW * 0.5, sp.y);
+    fg.addColorStop(0.0, 'rgba(0,0,0,0)');
+    fg.addColorStop(0.32, hexToRgba(col, 0.42 * env));
+    fg.addColorStop(0.50, hexToRgba('#FFFFFF', 0.92 * env));
+    fg.addColorStop(0.68, hexToRgba(col, 0.42 * env));
+    fg.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(sp.x - fW * 0.5, sp.y - fH * 0.5, fW, fH);
+
+    // Thin razor core filament
+    ctx.fillStyle = `rgba(255,255,255,${clamp(0.85 * env, 0, 0.95).toFixed(3)})`;
+    ctx.fillRect(sp.x - fW * 0.36, sp.y - 1.5, fW * 0.72, 3);
+
+    // Soft glowing center halo
+    const rg = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, W * 0.16);
+    rg.addColorStop(0, hexToRgba('#FFFFFF', 0.58 * env));
+    rg.addColorStop(0.4, hexToRgba(col, 0.30 * env));
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, W * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3. Subtle edge tension vignette pulse while King is in check (dark acts only)
+  if (checkSq && phase && phase.darkBlend > 0.25) {
+    const pulse = 0.08 + 0.09 * Math.sin(t * 14);
+    ctx.save();
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(255,46,84,0)');
+    vg.addColorStop(1, `rgba(255,46,84,${pulse.toFixed(3)})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // 4. Parallax Foreground Floating Neon Bokeh Embers (perimeter only, clear center!)
+  if (phase && phase.darkBlend > 0.25) {
+    const col = phase.accent || '#00F5FF';
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 === 0 ? 0 : 1;
+      const baseX = side === 0 ? hash1(i * 13.7) * (W * 0.18) : W - hash1(i * 13.7) * (W * 0.18);
+      const speedY = 26 + hash1(i * 7.3) * 44;
+      const px = baseX + Math.sin(t * (0.9 + hash1(i * 3.9)) + i) * 18;
+      const py = H - (((t * speedY + hash1(i * 23.1) * H) % (H + 80)) - 40);
+      const rad = 3.5 + hash1(i * 11.1) * 7.5;
+      const alpha = phase.darkBlend * (0.22 + 0.24 * Math.sin(t * 3.2 + i * 2.1));
+      const eg = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.4);
+      eg.addColorStop(0, hexToRgba('#FFFFFF', alpha));
+      eg.addColorStop(0.45, hexToRgba(col, alpha * 0.72));
+      eg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(px, py, rad * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 

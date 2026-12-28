@@ -119,23 +119,59 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   const sparkBursts = [];
   const beatJolts = [];
   const pulseFisheyes = [];
+  const promotions = [];
+  const anamorphicFlares = [];
+  const speedLineWindows = [];
+  let endKingBadges = null;
   let seedCtr = 101;
   const nextSeed = () => (seedCtr += 17);
 
-  // Prelude landing sparks strictly on promotion morph (keep normal moves crisp & silky)
+  const findPieceSqInFen = (fen, targetChar) => {
+    if (!fen) return null;
+    const rows = fen.split(' ')[0].split('/');
+    for (let rIdx = 0; rIdx < 8; rIdx++) {
+      let f = 0;
+      for (const ch of rows[rIdx]) {
+        if (ch >= '1' && ch <= '8') f += parseInt(ch, 10);
+        else {
+          if (ch === targetChar) return `${FILES[f]}${8 - rIdx}`;
+          f++;
+        }
+      }
+    }
+    return null;
+  };
+
+  // Prelude promotion (e1=Q): crisp emerald-gold ascension sparks right at f137..f138 (when Pawn snaps to Queen)
   preludeMoves.forEach((mv) => {
-    const landT = mv.t + (mv.tMoveDur || 0.16);
     const isPromo = Boolean(mv.promotion || mv.isPromotion);
     if (isPromo) {
+      const promoT = Number((mv.t + (mv.tMoveDur || 0.30) * 0.44).toFixed(4));
       sparkBursts.push({
-        t: Number(landT.toFixed(4)),
-        dur: 0.34,
+        t: promoT,
+        dur: 0.38,
         sq: mv.to,
-        count: 14,
-        color: '#00F5FF',
+        count: 20,
+        color: '#4DFF88',
         seed: nextSeed(),
       });
-      rgbSplits.push({ t: Number(landT.toFixed(4)), dur: 0.16, amp: 7, alpha: 0.18 });
+      sparkBursts.push({
+        t: promoT,
+        dur: 0.42,
+        sq: mv.to,
+        count: 14,
+        color: '#FFD700',
+        seed: nextSeed(),
+      });
+      rgbSplits.push({ t: promoT, dur: 0.16, amp: 8, alpha: 0.22 });
+      promotions.push({
+        kind: 'instant',
+        sq: mv.to,
+        color: '#4DFF88',
+        accent: '#FFD700',
+        tStart: promoT,
+        tEnd: Number((promoT + 0.36).toFixed(4)),
+      });
     }
   });
 
@@ -159,9 +195,22 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     rgbSplits.push({ t: Number(mLand.toFixed(4)), dur: 0.18, amp: 8, alpha: 0.20 });
   }
 
+  // Windup inward radial speed-lines
+  if (windupEv) {
+    speedLineWindows.push({
+      tStart: windupEv.tStart,
+      tEnd: dropT,
+      mode: 'inward',
+      color: '#00F5FF',
+      intensity: 0.72,
+    });
+  }
+
   // MAIN DROP (Rh6+!!): crisp cyan bolts, sleek short shatter/starburst so Rook shines by f326
   if (dropEv) {
     beatJolts.push({ f: Math.round(dropT * fps), durF: 7, intensity: 1.15, color: '#00F5FF', dirSign: 1 });
+    anamorphicFlares.push({ t: dropT, dur: 0.26, sq: dropEv.to, color: '#00F5FF', strength: 1.0 });
+    speedLineWindows.push({ tStart: dropT, tEnd: Number((dropT + 0.28).toFixed(4)), mode: 'outward', color: '#00F5FF', intensity: 1.0 });
     lightnings.push({
       t: dropT, dur: 0.28, fromSq: dropEv.from, toSq: dropEv.to,
       color: '#00F5FF', width: 11, branches: 3, jitter: 50, seed: nextSeed(),
@@ -195,6 +244,7 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
         color: '#00F5FF',
         dirSign: idx % 2 === 0 ? -1 : 1,
       });
+      anamorphicFlares.push({ t: bt, dur: 0.24, sq: dropEv.to, color: '#00F5FF', strength: 0.85 });
       pulseFisheyes.push({ t: bt, dur: 0.20, sq: dropEv.to, strength: 0.12, radiusScale: 0.64, color: '#00F5FF' });
       lightnings.push(dropEv.kingInCheckSq
         ? { t: bt, dur: 0.24, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq, color: '#00F5FF', width: 9, branches: 2, jitter: 36, seed: nextSeed() }
@@ -215,6 +265,9 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   // Green slam (g6+)
   const greenEv = finishMoves[1] || finishMoves[0];
   if (greenEv) {
+    speedLineWindows.push({ tStart: Number((greenSlamT - 0.55).toFixed(4)), tEnd: greenSlamT, mode: 'inward', color: '#2DFF64', intensity: 0.65 });
+    speedLineWindows.push({ tStart: greenSlamT, tEnd: Number((greenSlamT + 0.28).toFixed(4)), mode: 'outward', color: '#2DFF64', intensity: 0.95 });
+    anamorphicFlares.push({ t: greenSlamT, dur: 0.26, sq: greenEv.to, color: '#2DFF64', strength: 0.95 });
     beatJolts.push({ f: Math.round(greenSlamT * fps), durF: 7, intensity: 1.12, color: '#2DFF64', dirSign: -1 });
     lightnings.push(greenEv.kingInCheckSq
       ? { t: greenSlamT, dur: 0.34, fromSq: greenEv.to, toSq: greenEv.kingInCheckSq, color: '#2DFF64', width: 11, branches: 3, jitter: 40, seed: nextSeed() }
@@ -228,8 +281,19 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     sparkBursts.push({ t: greenSlamT, dur: 0.40, sq: greenEv.to, count: 24, color: '#2DFF64', seed: nextSeed() });
   }
 
-  // Checkmate morph supernova (g8=Q#)
+  // Checkmate morph supernova (g8=Q#) + charged Royal Gold promotion ascension
   if (mateEv) {
+    promotions.push({
+      kind: 'charged',
+      sq: mateEv.to,
+      color: '#FFD700',
+      accent: '#4DFF88',
+      tChargeStart: Number((mateEv.t + fToT(10)).toFixed(4)),
+      tMorph: mateMorphT,
+      tEnd: Number((mateMorphT + 0.55).toFixed(4)),
+    });
+    speedLineWindows.push({ tStart: mateMorphT, tEnd: Number((mateMorphT + 0.30).toFixed(4)), mode: 'outward', color: '#FFD700', intensity: 1.0 });
+    anamorphicFlares.push({ t: mateMorphT, dur: 0.26, sq: mateEv.to, color: '#FFD700', strength: 1.05 });
     beatJolts.push({ f: Math.round(mateMorphT * fps), durF: 7, intensity: 1.18, color: '#FFD700', dirSign: 1 });
     lightnings.push({
       t: mateMorphT, dur: 0.36, fromSky: true, toSq: mateEv.to,
@@ -248,15 +312,27 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     slashes.push({ t: mateMorphT, dur: 0.32, sq: mateEv.to, color: '#FFD700', angleDeg: -42, width: 18, lenScale: 2.10 });
     rgbSplits.push({ t: mateMorphT, dur: 0.24, amp: 24, alpha: 0.35 });
     sparkBursts.push({ t: mateMorphT, dur: 0.48, sq: mateEv.to, count: 30, color: '#FFD700', seed: nextSeed() });
+
+    const winnerKingChar = mateEv.color === 'w' ? 'K' : 'k';
+    const winnerSq = findPieceSqInFen(mateEv.fenAfter, winnerKingChar);
+    if (winnerSq && mateEv.kingInCheckSq) {
+      endKingBadges = {
+        tStart: Number((toppleT + 0.17).toFixed(4)),
+        winnerSq,
+        winnerSide: 'left',
+        loserSq: mateEv.kingInCheckSq,
+        loserSide: 'right',
+        loserCls: mateEv.color === 'w' ? 'checkmate_black' : 'checkmate_white',
+      };
+    }
   }
 
-  // King topple shatter (minimal so clockwise knockover stays crystal clear)
+  // King topple shatter (noBlur/noFlash keeps promoted Queen razor-sharp at f563..f565!)
   if (toppleEv && toppleEv.kingSq) {
-    beatJolts.push({ f: Math.round(toppleT * fps), durF: 4, intensity: 0.45, color: '#FF2E54', dirSign: -1 });
+    beatJolts.push({ f: Math.round(toppleT * fps), durF: 4, intensity: 0.36, color: '#FF2E54', dirSign: -1, noBlur: true, noFlash: true });
     shatters.push({
       t: toppleT, dur: 0.30, sq: toppleEv.kingSq, rays: 10, rings: 2, shards: 14, color: '#FF5A5A', seed: nextSeed(),
     });
-    rgbSplits.push({ t: toppleT, dur: 0.14, amp: 8, alpha: 0.18 });
     sparkBursts.push({ t: toppleT, dur: 0.36, sq: toppleEv.kingSq, count: 18, color: '#FF2E54', seed: nextSeed() });
   }
 
@@ -354,6 +430,7 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   return {
     phases, lightnings, shatters, slashes, starbursts, rgbSplits, sparkBursts,
     heroTitles, microSans, fisheyePulses, spotlights, bridges, beatJolts,
+    promotions, endKingBadges, anamorphicFlares, speedLineWindows,
   };
 }
 
@@ -571,7 +648,7 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   const r3FinishFrames = isHyper ? [415, 430, 480, 498, 517, 535] : [417, 431, 483, 505, 526, 538];
   const finBadgeDelays = [5, 8, 4, 6, 4, 8];
   const hyperFinMoveDurs = [10, 10, 10, 11, 10, 11];
-  const hyperFinBadgeSides = ['left', 'left', 'left', 'left', 'right', 'left'];
+  const hyperFinBadgeSides = ['left', 'left', 'left', 'left', 'right', 'right'];
   const hyperFinBadgeDelays = [1, 21, 4, 3, 4, 4];
   const hyperFinRevealSecs = [0.34, 0.56, 0.32, 0.46, 0.43, 0.42];
   const hyperFinFadeOutF = [437, 483, 501, 530, 538, null];
