@@ -15,6 +15,16 @@
     src: url('/assets/fonts/Oswald.ttf') format('truetype');
     font-weight: 200 700;
   }
+  @font-face {
+    font-family: 'LocalAnton';
+    src: url('/assets/fonts/Anton-Regular.ttf') format('truetype');
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: 'LocalMono';
+    src: url('/assets/fonts/JetBrainsMono.ttf') format('truetype');
+    font-weight: 400 800;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%;
@@ -43,7 +53,21 @@ import {
   applyChromaticSplit,
   drawNeonEdgeBars,
   drawVerticalShortsChrome,
+  applyFisheyeImpactPulse,
+  drawVolumetricSpotlight,
+  drawShapeCarryBridge,
 } from '/studio/kinetic_puzzle/hyper_neon_vfx.mjs';
+import {
+  sampleCameraSmooth,
+  evalPieceFlight,
+  evalLandingSpring,
+  drawTileRecoilGrid,
+} from '/studio/kinetic_puzzle/smooth_motion.mjs';
+import {
+  drawKineticMistake,
+  drawHeroSanSlams,
+  drawMomentumMicroSan,
+} from '/studio/kinetic_puzzle/kinetic_typography.mjs';
 
 (() => {
   'use strict';
@@ -314,8 +338,11 @@ import {
   }
 
   function sampleCamera(t) {
-    // Mode A: Frame-exact CV-tracked cameraFrames (V4 replica)
+    // Mode A: Frame-exact CV-tracked cameraFrames (V4 replica uses linear, Hyper-Neon V2 uses Catmull-Rom spline)
     if (Array.isArray(SCRIPT.cameraFrames) && SCRIPT.cameraFrames.length > 0) {
+      if (IS_HYPER) {
+        return sampleCameraSmooth(SCRIPT.cameraFrames, t, FPS, HARD_CUT_SET);
+      }
       const fFloat = clamp(t * FPS, 0, SCRIPT.cameraFrames.length - 1);
       const f0 = Math.floor(fFloat);
       const f1 = Math.min(SCRIPT.cameraFrames.length - 1, f0 + 1);
@@ -863,6 +890,29 @@ import {
       : null;
     const windupCode = windupEv ? (windupEv.color + windupEv.piece.toUpperCase()) : null;
 
+    // Hyper-Neon V2: detect freshly landed piece for damped harmonic spring settle & 4-neighbor tile recoil
+    let lastLanded = null;
+    if (IS_HYPER) {
+      for (const ev of SCRIPT.events) {
+        if (ev.type === 'move' || ev.type === 'miss' || ev.type === 'brilliantDrop') {
+          const landT = ev.type === 'brilliantDrop' ? ev.t : (ev.t + (ev.tMoveDur || 0.16));
+          const dt = t - landT;
+          if (dt >= 0 && dt <= 0.28 && ev.to) {
+            if (!lastLanded || dt < lastLanded.postLandSec) {
+              lastLanded = {
+                sq: ev.to,
+                postLandSec: dt,
+                isBig: Boolean(ev.type === 'brilliantDrop' || ev.isPromotion || ev.isCheckmate),
+              };
+            }
+          }
+        }
+      }
+      if (lastLanded) {
+        drawTileRecoilGrid(bCtx, lastLanded.sq, lastLanded.postLandSec, TILE, sqToBoardXY, phase.accent);
+      }
+    }
+
     // Stationary pieces + keyframed pawn leap-spin + compact in-square King topple
     for (const [sq, code] of Object.entries(activePieces)) {
       if (activeMove && sq === activeMove.from) continue;
@@ -906,16 +956,27 @@ import {
         bCtx.shadowColor = ps ? ps.color : 'rgba(0,0,0,0.14)';
         bCtx.shadowBlur = ps ? ps.blur : 3;
         bCtx.shadowOffsetY = ps ? ps.offsetY : 2;
-        let popSc = 1.0;
+        let popScX = 1.0;
+        let popScY = 1.0;
+        let popRot = 0;
         if (activeMove === null) {
           for (const ev of SCRIPT.events) {
             if (ev.isPromotion && ev.promoMorphTime && ev.to === sq && t >= ev.promoMorphTime && t < ev.promoMorphTime + 0.24) {
-              popSc = lerp(1.24, 1.0, EASES.expoOut((t - ev.promoMorphTime) / 0.24));
+              const psc = lerp(1.24, 1.0, EASES.expoOut((t - ev.promoMorphTime) / 0.24));
+              popScX = psc;
+              popScY = psc;
             }
           }
         }
+        if (IS_HYPER && lastLanded && sq === lastLanded.sq) {
+          const sp = evalLandingSpring(lastLanded.postLandSec, { isBig: lastLanded.isBig });
+          popScX *= sp.scaleX;
+          popScY *= sp.scaleY;
+          popRot += sp.rotOffset;
+        }
         bCtx.translate(p.cx, p.cy);
-        bCtx.scale(popSc, popSc);
+        if (popRot !== 0) bCtx.rotate(popRot);
+        bCtx.scale(popScX, popScY);
         bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       }
       bCtx.restore();
@@ -925,23 +986,61 @@ import {
     if (activeMove && drawMovingCode && PIECE_IMGS[drawMovingCode]) {
       const p0 = sqToBoardXY(activeMove.from);
       const p1 = sqToBoardXY(activeMove.to);
-      const easeFn = activeMove.isRewind ? EASES.backOut : activeMove.isDropSlam ? EASES.snap : EASES.cubicOut;
-      const pe = easeFn(activeMoveP);
       const mps = IS_HYPER ? getPieceNeonShadow(drawMovingCode, phase.darkBlend, phase) : null;
-      bCtx.save();
-      bCtx.translate(lerp(p0.cx, p1.cx, pe), lerp(p0.cy, p1.cy, pe));
-      if (activeMove.hopBounce) {
-        const hopSc = activeMoveP < 0.4 ? lerp(0.88, 1.06, activeMoveP / 0.4) : lerp(1.06, 1.0, (activeMoveP - 0.4) / 0.6);
-        bCtx.scale(hopSc, hopSc);
-      } else if (activeMove.isDropSlam) {
-        bCtx.rotate((1 - pe) * 0.42);
-        bCtx.scale(1 + (1 - pe) * 0.22, 1 + (1 - pe) * 0.22);
+      if (IS_HYPER) {
+        const fl = evalPieceFlight(p0, p1, activeMoveP, {
+          isDrop: Boolean(activeMove.isDropSlam),
+          isRewind: Boolean(activeMove.isRewind),
+        });
+        // Detached soft ground shadow staying on the board surface during Z-lift arc
+        bCtx.save();
+        bCtx.fillStyle = `rgba(0, 0, 0, ${fl.shadowAlpha.toFixed(3)})`;
+        bCtx.beginPath();
+        bCtx.ellipse(fl.x, fl.y + TILE * 0.27, TILE * 0.30 * fl.shadowScale, TILE * 0.12 * fl.shadowScale, 0, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.restore();
+
+        // 5-sample velocity smear after-image echoes
+        for (const gh of fl.ghosts) {
+          bCtx.save();
+          bCtx.globalAlpha = gh.alpha;
+          bCtx.translate(gh.x, gh.y);
+          bCtx.rotate(gh.rotRad);
+          bCtx.scale(gh.scaleX, gh.scaleY);
+          bCtx.shadowColor = activeMove.isDropSlam ? '#00F5FF' : phase.accent;
+          bCtx.shadowBlur = 12;
+          bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+          bCtx.restore();
+        }
+
+        // Primary hero piece lifted along arc with velocity lean & directional squash/stretch
+        bCtx.save();
+        bCtx.translate(fl.x, fl.y - fl.liftPx);
+        bCtx.rotate(fl.rotRad);
+        bCtx.scale(fl.scaleX, fl.scaleY);
+        bCtx.shadowColor = activeMove.isDropSlam ? '#00F5FF' : (mps ? mps.color : 'rgba(0,0,0,0.34)');
+        bCtx.shadowBlur = activeMove.isDropSlam ? 24 : (mps ? Math.max(mps.blur, 10) : 9);
+        bCtx.shadowOffsetY = mps ? mps.offsetY : 4;
+        bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+        bCtx.restore();
+      } else {
+        const easeFn = activeMove.isRewind ? EASES.backOut : activeMove.isDropSlam ? EASES.snap : EASES.cubicOut;
+        const pe = easeFn(activeMoveP);
+        bCtx.save();
+        bCtx.translate(lerp(p0.cx, p1.cx, pe), lerp(p0.cy, p1.cy, pe));
+        if (activeMove.hopBounce) {
+          const hopSc = activeMoveP < 0.4 ? lerp(0.88, 1.06, activeMoveP / 0.4) : lerp(1.06, 1.0, (activeMoveP - 0.4) / 0.6);
+          bCtx.scale(hopSc, hopSc);
+        } else if (activeMove.isDropSlam) {
+          bCtx.rotate((1 - pe) * 0.42);
+          bCtx.scale(1 + (1 - pe) * 0.22, 1 + (1 - pe) * 0.22);
+        }
+        bCtx.shadowColor = mps ? mps.color : 'rgba(0,0,0,0.28)';
+        bCtx.shadowBlur = activeMove.isDropSlam ? 22 : (mps ? Math.max(mps.blur, 8) : 7);
+        bCtx.shadowOffsetY = mps ? mps.offsetY : 4;
+        bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+        bCtx.restore();
       }
-      bCtx.shadowColor = activeMove.isDropSlam && IS_HYPER ? '#00F5FF' : (mps ? mps.color : 'rgba(0,0,0,0.28)');
-      bCtx.shadowBlur = activeMove.isDropSlam ? 22 : (mps ? Math.max(mps.blur, 8) : 7);
-      bCtx.shadowOffsetY = mps ? mps.offsetY : 4;
-      bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
-      bCtx.restore();
     }
 
     // Giant White Rook battering-ram wind-up (keyframed exact pose track matching REF key_poses.jpg!)
@@ -990,8 +1089,10 @@ import {
     }
     bCtx.restore();
 
-    // 4. Photographic newsprint DoF "Mistake" editorial cut montage (exact measured REF cut frames!)
-    if (montageEv && MISTAKE_CANVASES.length > 0) {
+    // 4. Photographic newsprint DoF "Mistake" editorial cut montage (live kinetic typography in hyper_neon mode!)
+    if (montageEv && IS_HYPER) {
+      drawKineticMistake(bCtx, W, H, t, fFloat, montageEv, phase);
+    } else if (montageEv && MISTAKE_CANVASES.length > 0) {
       let cutIdx = 0;
       if (Array.isArray(montageEv.cutFrames) && montageEv.cutFrames.length > 0) {
         const fi = Math.floor(fFloat);
@@ -1119,10 +1220,15 @@ import {
       }
     }
 
-    // 8. Hyper-Neon screen-space VFX (AFTER whip-blur & white-out so lightning/shatter/slashes stay razor-sharp!)
+    // 8. Hyper-Neon V2 screen-space VFX & typography (AFTER whip-blur & white-out; lens warps board+FX, typography stays razor-sharp!)
     if (IS_HYPER) {
+      drawVolumetricSpotlight(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       drawScreenSpaceImpactVfx(targetCtx, W, H, t, fFloat, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon, phase, montageEv);
+      applyFisheyeImpactPulse(targetCtx, edgeCv, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
       applyChromaticSplit(targetCtx, { rgbRCv, rgbRCtx, rgbCCv, rgbCCtx }, W, H, t, SCRIPT.hyperNeon);
+      drawShapeCarryBridge(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
+      drawMomentumMicroSan(targetCtx, W, H, t, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon);
+      drawHeroSanSlams(targetCtx, W, H, t, SCRIPT.hyperNeon);
       if (barSpan) drawNeonEdgeBars(targetCtx, W, H, barSpan, pBoost);
       if (H > W) drawVerticalShortsChrome(targetCtx, W, H, t, phase, SCRIPT);
     } else if (barSpan) {

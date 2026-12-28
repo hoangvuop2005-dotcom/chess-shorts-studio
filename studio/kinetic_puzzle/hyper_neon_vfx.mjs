@@ -972,3 +972,167 @@ export function drawVerticalShortsChrome(ctx, W, H, t, phase, script) {
   }
   ctx.restore();
 }
+
+/**
+ * Fast zero-pixel-loop Barrel Fisheye Impact Pulse (inspired by vibe-motion/fisheye-motion).
+ * Copies targetCtx to scratch edgeCv and layers 8 concentric clipped magnified rings
+ * centered on the impact square, plus a subtle optical chromatic rim and micro scanlines.
+ */
+export function applyFisheyeImpactPulse(targetCtx, edgeCv, W, H, t, xform, sqToBoardXY, TILE, hn) {
+  if (!hn || !Array.isArray(hn.fisheyePulses)) return;
+  let active = null;
+  let bestEnv = 0;
+  for (const fp of hn.fisheyePulses) {
+    const dt = t - fp.t;
+    const dur = fp.dur || 0.24;
+    if (dt >= 0 && dt <= dur) {
+      const ramp = Math.min(1, dt / 0.04);
+      const decay = Math.pow(1 - dt / dur, 1.45);
+      const env = ramp * decay * (fp.strength ?? 0.12);
+      if (env > bestEnv) {
+        bestEnv = env;
+        active = fp;
+      }
+    }
+  }
+  if (!active || bestEnv < 0.008) return;
+
+  const bp = sqToBoardXY(active.sq);
+  const sp = boardToScreen(bp.cx, bp.cy, xform, TILE);
+  const cx = clamp(sp.x, W * 0.12, W * 0.88);
+  const cy = clamp(sp.y, H * 0.12, H * 0.88);
+  const maxR = Math.min(W, H) * (active.radiusScale ?? 0.62);
+
+  const edgeCtx = edgeCv.getContext('2d');
+  edgeCtx.clearRect(0, 0, W, H);
+  edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+
+  const rings = 8;
+  for (let i = rings; i >= 1; i--) {
+    const rNorm = i / rings;
+    const r = maxR * rNorm;
+    const localScale = 1 + bestEnv * Math.pow(1 - rNorm * 0.86, 1.55);
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    targetCtx.clip();
+    targetCtx.translate(cx, cy);
+    targetCtx.scale(localScale, localScale);
+    targetCtx.drawImage(edgeCv, -cx, -cy);
+    targetCtx.restore();
+  }
+
+  // Subtle optical lens chromatic rim + micro CRT scanline sheen
+  const col = active.color || '#00F5FF';
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, maxR * 0.82, 0, Math.PI * 2);
+  targetCtx.strokeStyle = hexToRgba(col, clamp(bestEnv * 2.8, 0, 0.36));
+  targetCtx.lineWidth = 3.5;
+  targetCtx.stroke();
+
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, maxR * 0.72, 0, Math.PI * 2);
+  targetCtx.clip();
+  targetCtx.fillStyle = `rgba(255,255,255,${clamp(bestEnv * 0.48, 0, 0.06).toFixed(3)})`;
+  for (let y = Math.max(0, Math.floor(cy - maxR * 0.72)); y < Math.min(H, cy + maxR * 0.72); y += 6) {
+    targetCtx.fillRect(cx - maxR * 0.72, y, maxR * 1.44, 1.5);
+  }
+  targetCtx.restore();
+}
+
+/**
+ * Diagonal volumetric stage spotlight cone (inspired by vibe-motion/light-spotlight-render).
+ * Sweeps softly from top edge onto the sacrifice/checkmate square without washing out pieces.
+ */
+export function drawVolumetricSpotlight(ctx, W, H, t, xform, sqToBoardXY, TILE, hn) {
+  if (!hn || !Array.isArray(hn.spotlights)) return;
+  for (const spEv of hn.spotlights) {
+    if (t < spEv.tStart || t > spEv.tEnd) continue;
+    const total = Math.max(0.1, spEv.tEnd - spEv.tStart);
+    const u = (t - spEv.tStart) / total;
+    const fadeIn = Math.min(1, (t - spEv.tStart) / 0.22);
+    const fadeOut = Math.min(1, (spEv.tEnd - t) / 0.30);
+    const env = fadeIn * fadeOut * (spEv.alpha ?? 0.24);
+    if (env < 0.01) continue;
+
+    const bp = sqToBoardXY(spEv.sq);
+    const tgt = boardToScreen(bp.cx, bp.cy, xform, TILE);
+    const originX = lerp(W * (spEv.fromX ?? 0.25), tgt.x * 0.75 + W * 0.12, u);
+    const beamW = TILE * (spEv.widthScale ?? 1.55) * clamp(xform.scale * 0.72, 0.85, 1.35);
+    const col = spEv.color || '#00F5FF';
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const g = ctx.createLinearGradient(originX, -40, tgt.x, tgt.y + TILE * 0.9);
+    g.addColorStop(0, hexToRgba(col, env * 1.15));
+    g.addColorStop(0.55, hexToRgba(col, env * 0.55));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(originX - 42, -40);
+    ctx.lineTo(originX + 42, -40);
+    ctx.lineTo(tgt.x + beamW, tgt.y + TILE * 0.95);
+    ctx.lineTo(tgt.x - beamW, tgt.y + TILE * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * Shape-Carry Match Cut continuity bridges (inspired by Barty-Bart/explainer-high-energy):
+ *   - Stretches the red g6 miss square directly into the yellow "Mistake" highlighter bar
+ *   - Compresses the "Mistake" strip into the cyan rank-6 Rook railgun corridor
+ */
+export function drawShapeCarryBridge(ctx, W, H, t, xform, sqToBoardXY, TILE, hn) {
+  if (!hn || !Array.isArray(hn.bridges)) return;
+  for (const br of hn.bridges) {
+    if (t < br.tStart || t > br.tEnd) continue;
+    const p = clamp((t - br.tStart) / Math.max(0.05, br.tEnd - br.tStart), 0, 1);
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const env = Math.sin(p * Math.PI);
+
+    const rectFrom = br.fromSq
+      ? (() => {
+        const sp = boardToScreen(sqToBoardXY(br.fromSq).cx, sqToBoardXY(br.fromSq).cy, xform, TILE);
+        const sz = TILE * xform.scale;
+        return { x: sp.x - sz * 0.5, y: sp.y - sz * 0.5, w: sz, h: sz };
+      })()
+      : { x: W * 0.14, y: H * 0.505 - Math.min(W, H) * 0.056, w: W * 0.72, h: Math.min(W, H) * 0.112 };
+
+    const rectTo = br.toSq
+      ? (() => {
+        const s0 = boardToScreen(sqToBoardXY(br.toSq).cx, sqToBoardXY(br.toSq).cy, xform, TILE);
+        const s1 = br.toEndSq
+          ? boardToScreen(sqToBoardXY(br.toEndSq).cx, sqToBoardXY(br.toEndSq).cy, xform, TILE)
+          : s0;
+        const pad = TILE * xform.scale * 0.5;
+        const minX = Math.min(s0.x, s1.x) - pad;
+        const maxX = Math.max(s0.x, s1.x) + pad;
+        const minY = Math.min(s0.y, s1.y) - pad;
+        const maxY = Math.max(s0.y, s1.y) + pad;
+        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+      })()
+      : { x: W * 0.14, y: H * 0.505 - Math.min(W, H) * 0.056, w: W * 0.72, h: Math.min(W, H) * 0.112 };
+
+    const x = lerp(rectFrom.x, rectTo.x, e);
+    const y = lerp(rectFrom.y, rectTo.y, e);
+    const w = lerp(rectFrom.w, rectTo.w, e);
+    const h = lerp(rectFrom.h, rectTo.h, e);
+    const col = lerpHex(br.colorA || '#FF2E54', br.colorB || '#F7F052', e);
+
+    ctx.save();
+    ctx.globalAlpha = clamp(env * 0.92, 0, 0.92);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4 + env * 3;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 18;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = col;
+    ctx.globalAlpha = clamp(env * 0.24, 0, 0.24);
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+}
+

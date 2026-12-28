@@ -260,7 +260,154 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     sparkBursts.push({ t: toppleT, dur: 0.52, sq: toppleEv.kingSq, count: 30, color: '#FF2E54', seed: nextSeed() });
   }
 
-  return { phases, lightnings, shatters, slashes, starbursts, rgbSplits, sparkBursts };
+  // Hero SAN Slams (exact algebraic casing preserved! Never uppercase SAN)
+  const heroTitles = [];
+  if (dropEv) {
+    const firstFinT = finishMoves[0]?.t ?? (dropT + 3.0);
+    const brSanRaw = dropEv.san || 'Rh6+';
+    const brSan = brSanRaw.includes('!') ? brSanRaw : `${brSanRaw}!!`;
+    heroTitles.push({
+      tStart: dropT,
+      tEnd: Number((firstFinT - 0.12).toFixed(4)),
+      san: brSan,
+      subtitle: 'BRILLIANT',
+      color: '#00F5FF',
+      color2: '#3A86FF',
+      pulseBeats: dropEv.pulseBeats || [],
+      seed: nextSeed(),
+    });
+  }
+  if (greenEv) {
+    const nextAfterGreen = finishMoves[2]?.t ?? (greenSlamT + 1.0);
+    heroTitles.push({
+      tStart: greenSlamT,
+      tEnd: Number(Math.max(greenSlamT + 0.90, nextAfterGreen + 0.12).toFixed(4)),
+      san: greenEv.san || 'g6+',
+      subtitle: 'FORCED WIN',
+      color: '#2DFF64',
+      color2: '#00F5A0',
+      pulseBeats: [greenSlamT],
+      seed: nextSeed(),
+    });
+  }
+  if (mateEv) {
+    const hardCutT = anc.hardCutTime ?? (anc.hardCutFrame != null ? fToT(anc.hardCutFrame) : dur);
+    heroTitles.push({
+      tStart: mateMorphT,
+      tEnd: Number(Math.max(mateMorphT + 0.70, hardCutT - 0.04).toFixed(4)),
+      san: mateEv.san || 'g8=Q#',
+      subtitle: 'CHECKMATE',
+      color: '#FFD700',
+      color2: '#FF2E54',
+      pulseBeats: [mateMorphT, toppleT],
+      seed: nextSeed(),
+    });
+  }
+
+  // Momentum micro-SAN callouts on prelude & non-hero finish moves
+  const microSans = [];
+  preludeMoves.forEach((mv) => {
+    microSans.push({
+      t: Number((mv.t + (mv.tMoveDur || 0.2) * 0.55).toFixed(4)),
+      dur: 0.72,
+      sq: mv.to,
+      san: mv.san,
+      side: mv.badgeSide === 'right' ? 'left' : 'right',
+      color: mv.classification === 'inaccuracy' ? '#FFD93D' : (mv.promotion || mv.isPromotion ? '#00F5FF' : '#63E6BE'),
+    });
+  });
+  if (missEv) {
+    microSans.push({
+      t: Number((missEv.t + (missEv.tMoveDur || 0.15) * 0.6).toFixed(4)),
+      dur: 0.68,
+      sq: missEv.to,
+      san: missEv.san,
+      side: 'left',
+      color: '#FF2E54',
+    });
+  }
+  finishMoves.forEach((fm, idx) => {
+    if (idx === 1 || fm.isCheckmate) return; // covered by Hero SAN slam
+    microSans.push({
+      t: Number((fm.t + (fm.tMoveDur || 0.2) * 0.45).toFixed(4)),
+      dur: 0.62,
+      sq: fm.to,
+      san: fm.san,
+      side: fm.badgeSide === 'right' ? 'left' : 'right',
+      color: fm.mutedCheck ? '#FF9F43' : (fm.captured ? '#00F5FF' : '#2DFF64'),
+    });
+  });
+
+  // Barrel Fisheye Impact Pulses (fast concentric-ring lens punch)
+  const fisheyePulses = [];
+  if (dropEv) {
+    fisheyePulses.push({ t: dropT, dur: 0.26, sq: dropEv.to, strength: 0.13, radiusScale: 0.66, color: '#00F5FF' });
+  }
+  if (greenEv) {
+    fisheyePulses.push({ t: greenSlamT, dur: 0.24, sq: greenEv.to, strength: 0.11, radiusScale: 0.62, color: '#2DFF64' });
+  }
+  if (mateEv) {
+    fisheyePulses.push({ t: mateMorphT, dur: 0.26, sq: mateEv.to, strength: 0.14, radiusScale: 0.68, color: '#FFD700' });
+  }
+  if (toppleEv && toppleEv.kingSq) {
+    fisheyePulses.push({ t: toppleT, dur: 0.24, sq: toppleEv.kingSq, strength: 0.11, radiusScale: 0.58, color: '#FF2E54' });
+  }
+
+  // Diagonal Volumetric Spotlight Cones
+  const spotlights = [];
+  if (dropEv) {
+    spotlights.push({
+      tStart: dropT,
+      tEnd: Number((finishMoves[0]?.t ?? (dropT + 3.0)).toFixed(4)),
+      sq: dropEv.to,
+      fromX: 0.22,
+      color: '#00F5FF',
+      alpha: 0.22,
+      widthScale: 1.55,
+    });
+  }
+  if (mateEv) {
+    const hardCutT = anc.hardCutTime ?? (anc.hardCutFrame != null ? fToT(anc.hardCutFrame) : dur);
+    spotlights.push({
+      tStart: mateMorphT,
+      tEnd: hardCutT,
+      sq: mateEv.kingInCheckSq || mateEv.to,
+      fromX: 0.35,
+      color: '#FFD700',
+      alpha: 0.26,
+      widthScale: 1.65,
+    });
+  }
+
+  // Shape-Carry Match Cut Bridges (g6 red -> Mistake yellow strip -> d6-h6 cyan railgun)
+  const bridges = [];
+  if (missEv && montageEv) {
+    bridges.push({
+      tStart: Number(Math.max(0, montageEv.tStart - 0.10).toFixed(4)),
+      tEnd: Number((montageEv.tStart + 0.24).toFixed(4)),
+      fromSq: missEv.to,
+      toSq: null, // Mistake horizontal bar
+      colorA: '#FF2E54',
+      colorB: '#F7F052',
+    });
+  }
+  if (montageEv && windupEv && dropEv) {
+    const corSqs = dropEv.corridorSquares || [dropEv.from, dropEv.to];
+    bridges.push({
+      tStart: Number(Math.max(0, montageEv.tEnd - 0.08).toFixed(4)),
+      tEnd: Number((windupEv.tStart + 0.20).toFixed(4)),
+      fromSq: null, // Mistake horizontal bar
+      toSq: corSqs[0] || dropEv.from,
+      toEndSq: corSqs[corSqs.length - 1] || dropEv.to,
+      colorA: '#F7F052',
+      colorB: '#00F5FF',
+    });
+  }
+
+  return {
+    phases, lightnings, shatters, slashes, starbursts, rgbSplits, sparkBursts,
+    heroTitles, microSans, fisheyePulses, spotlights, bridges,
+  };
 }
 
 function buildRefSyncedScript(args, puzzle, beats, refTrack) {
@@ -278,9 +425,10 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   const events = [];
   const beatAlignedCues = [];
 
+  const isHyper = args.style === 'hyper_neon';
   // Exact badge delay frames measured from s0..s5 contact sheets
   const preludeBadgeDelays = [22, 16, 12, 12, 8]; // e3@f22, Ke6@f56, e2@f82, Kf7@f119, e1Q@f143
-  const preludeMoveDurs = [4, 6, 6, 5, 6];
+  const preludeMoveDurs = isHyper ? [8, 9, 9, 8, 9] : [4, 6, 6, 5, 6];
   const preludeFrames = [0, 40, 70, 107, 135];
 
   puzzle.preludeMoves.forEach((mv, i) => {
@@ -413,22 +561,42 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   beatAlignedCues.push({ t: dropT, label: `brilliant_${br.san}` });
   anc.dropPulseFrames.forEach((pf, idx) => beatAlignedCues.push({ t: fToT(pf), label: `brilliant_pulse_${idx + 1}` }));
 
-  // Sleek cyan top/bottom bars f320..f406, then green bars f461..f583
-  const isHyper = args.style === 'hyper_neon';
-  const accentBarSpans = [
-    {
-      tStart: dropT,
-      tEnd: fToT(406),
-      color: isHyper ? '#00F5FF' : (pal.brilliantBar || '#149c97'),
-      pulseBeats: [dropT, ...anc.dropPulseFrames.map(fToT)],
-    },
-    {
-      tStart: fToT(anc.greenSlamFrame),
-      tEnd: fToT(584),
-      color: isHyper ? '#2DFF64' : (pal.greenBar || '#30d536'),
-      pulseBeats: [fToT(anc.greenSlamFrame), fToT(anc.promoMorphFrame)],
-    },
-  ];
+  // Sleek cyan top/bottom bars f320..f406, emerald f461..f554, Royal Gold f555..f584 (replica keeps original 2 bars)
+  const accentBarSpans = isHyper
+    ? [
+      {
+        tStart: dropT,
+        tEnd: fToT(406),
+        color: '#00F5FF',
+        pulseBeats: [dropT, ...anc.dropPulseFrames.map(fToT)],
+      },
+      {
+        tStart: fToT(anc.greenSlamFrame),
+        tEnd: fToT(anc.promoMorphFrame - 1),
+        color: '#2DFF64',
+        pulseBeats: [fToT(anc.greenSlamFrame)],
+      },
+      {
+        tStart: fToT(anc.promoMorphFrame),
+        tEnd: fToT(584),
+        color: '#FFD700',
+        pulseBeats: [fToT(anc.promoMorphFrame), fToT(563)],
+      },
+    ]
+    : [
+      {
+        tStart: dropT,
+        tEnd: fToT(406),
+        color: pal.brilliantBar || '#149c97',
+        pulseBeats: [dropT, ...anc.dropPulseFrames.map(fToT)],
+      },
+      {
+        tStart: fToT(anc.greenSlamFrame),
+        tEnd: fToT(584),
+        color: pal.greenBar || '#30d536',
+        pulseBeats: [fToT(anc.greenSlamFrame), fToT(anc.promoMorphFrame)],
+      },
+    ];
 
   // Finish sequence exact frames: [417 gxh6, 431 g6+, 483 Kh8, 505 g7+, 526 Kh7, 538 g8=Q#]
   const r3FinishFrames = [417, 431, 483, 505, 526, 538];
@@ -446,7 +614,11 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       type: 'move',
       phase: isMate ? 'mate' : 'finish',
       t: ft,
-      tMoveDur: fToT(i === 0 ? 5 : isGreenSlam ? 7 : isMate ? 8 : i === 4 ? 4 : 5),
+      tMoveDur: fToT(
+        isHyper
+          ? (i === 0 ? 7 : isGreenSlam ? 9 : isMate ? 10 : i === 4 ? 7 : 8)
+          : (i === 0 ? 5 : isGreenSlam ? 7 : isMate ? 8 : i === 4 ? 4 : 5)
+      ),
       tBadgeEnd: fToT(i === 3 ? 529 : nextF),
       badgeSide,
       badgeDelaySec: isGreenSlam ? fToT(30) : fToT(finBadgeDelays[i]),
@@ -509,7 +681,7 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   events.sort((a, b) => (a.t ?? a.tStart ?? 0) - (b.t ?? b.tStart ?? 0));
 
   const previewTimes = isHyper
-    ? [0.25, 1.45, 4.60, 5.62, 7.20, 10.15, 10.70, 11.30, 14.04, 15.40, 18.54, 18.85]
+    ? [0.14, 1.50, 4.65, 5.60, 6.95, 10.15, 10.72, 11.45, 14.04, 15.46, 18.58, 18.92]
     : [0.0, 0.9, 2.0, 3.0, 4.9, 5.9, 7.2, 10.2, 10.67, 11.15, 14.2, 15.7, 19.0].slice(0, 12);
   const hardCutT = fToT(anc.hardCutFrame);
   const hyperNeon = isHyper ? buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) : null;
@@ -582,6 +754,7 @@ function buildAutoScript(args, puzzle, beats) {
   const accentBarSpans = [];
   const beatAlignedCues = [];
 
+  const isHyper = args.style === 'hyper_neon';
   cameraKeys.push({ t: 0.0, zoom: 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0, ease: 'linear' });
   puzzle.preludeMoves.forEach((mv, i) => {
     const t = anc.moveTimes[i];
@@ -593,7 +766,7 @@ function buildAutoScript(args, puzzle, beats) {
     const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt);
 
     events.push({
-      type: 'move', phase: 'prelude', t, tMoveDur: 0.20, tBadgeEnd: tEnd - 0.02,
+      type: 'move', phase: 'prelude', t, tMoveDur: isHyper ? 0.30 : 0.20, tBadgeEnd: tEnd - 0.02,
       badgeSide: 'right', badgeDelaySec: 0.22,
       san: mv.san, from: mv.from, to: mv.to, piece: mv.piece, color: mv.color,
       captured: mv.captured, promotion: mv.promotion, inCheck: mv.inCheck,
@@ -607,7 +780,7 @@ function buildAutoScript(args, puzzle, beats) {
 
   const miss = puzzle.missMove;
   events.push({
-    type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: 0.20, tEnd: anc.rewindStart,
+    type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: isHyper ? 0.26 : 0.20, tEnd: anc.rewindStart,
     badgeSide: 'right', badgeDelaySec: 0.30,
     san: miss.san, from: miss.from, to: miss.to, piece: miss.piece, color: miss.color,
     captured: miss.captured, promotion: miss.promotion, inCheck: miss.inCheck,
@@ -640,7 +813,6 @@ function buildAutoScript(args, puzzle, beats) {
     inCheck: br.inCheck, kingInCheckSq: br.kingInCheckSq, corridorSquares: br.corridorSquares || [br.from, br.to],
     fenBefore: br.fenBefore, fenAfter: br.fenAfter, pulseBeats: anc.dropPulseBeats || [],
   });
-  const isHyper = args.style === 'hyper_neon';
   accentBarSpans.push({ tStart: dropT, tEnd: firstFinT - 0.15, color: isHyper ? '#00F5FF' : '#149c97', pulseBeats: [dropT, ...(anc.dropPulseBeats || [])] });
   whipFlashes.push({ t: dropT, dur: 0.22, color: isHyper ? '#00F5FF' : '#149c97', strength: 1.0, whiteOut: true });
   cameraKeys.push({ t: dropT, zoom: 1.38, fx: brShiftX, fy: brShiftY, tiltDeg: 6.6, ease: 'snap' });
@@ -651,14 +823,20 @@ function buildAutoScript(args, puzzle, beats) {
   });
 
   const greenStart = anc.greenSlamTime || anc.finishTimes[1] || dropT + 4.0;
-  accentBarSpans.push({ tStart: greenStart, tEnd: dur - 0.35, color: isHyper ? '#2DFF64' : '#30d536', pulseBeats: [greenStart, anc.promoMorphTime].filter(Boolean) });
+  const mateMorphAuto = anc.promoMorphTime || (anc.finishTimes[anc.finishTimes.length - 1] + 0.6);
+  if (isHyper) {
+    accentBarSpans.push({ tStart: greenStart, tEnd: Math.max(greenStart + 0.2, mateMorphAuto - 0.03), color: '#2DFF64', pulseBeats: [greenStart] });
+    accentBarSpans.push({ tStart: mateMorphAuto, tEnd: dur - 0.35, color: '#FFD700', pulseBeats: [mateMorphAuto, mateMorphAuto + 0.22] });
+  } else {
+    accentBarSpans.push({ tStart: greenStart, tEnd: dur - 0.35, color: '#30d536', pulseBeats: [greenStart, anc.promoMorphTime].filter(Boolean) });
+  }
   puzzle.finishMoves.forEach((fm, i) => {
     const ft = anc.finishTimes[i];
     const nextT = i + 1 < puzzle.finishMoves.length ? anc.finishTimes[i + 1] : (anc.hardCutTime || dur);
     const fPt = sqToBoardXY(fm.to, flipped);
     const isMate = fm.isCheckmate;
     events.push({
-      type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: 0.22, tBadgeEnd: nextT,
+      type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: isHyper ? 0.30 : 0.22, tBadgeEnd: nextT,
       badgeSide: fPt.x >= 6.5 ? 'left' : 'right', san: fm.san, from: fm.from, to: fm.to,
       piece: fm.piece, color: fm.color, captured: fm.captured, promotion: fm.promotion,
       isPromotion: Boolean(fm.isPromotion), promoMorphTime: fm.isPromotion ? (anc.promoMorphTime || ft + 0.5) : null,
