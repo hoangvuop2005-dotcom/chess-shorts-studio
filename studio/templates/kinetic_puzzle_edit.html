@@ -30,12 +30,27 @@
 </head>
 <body>
 <canvas id="stage"></canvas>
-<script>
+<script type="module">
+import {
+  getHyperPhase,
+  drawCyberVoid,
+  drawCyberBoardEnhancements,
+  drawRailgunCharge,
+  getPieceNeonShadow,
+  drawUnderPieceVfx,
+  drawOverPieceVfx,
+  drawScreenSpaceImpactVfx,
+  applyChromaticSplit,
+  drawNeonEdgeBars,
+  drawVerticalShortsChrome,
+} from '/studio/kinetic_puzzle/hyper_neon_vfx.mjs';
+
 (() => {
   'use strict';
 
   const FILES = 'abcdefgh';
   let SCRIPT = null;
+  let IS_HYPER = false;
   let W = 1080, H = 1080, FPS = 30, BOARD_SIZE = 1080, TILE = 135;
   let FLIPPED = false;
   let PIECE_SET = 'neo_png';
@@ -59,6 +74,11 @@
   const subCtx = subCv.getContext('2d');
   const accCv = document.createElement('canvas');
   const accCtx = accCv.getContext('2d');
+  // Offscreen RGB chromatic aberration scratch canvases (zero getImageData)
+  const rgbRCv = document.createElement('canvas');
+  const rgbRCtx = rgbRCv.getContext('2d');
+  const rgbCCv = document.createElement('canvas');
+  const rgbCCtx = rgbCCv.getContext('2d');
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -561,12 +581,17 @@
       return;
     }
 
-    // 1. Deep charcoal radial void matching REF
-    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    bgGrad.addColorStop(0, pal.voidCenter);
-    bgGrad.addColorStop(1, pal.voidEdge);
-    bCtx.fillStyle = bgGrad;
-    bCtx.fillRect(0, 0, W, H);
+    // 1. Deep charcoal radial void matching REF (or Cyber Nebula void in hyper_neon mode)
+    const phase = IS_HYPER ? getHyperPhase(t, SCRIPT.hyperNeon) : null;
+    if (IS_HYPER) {
+      drawCyberVoid(bCtx, W, H, t, phase, H > W);
+    } else {
+      const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      bgGrad.addColorStop(0, pal.voidCenter);
+      bgGrad.addColorStop(1, pal.voidEdge);
+      bCtx.fillStyle = bgGrad;
+      bCtx.fillRect(0, 0, W, H);
+    }
 
     // 2. Resolve active chess state
     let activePieces = parseFenMap(SCRIPT.puzzle.startFen);
@@ -727,24 +752,33 @@
       kickZoom = beatBounce + (wf ? wf.env * 0.055 : 0);
     }
 
+    const camCx = W * 0.5 + sh.sx + driftX;
+    const camCy = H * 0.5 + sh.sy + driftY;
+    const camRotRad = ((cam.tiltDeg || 0) + sh.rot + driftRot) * Math.PI / 180;
+    const camScale = cam.zoom + kickZoom;
+    const xform = { cx: camCx, cy: camCy, rotRad: camRotRad, scale: camScale, fx: cam.fx, fy: cam.fy };
+
     bCtx.save();
-    bCtx.translate(W * 0.5 + sh.sx + driftX, H * 0.5 + sh.sy + driftY);
-    bCtx.rotate(((cam.tiltDeg || 0) + sh.rot + driftRot) * Math.PI / 180);
-    bCtx.scale(cam.zoom + kickZoom, cam.zoom + kickZoom);
+    bCtx.translate(camCx, camCy);
+    bCtx.rotate(camRotRad);
+    bCtx.scale(camScale, camScale);
     bCtx.translate(-cam.fx * TILE, -cam.fy * TILE);
 
-    // Board soft deep drop shadow
+    const tileLight = IS_HYPER ? phase.lightTile : pal.lightTile;
+    const tileDark = IS_HYPER ? phase.darkTile : pal.darkTile;
+
+    // Board soft deep drop shadow (accent halo in hyper_neon mode)
     bCtx.save();
-    bCtx.shadowColor = 'rgba(0,0,0,0.82)';
-    bCtx.shadowBlur = 46;
-    bCtx.fillStyle = pal.lightTile;
+    bCtx.shadowColor = IS_HYPER ? phase.accent : 'rgba(0,0,0,0.82)';
+    bCtx.shadowBlur = IS_HYPER ? 28 : 46;
+    bCtx.fillStyle = tileLight;
     bCtx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
     bCtx.restore();
 
     // 8x8 crisp Neo tiles
     for (let by = 0; by < 8; by++) {
       for (let bx = 0; bx < 8; bx++) {
-        bCtx.fillStyle = (bx + by) % 2 === 0 ? pal.lightTile : pal.darkTile;
+        bCtx.fillStyle = (bx + by) % 2 === 0 ? tileLight : tileDark;
         bCtx.fillRect(bx * TILE, by * TILE, TILE + 0.5, TILE + 0.5);
       }
     }
@@ -774,7 +808,7 @@
     }
 
     // Cyan corridor strictly during giantWindup (vanishes at dropTime!)
-    if (corridorGlow) {
+    if (corridorGlow && !IS_HYPER) {
       const alpha = lerp(0.32, 0.58, corridorGlow.p);
       for (const sq of corridorGlow.sqs) {
         drawGlowSquare(bCtx, sq, `rgba(74, 224, 218, ${alpha.toFixed(3)})`, '#52d0cf', 20);
@@ -796,6 +830,14 @@
         const redA = lerp(0.62, 0.18, clamp(checkAge / 0.42, 0, 1));
         drawGlowSquare(bCtx, checkSq, `rgba(228, 78, 86, ${redA.toFixed(3)})`, '#f28687', 22 * (0.3 + 0.7 * (redA / 0.62)));
       }
+    }
+
+    if (IS_HYPER) {
+      drawCyberBoardEnhancements(bCtx, BOARD_SIZE, TILE, t, phase, corridorGlow, sqToBoardXY);
+      drawUnderPieceVfx(bCtx, {
+        t, TILE, sqToBoardXY, activeMove, activeMoveP, script: SCRIPT,
+        hn: SCRIPT.hyperNeon, phase, checkSq, mateEscape, checkMuted,
+      });
     }
 
     // Piece draw helper (official Chess.com Neo PNG fills full 1.00*TILE)
@@ -832,6 +874,7 @@
       const isLeaping = leapEv && sq === leapEv.to && leapEv.leapTrack;
 
       bCtx.save();
+      const ps = IS_HYPER ? getPieceNeonShadow(code, phase.darkBlend, phase) : null;
       if (isToppling) {
         let angDeg = -108;
         let sc = 0.94;
@@ -846,23 +889,23 @@
         bCtx.translate(p.cx, p.cy);
         bCtx.rotate(angDeg * Math.PI / 180);
         bCtx.scale(sc, sc);
-        bCtx.shadowColor = 'rgba(0,0,0,0.28)';
-        bCtx.shadowBlur = 7;
-        bCtx.shadowOffsetY = 3;
+        bCtx.shadowColor = ps ? ps.color : 'rgba(0,0,0,0.28)';
+        bCtx.shadowBlur = ps ? Math.max(ps.blur, 10) : 7;
+        bCtx.shadowOffsetY = ps ? ps.offsetY : 3;
         bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       } else if (isLeaping) {
         const lk = sampleTrack(leapEv.leapTrack, fFloat);
         bCtx.translate(p.cx + (lk.dx || 0) * TILE, p.cy + (lk.dy || 0) * TILE);
         bCtx.rotate((lk.rotDeg || 0) * Math.PI / 180);
         bCtx.scale(lk.scale || 1, lk.scale || 1);
-        bCtx.shadowColor = 'rgba(0,0,0,0.24)';
-        bCtx.shadowBlur = 8;
-        bCtx.shadowOffsetY = 4;
+        bCtx.shadowColor = ps ? ps.color : 'rgba(0,0,0,0.24)';
+        bCtx.shadowBlur = ps ? Math.max(ps.blur, 10) : 8;
+        bCtx.shadowOffsetY = ps ? ps.offsetY : 4;
         bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       } else {
-        bCtx.shadowColor = 'rgba(0,0,0,0.14)';
-        bCtx.shadowBlur = 3;
-        bCtx.shadowOffsetY = 2;
+        bCtx.shadowColor = ps ? ps.color : 'rgba(0,0,0,0.14)';
+        bCtx.shadowBlur = ps ? ps.blur : 3;
+        bCtx.shadowOffsetY = ps ? ps.offsetY : 2;
         let popSc = 1.0;
         if (activeMove === null) {
           for (const ev of SCRIPT.events) {
@@ -884,6 +927,7 @@
       const p1 = sqToBoardXY(activeMove.to);
       const easeFn = activeMove.isRewind ? EASES.backOut : activeMove.isDropSlam ? EASES.snap : EASES.cubicOut;
       const pe = easeFn(activeMoveP);
+      const mps = IS_HYPER ? getPieceNeonShadow(drawMovingCode, phase.darkBlend, phase) : null;
       bCtx.save();
       bCtx.translate(lerp(p0.cx, p1.cx, pe), lerp(p0.cy, p1.cy, pe));
       if (activeMove.hopBounce) {
@@ -893,9 +937,9 @@
         bCtx.rotate((1 - pe) * 0.42);
         bCtx.scale(1 + (1 - pe) * 0.22, 1 + (1 - pe) * 0.22);
       }
-      bCtx.shadowColor = 'rgba(0,0,0,0.28)';
-      bCtx.shadowBlur = activeMove.isDropSlam ? 18 : 7;
-      bCtx.shadowOffsetY = 4;
+      bCtx.shadowColor = activeMove.isDropSlam && IS_HYPER ? '#00F5FF' : (mps ? mps.color : 'rgba(0,0,0,0.28)');
+      bCtx.shadowBlur = activeMove.isDropSlam ? 22 : (mps ? Math.max(mps.blur, 8) : 7);
+      bCtx.shadowOffsetY = mps ? mps.offsetY : 4;
       bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
       bCtx.restore();
     }
@@ -903,6 +947,7 @@
     // Giant White Rook battering-ram wind-up (keyframed exact pose track matching REF key_poses.jpg!)
     if (windupEv && windupCode && PIECE_IMGS[windupCode]) {
       let mx, my, scale, rotDeg;
+      const wp = clamp((t - windupEv.tStart) / Math.max(0.1, windupEv.tEnd - windupEv.tStart), 0, 1);
       if (windupEv.windupTrack && windupEv.windupTrack.length > 0) {
         const wk = sampleTrack(windupEv.windupTrack, fFloat);
         mx = wk.x * TILE;
@@ -912,21 +957,27 @@
       } else {
         const p0 = sqToBoardXY(windupEv.from);
         const p1 = sqToBoardXY(windupEv.to);
-        const wp = clamp((t - windupEv.tStart) / Math.max(0.1, windupEv.tEnd - windupEv.tStart), 0, 1);
         mx = lerp(p0.cx, p1.cx, EASES.cubicInOut(wp));
         my = lerp(p0.cy, p1.cy, EASES.cubicInOut(wp));
         scale = lerp(1.0, 2.25, Math.sin(wp * Math.PI));
         rotDeg = lerp(-40, 88, wp);
       }
+      if (IS_HYPER) {
+        drawRailgunCharge(bCtx, mx, my, scale, wp, t, TILE);
+      }
       bCtx.save();
       bCtx.translate(mx, my);
       bCtx.rotate(rotDeg * Math.PI / 180);
       bCtx.scale(scale, scale);
-      bCtx.shadowColor = 'rgba(0,0,0,0.34)';
-      bCtx.shadowBlur = 18;
-      bCtx.shadowOffsetY = 10;
+      bCtx.shadowColor = IS_HYPER ? '#00F5FF' : 'rgba(0,0,0,0.34)';
+      bCtx.shadowBlur = IS_HYPER ? 24 : 18;
+      bCtx.shadowOffsetY = IS_HYPER ? 0 : 10;
       bCtx.drawImage(PIECE_IMGS[windupCode], pOff, pOff, pSz, pSz);
       bCtx.restore();
+    }
+
+    if (IS_HYPER) {
+      drawOverPieceVfx(bCtx, { t, TILE, sqToBoardXY, script: SCRIPT, leapEv });
     }
 
     if (activeBadge && !montageEv) {
@@ -978,9 +1029,10 @@
     // 6. Post-FX: Heavy 1:1 Horizontal 1D Linear-Stretch Motion Blur + Measured White-Out Flash
     targetCtx.clearRect(0, 0, W, H);
     if (wf && wf.env > 0.02) {
-      const blurMix = wf.measured
+      let blurMix = wf.measured
         ? clamp(Math.pow(Math.max(wf.blurPx || 0, 0) / 110.0, 0.65), 0.32, 1.0)
         : clamp(wf.env * 1.1, 0, 1);
+      if (IS_HYPER) blurMix = Math.min(blurMix, 0.68);
       const wB1 = Math.max(8, Math.round(W / (1 + blurMix * 42)));
       blurCv.width = wB1;
       blurCv.height = H;
@@ -997,7 +1049,7 @@
 
       targetCtx.imageSmoothingEnabled = true;
       targetCtx.imageSmoothingQuality = 'high';
-      targetCtx.fillStyle = pal.voidEdge || '#141518';
+      targetCtx.fillStyle = IS_HYPER ? '#05070E' : (pal.voidEdge || '#141518');
       targetCtx.fillRect(0, 0, W, H);
       targetCtx.save();
       targetCtx.globalAlpha = clamp(1 - blurMix * 0.78, 0.14, 1.0);
@@ -1010,16 +1062,25 @@
 
       const isStrongWhite = Boolean(wf.isPeakWhite || (wf.whiteAlpha || 0) >= 0.55);
       if (wf.whiteOut || isStrongWhite) {
-        const wa = isStrongWhite
+        let wa = isStrongWhite
           ? clamp(Math.max(wf.whiteAlpha || 0, 0.78), 0, 0.95)
           : (wf.measured ? clamp(wf.whiteAlpha || 0, 0, 0.90) : (0.42 * wf.env));
+        if (IS_HYPER) {
+          // Keep board deep cyber-obsidian & vibrant neon colored instead of white haze!
+          targetCtx.save();
+          targetCtx.globalAlpha = isStrongWhite ? 0.28 : 0.16;
+          targetCtx.fillStyle = '#040814';
+          targetCtx.fillRect(0, 0, W, H);
+          targetCtx.restore();
+          wa = clamp(wa * 0.22, 0, 0.22);
+        }
         targetCtx.save();
         targetCtx.globalCompositeOperation = 'screen';
         targetCtx.globalAlpha = wa;
-        targetCtx.fillStyle = '#FFFFFF';
+        targetCtx.fillStyle = IS_HYPER ? phase.accent : '#FFFFFF';
         targetCtx.fillRect(0, 0, W, H);
-        targetCtx.globalAlpha = isStrongWhite ? 0.34 : clamp(wa * 0.32, 0, 0.30);
-        targetCtx.fillStyle = wf.color;
+        targetCtx.globalAlpha = isStrongWhite ? (IS_HYPER ? 0.22 : 0.34) : clamp(wa * 0.32, 0, 0.30);
+        targetCtx.fillStyle = IS_HYPER ? phase.accent : wf.color;
         targetCtx.fillRect(0, 0, W, H);
         targetCtx.restore();
       }
@@ -1027,9 +1088,9 @@
       targetCtx.drawImage(boardCanvas, 0, 0);
     }
 
-    // 7. Whole-frame Turbulent Displace horizontal scanlines ONLY on slam/blur/high-pulse hits + sleek 5px neon bars
+    // 7. Whole-frame Turbulent Displace horizontal scanlines ONLY on slam/blur/high-pulse hits
+    const pBoost = barSpan ? Math.max(barSpan.pulse, wf ? wf.env : 0) : 0;
     if (barSpan) {
-      const pBoost = Math.max(barSpan.pulse, wf ? wf.env : 0);
       const isStrongBlur = Boolean(wf && (wf.blurPx >= 24));
       if (isStrongBlur || barSpan.pulse > 0.42) {
         edgeCtx.clearRect(0, 0, W, H);
@@ -1050,13 +1111,21 @@
         if (isPeak) {
           targetCtx.save();
           targetCtx.globalCompositeOperation = 'screen';
-          targetCtx.globalAlpha = 0.28;
+          targetCtx.globalAlpha = IS_HYPER ? 0.04 : 0.28;
           targetCtx.fillStyle = '#FFFFFF';
           targetCtx.fillRect(0, 0, W, H);
           targetCtx.restore();
         }
       }
+    }
 
+    // 8. Hyper-Neon screen-space VFX (AFTER whip-blur & white-out so lightning/shatter/slashes stay razor-sharp!)
+    if (IS_HYPER) {
+      drawScreenSpaceImpactVfx(targetCtx, W, H, t, fFloat, xform, sqToBoardXY, TILE, SCRIPT.hyperNeon, phase, montageEv);
+      applyChromaticSplit(targetCtx, { rgbRCv, rgbRCtx, rgbCCv, rgbCCtx }, W, H, t, SCRIPT.hyperNeon);
+      if (barSpan) drawNeonEdgeBars(targetCtx, W, H, barSpan, pBoost);
+      if (H > W) drawVerticalShortsChrome(targetCtx, W, H, t, phase, SCRIPT);
+    } else if (barSpan) {
       const barW = Math.round(W * (0.58 + 0.42 * pBoost));
       const barX = Math.round((W - barW) * 0.5);
       targetCtx.save();
@@ -1088,6 +1157,7 @@
 
   window.__initEdit = async function (script) {
     SCRIPT = script;
+    IS_HYPER = script.meta?.style === 'hyper_neon';
     W = script.meta?.width || 1080;
     H = script.meta?.height || 1080;
     FPS = script.meta?.fps || 30;
@@ -1108,6 +1178,10 @@
     subCv.height = H;
     accCv.width = W;
     accCv.height = H;
+    rgbRCv.width = W;
+    rgbRCv.height = H;
+    rgbCCv.width = W;
+    rgbCCv.height = H;
 
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch {}
@@ -1125,7 +1199,7 @@
 
     MISTAKE_CANVASES = buildMistakeCanvases(script.puzzle?.keyword || 'Mistake');
     renderFrameTo(outCtx, 0);
-    return { ready: true, width: W, height: H, fps: FPS, pieceSet: PIECE_SET };
+    return { ready: true, width: W, height: H, fps: FPS, pieceSet: PIECE_SET, style: script.meta?.style || 'replica' };
   };
 
   window.__seekTo = function (frameIdx) {
