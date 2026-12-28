@@ -565,7 +565,7 @@ export function drawOverPieceVfx(ctx, state) {
         drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#00F5FF', { width: 5.5, alpha: 0.58 });
       }
     }
-    if (ev.type === 'move' && ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime) {
+    if (ev.type === 'move' && ev.isCheckmate && t >= (ev.promoMorphTime ?? (ev.t + (ev.tMoveDur || 0)))) {
       const p = sqToBoardXY(ev.to);
       drawElectricAura(ctx, p.cx, p.cy, TILE * 0.48, t, '#FFD700');
       if (ev.kingInCheckSq) {
@@ -938,46 +938,6 @@ export function drawVerticalShortsChrome(ctx, W, H, t, phase, script) {
   ctx.font = '600 22px "LocalInter", sans-serif';
   ctx.fillStyle = hexToRgba(phase.accent, 0.88);
   ctx.fillText(sub.slice(0, 38), W * 0.5, pillY + 66);
-  ctx.restore();
-
-  // Bottom 24-bar beat-reactive neon equalizer (y = H - 220, above Shorts/TikTok caption area)
-  const barCount = 24;
-  const totalW = W * 0.72;
-  const gap = 8;
-  const barW = (totalW - gap * (barCount - 1)) / barCount;
-  const baseY = H - 205;
-  const startX = (W - totalW) * 0.5;
-  const energy = t >= dropT ? 1.0 : 0.58;
-
-  ctx.save();
-  // Translucent dark capsule backing so equalizer stays legible when camera zooms past y=1500
-  const capPadX = 28;
-  const capPadY = 20;
-  const maxBarH = 114;
-  ctx.fillStyle = 'rgba(6, 10, 22, 0.78)';
-  ctx.strokeStyle = hexToRgba(phase.accent, 0.55);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(startX - capPadX, baseY - maxBarH - capPadY, totalW + capPadX * 2, maxBarH + capPadY * 2, 22);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.shadowColor = phase.accent;
-  ctx.shadowBlur = 12;
-  for (let i = 0; i < barCount; i++) {
-    const mid = 1 - Math.abs((i / (barCount - 1)) * 2 - 1);
-    const wave = 0.45 + 0.55 * Math.abs(Math.sin(t * 7.5 + i * 0.62));
-    const bh = 16 + (74 * mid + 24) * wave * (0.55 + 0.45 * beatHit) * energy;
-    const x = startX + i * (barW + gap);
-    const g = ctx.createLinearGradient(0, baseY - bh, 0, baseY);
-    g.addColorStop(0, '#FFFFFF');
-    g.addColorStop(0.32, phase.accent);
-    g.addColorStop(1, hexToRgba(phase.accent2, 0.65));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.roundRect(x, baseY - bh, barW, bh, 4);
-    ctx.fill();
-  }
   ctx.restore();
 }
 
@@ -1611,7 +1571,8 @@ let _ghostScanCtx = null;
 
 function easeOutCubicV7(p) {
   const c = clamp(p, 0, 1);
-  return 1 - Math.pow(1 - c, 3);
+  // Silky V8 ease-in-out S-curve (gentle launch, even cruise, soft settle — matches smooth_motion.mjs)
+  return c * c * (3 - 2 * c);
 }
 
 function drawGhostPieceSprite(ctx, img, x, y, pSz, alpha, tintColor, scanPhase) {

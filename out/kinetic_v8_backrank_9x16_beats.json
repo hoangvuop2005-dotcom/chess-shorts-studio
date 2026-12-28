@@ -1,0 +1,35 @@
+{
+  "bpm": 103.4,
+  "track": "out/kinetic_replica_v4_audio.wav",
+  "duration": 20.0333,
+  "source": "reference_audio_extracted",
+  "anchors": {
+    "moveTimes": [
+      0,
+      1.3333,
+      2.6667,
+      4
+    ],
+    "missTime": 5.4333,
+    "montageStart": 7.2667,
+    "montageEnd": 9.0667,
+    "rewindStart": 9.0667,
+    "rewindEnd": 9.5333,
+    "windupStart": 9.5333,
+    "dropTime": 10.6667,
+    "dropPulseBeats": [
+      11.2667,
+      11.8333,
+      12.4333,
+      13.0333
+    ],
+    "finishTimes": [
+      13.8333,
+      17.2
+    ],
+    "greenSlamTime": null,
+    "mateTime": 17.2,
+    "promoMorphTime": null,
+    "hardCutTime": 19.6333
+  }
+}

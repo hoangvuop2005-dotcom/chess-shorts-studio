@@ -95,15 +95,15 @@ export function cubicBezier(x1, y1, x2, y2, s) {
   return sampleY(u);
 }
 
-function easeOutCubic(c) {
-  return 1 - Math.pow(1 - c, 3);
+function easeInOutSmooth(c) {
+  return cubicBezier(0.42, 0.0, 0.22, 1.0, clamp(c, 0, 1));
 }
 
 /**
- * Alight Motion smooth S-curve glide: gentle launch, smooth cruise, long silky settle.
+ * Silky unhurried S-curve glide: smooth acceleration from rest, even cruise, soft settle (zero teleport jump!).
  */
 function smoothGlide(s) {
-  return cubicBezier(0.28, 0.45, 0.28, 1.0, clamp(s, 0, 1));
+  return cubicBezier(0.42, 0.0, 0.22, 1.0, clamp(s, 0, 1));
 }
 
 function sampleSinglePose(p0, p1, rawP, opts) {
@@ -116,13 +116,13 @@ function sampleSinglePose(p0, p1, rawP, opts) {
   const flightAngle = Math.atan2(dy, dx);
 
   const s = clamp(rawP, 0, 1);
-  const u = isRewind ? easeOutCubic(s) : smoothGlide(s);
+  const u = isRewind ? easeInOutSmooth(s) : smoothGlide(s);
 
   const eps = 0.03;
   const s0 = Math.max(0, s - eps);
   const s1 = Math.min(1, s + eps);
-  const u0 = isRewind ? easeOutCubic(s0) : smoothGlide(s0);
-  const u1 = isRewind ? easeOutCubic(s1) : smoothGlide(s1);
+  const u0 = isRewind ? easeInOutSmooth(s0) : smoothGlide(s0);
+  const u1 = isRewind ? easeInOutSmooth(s1) : smoothGlide(s1);
   const du = Math.max(0, (u1 - u0) / Math.max(1e-4, s1 - s0));
   const speedNorm = clamp(du / 2.2, 0, 1);
 

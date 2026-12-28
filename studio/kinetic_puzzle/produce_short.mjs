@@ -28,10 +28,10 @@ function parseArgs(argv) {
     family: 'random',
     seed: 7,
     depth: 20,
-    style: 'replica',
+    style: 'hyper_neon',
     aspect: '1:1',
-    track: 'assets/music/phonk/phonk_masha_ultrafunk_girl.mp3',
-    refAudio: null,
+    track: null,
+    refAudio: 'out/kinetic_replica_v4_audio.wav',
     refTrack: null,
     pieceSet: null,
     watermark: '',
@@ -61,6 +61,52 @@ function parseArgs(argv) {
   return args;
 }
 
+function buildRefAudioAnchors(puzzle) {
+  const nPre = puzzle.preludeMoves?.length || 4;
+  const nFin = puzzle.finishMoves?.length || 2;
+  const lastFin = puzzle.finishMoves?.[nFin - 1];
+
+  let moveTimes;
+  if (nPre === 5) {
+    moveTimes = [0.0, 1.3333, 2.3667, 3.50, 4.4333];
+  } else {
+    const step = 5.3333 / Math.max(1, nPre);
+    moveTimes = Array.from({ length: nPre }, (_, i) => Number((i * step).toFixed(4)));
+  }
+
+  let finishTimes;
+  let greenSlamTime = null;
+  if (nFin === 6) {
+    finishTimes = [13.8333, 14.3333, 16.00, 16.60, 17.2333, 17.8333];
+    greenSlamTime = 15.3333;
+  } else if (nFin === 2) {
+    finishTimes = [13.8333, 17.20];
+  } else {
+    const span = 17.50 - 13.8333;
+    finishTimes = Array.from({ length: nFin }, (_, i) =>
+      Number((13.8333 + (nFin > 1 ? (i * span) / (nFin - 1) : 0)).toFixed(4))
+    );
+    if (nFin > 2) greenSlamTime = 15.3333;
+  }
+
+  return {
+    moveTimes,
+    missTime: 5.4333,
+    montageStart: 7.2667,
+    montageEnd: 9.0667,
+    rewindStart: 9.0667,
+    rewindEnd: 9.5333,
+    windupStart: 9.5333,
+    dropTime: 10.6667,
+    dropPulseBeats: [11.2667, 11.8333, 12.4333, 13.0333],
+    finishTimes,
+    greenSlamTime,
+    mateTime: finishTimes[finishTimes.length - 1],
+    promoMorphTime: lastFin?.isPromotion ? 18.50 : null,
+    hardCutTime: 19.6333,
+  };
+}
+
 function run(cmd, cmdArgs) {
   console.log(`\n[produce_short] $ ${cmd} ${cmdArgs.join(' ')}`);
   execFileSync(cmd, cmdArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
@@ -85,40 +131,30 @@ function main() {
   genArgs.push('--depth', String(args.depth), '--out', puzzleJson);
   run('node', genArgs);
 
-  // 2. Beat-Locked Audio (or extracted reference audio for 1:1 replica validation)
-  if (args.refAudio) {
-    const srcAudio = path.isAbsolute(args.refAudio) ? args.refAudio : path.join(REPO_ROOT, args.refAudio);
-    if (path.resolve(srcAudio) !== path.resolve(audioWav)) {
-      fs.copyFileSync(srcAudio, audioWav);
+  // 2. Original Cut Reference Audio (default — never falls back to cheap generic tracks)
+  const resolvedRefAudio = args.refAudio
+    ? (path.isAbsolute(args.refAudio) ? args.refAudio : path.join(REPO_ROOT, args.refAudio))
+    : null;
+  if (resolvedRefAudio && fs.existsSync(resolvedRefAudio) && !args.track) {
+    if (path.resolve(resolvedRefAudio) !== path.resolve(audioWav)) {
+      fs.copyFileSync(resolvedRefAudio, audioWav);
     }
-    const durStr = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioWav], { encoding: 'utf8' }).trim();
+    const puzzleObj = JSON.parse(fs.readFileSync(puzzleJson, 'utf8'));
     const refTrackObj = args.refTrack ? JSON.parse(fs.readFileSync(path.isAbsolute(args.refTrack) ? args.refTrack : path.join(REPO_ROOT, args.refTrack), 'utf8')) : null;
-    const dur = refTrackObj ? Number((refTrackObj.numFrames / (refTrackObj.fps || 30)).toFixed(4)) : Number(parseFloat(durStr).toFixed(4));
-    const anc = refTrackObj?.anchors || {
-      moveTimes: [0.04, 1.36, 2.25, 3.13, 4.45],
-      missTime: 5.33,
-      montageStart: 5.95,
-      montageEnd: 8.85,
-      rewindStart: 8.85,
-      rewindEnd: 9.25,
-      windupStart: 9.25,
-      dropTime: 10.63,
-      dropPulseBeats: [11.07, 11.51, 11.95, 12.39, 12.83],
-      finishTimes: [13.72, 14.60, 15.92, 16.80, 17.25, 17.69],
-      greenSlamTime: 15.04,
-      mateTime: 17.69,
-      promoMorphTime: 18.57,
-      hardCutTime: 19.48,
-    };
+    const dur = refTrackObj ? Number((refTrackObj.numFrames / (refTrackObj.fps || 30)).toFixed(4)) : 20.0333;
+    const anc = refTrackObj?.anchors || buildRefAudioAnchors(puzzleObj);
     fs.writeFileSync(beatsJson, JSON.stringify({
-      bpm: refTrackObj?.bpm || 136.0,
-      track: srcAudio,
+      bpm: refTrackObj?.bpm || 103.4,
+      track: resolvedRefAudio,
       duration: dur,
       source: 'reference_audio_extracted',
       anchors: anc,
     }, null, 2));
-    console.log(`[produce_short] Using reference audio -> ${audioWav} (${dur}s)`);
+    console.log(`[produce_short] Using original cut reference audio -> ${audioWav} (${dur}s)`);
   } else {
+    if (!args.track) {
+      throw new Error(`Reference audio not found at ${resolvedRefAudio}. Provide --ref-audio <wav> or explicit --track <audio>.`);
+    }
     run('python3', [
       'studio/kinetic_puzzle/arrange_kinetic_audio.py',
       '--puzzle', puzzleJson,

@@ -894,7 +894,7 @@ import {
           }
           // CRITICAL FIX: Checkmate 4 coral-red tiles ONLY turn ON at promoMorphTime (f555 / g8=Q# reveal!), NOT during pawn move!
           if (ev.isCheckmate) {
-            const revealT = ev.promoMorphTime ?? ev.t;
+            const revealT = ev.promoMorphTime ?? (IS_HYPER ? (ev.t + (ev.tMoveDur || 0)) : ev.t);
             mateEscape = t >= revealT ? (ev.escapeSquares || []) : [];
             if (t < revealT) { checkSq = null; }
           } else {
@@ -984,13 +984,10 @@ import {
     const barSpan = activeAccentBar(t);
     let driftX = 0, driftY = 0, driftRot = 0, kickZoom = 0;
     if (!useTracked) {
-      const beatPeriod = 60.0 / (SCRIPT.music?.bpm || 136.0);
-      const beatPhase = ((t - (SCRIPT.anchors?.moveTimes?.[0] || 0)) % beatPeriod + beatPeriod) % beatPeriod / beatPeriod;
-      const beatBounce = t > 0.35 ? 0.032 * Math.exp(-beatPhase * 7.2) : 0;
-      driftX = Math.sin(t * 2.15) * 9.0 + Math.cos(t * 3.7) * 4.5;
-      driftY = Math.cos(t * 1.85) * 8.0 + Math.sin(t * 3.1) * 4.0;
-      driftRot = Math.sin(t * 1.45) * 0.55;
-      kickZoom = beatBounce + (wf ? wf.env * 0.055 : 0);
+      driftX = Math.sin(t * 0.92) * 3.0;
+      driftY = Math.cos(t * 0.82) * 2.5;
+      driftRot = Math.sin(t * 0.72) * 0.16;
+      kickZoom = wf ? wf.env * 0.032 : 0;
     }
 
     const jolt = IS_HYPER
@@ -1167,7 +1164,7 @@ import {
 
     // Stationary pieces + keyframed pawn leap-spin + compact in-square King topple
     for (const [sq, code] of Object.entries(activePieces)) {
-      if (activeMove && sq === activeMove.from) continue;
+      if (activeMove && sq === (activeMove.isRewind ? activeMove.to : activeMove.from)) continue;
       if (windupEv && sq === windupEv.from) continue;
       if (capturePreFade && sq === capturePreFade.sq) continue;
       const img = PIECE_IMGS[code];

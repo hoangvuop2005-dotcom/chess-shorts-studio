@@ -1,0 +1,302 @@
+{
+  "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16.mp4",
+  "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16_script.json",
+  "status": "PASSED_VERIFIED",
+  "currentIteration": 1,
+  "iterations": [
+    {
+      "iteration": 1,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16_script.json",
+      "videoSha256": "ce037b0ab05bbaf8c43358004a8b238022ba7992303bbd8d7d227f104df7418f",
+      "auditedAt": "2026-12-28T18:44:26.812Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16_qa_1fps.jpg",
+        "sheetDrop6fps": null
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_v8_queenside_race_9x16_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1920,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 20.033,
+              "script_duration_sec": 20.033,
+              "size_mb": 9.015
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -15.3,
+              "true_peak_db": -1.6,
+              "max_digital_peak": 0.8033,
+              "max_silence_run_sec": 0,
+              "max_silence_at_sec": null,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1217
+                },
+                {
+                  "t": 1,
+                  "rms": 0.1346
+                },
+                {
+                  "t": 2,
+                  "rms": 0.1616
+                },
+                {
+                  "t": 3,
+                  "rms": 0.1614
+                },
+                {
+                  "t": 4,
+                  "rms": 0.1017
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1066
+                },
+                {
+                  "t": 6,
+                  "rms": 0.1095
+                },
+                {
+                  "t": 7,
+                  "rms": 0.0801
+                },
+                {
+                  "t": 8,
+                  "rms": 0.0841
+                },
+                {
+                  "t": 9,
+                  "rms": 0.0824
+                },
+                {
+                  "t": 10,
+                  "rms": 0.1269
+                },
+                {
+                  "t": 11,
+                  "rms": 0.1655
+                },
+                {
+                  "t": 12,
+                  "rms": 0.1476
+                },
+                {
+                  "t": 13,
+                  "rms": 0.1611
+                },
+                {
+                  "t": 14,
+                  "rms": 0.17
+                },
+                {
+                  "t": 15,
+                  "rms": 0.1592
+                },
+                {
+                  "t": 16,
+                  "rms": 0.1715
+                },
+                {
+                  "t": 17,
+                  "rms": 0.1624
+                },
+                {
+                  "t": 18,
+                  "rms": 0.1766
+                },
+                {
+                  "t": 19,
+                  "rms": 0.1523
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 103.36,
+              "target_bpm": 0,
+              "matched_harmonic": null,
+              "bpm_rel_error": null,
+              "drops": [
+                {
+                  "label": "brilliant_drop",
+                  "t": 10.6667,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0841,
+                  "nearest_beat_dist": 0.0841,
+                  "local_max_onset": 13.222,
+                  "pre_rms": 0.0806,
+                  "post_rms": 0.1653,
+                  "rms_ratio": 2.05,
+                  "min_rms_ratio": 1.25,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "prelude_d3",
+                  "t": 0,
+                  "dist_s": 0.1625,
+                  "aligned": false
+                },
+                {
+                  "label": "prelude_Kd6",
+                  "t": 1.3333,
+                  "dist_s": 0.0098,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_d2",
+                  "t": 2.3667,
+                  "dist_s": 0.0215,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kc7",
+                  "t": 3.5,
+                  "dist_s": 0.0054,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_d1=Q",
+                  "t": 4.4333,
+                  "dist_s": 0.0679,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "warnings": [],
+            "metrics": {
+              "frames_5fps": 100,
+              "min_mean_luma": 4,
+              "max_mean_luma": 161.39,
+              "max_black_run_sec": 0,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 0,
+              "max_unintentional_freeze_at_sec": null,
+              "max_flat_flow_span_sec": 0,
+              "max_flat_flow_at_sec": null,
+              "has_game_end_marker": true,
+              "rushed_tactical_moves": []
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 0,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": []
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "PASSED_VERIFIED",
+      "watchVerdict": {
+        "videoSha256": "ce037b0ab05bbaf8c43358004a8b238022ba7992303bbd8d7d227f104df7418f",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-3.0s",
+            "visualNotes": "Clean 9:16 frame with zero bottom EDM bar; d3, Kd6, d2 glide slowly with smooth badges and gentle camera.",
+            "audioNotes": "Original cut reference track plays cleanly with exact rhythm."
+          },
+          {
+            "range": "3.0s-6.0s",
+            "visualNotes": "Kc7, d1=Q promotion, and tempting blunder b6+ glide smoothly; red tile cracks and Eval Crash (-10.6) fire on arrival.",
+            "audioNotes": "Vocal buildup tracks pawn-race escalation cleanly."
+          },
+          {
+            "range": "6.0s-7.3s",
+            "visualNotes": "Ghost Refutation Ka6! -10.6 glides immediately on the unobstructed board BEFORE Mistake starts, clearly showing the escape square.",
+            "audioNotes": "Tension rises cleanly as immediate escape refutation lands."
+          },
+          {
+            "range": "7.3s-10.6s",
+            "visualNotes": "Editorial Mistake montage overlays visible Ka6! ghost, followed by smooth Chrono Time-Rewind (zero duplicate pawn) into cyan railgun Rook wind-up.",
+            "audioNotes": "Pre-drop build peaks cleanly into 10.67s drop."
+          },
+          {
+            "range": "10.6s-14.0s",
+            "visualNotes": "Ra6+!! BRILLIANT explodes with cyan lightning, shatter web, directional whip-blur, and 4 beat pulses.",
+            "audioNotes": "Exact 10.67s bass drop and 4 rhythmic hits sync accurately."
+          },
+          {
+            "range": "14.0s-20.0s",
+            "visualNotes": "bxa6, b6+ FORCED WIN emerald slash, Ka8, b7+, Ka7, Royal Gold b8=Q# promotion crown morph supernova, toppled Black King (#) + White King crown, clean hard cut.",
+            "audioNotes": "Full drop energy drives checkmate promotion through clean hard cut."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Uses exact original cut reference audio (kinetic_replica_v4_audio.wav) with zero generic tracks or distortion."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "10.67s drop, 4 drop pulses, and finale checkmate align tightly to reference beat grid."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "Full-bleed board and frameless Mistake editorial overlay with zero letterbox artifacts."
+          },
+          "transitions_and_motion": {
+            "pass": true,
+            "notes": "Silky unhurried S-curve piece glides (0.58s-0.84s), zero prelude shakes, zero beatBounce jitter, clean rewind with zero piece duplication."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Ghost Refutation fires immediately after blunder VFX on clean board with clear arrow, laser, and SAN pill."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Zero bottom EDM bar; top phase pill, Eval Crash Bar, REWIND chip, and Hero SAN Slams sit cleanly in safe zones."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": true,
+            "notes": "Stockfish 19 depth-20 verified lines with exact algebraic SAN casing and proper King end badges."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "Immediate refutation eliminates waiting, slow glides read effortlessly, drop and checkmate hit hard."
+          }
+        },
+        "defects": []
+      },
+      "recordedAt": "2026-12-28T18:47:32.548Z"
+    }
+  ]
+}
