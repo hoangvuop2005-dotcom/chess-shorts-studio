@@ -157,53 +157,39 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     rgbSplits.push({ t: Number(mLand.toFixed(4)), dur: 0.18, amp: 8, alpha: 0.20 });
   }
 
-  // Mistake montage RGB glitch pulses on every cut
-  if (montageEv) {
-    if (Array.isArray(montageEv.cutFrames) && montageEv.cutFrames.length > 0) {
-      montageEv.cutFrames.forEach((cf) => {
-        rgbSplits.push({ t: fToT(cf), dur: 0.09, amp: 7, alpha: 0.16 });
-      });
-    } else {
-      const step = montageEv.cutDur || 0.17;
-      for (let ct = montageEv.tStart; ct < montageEv.tEnd; ct += step) {
-        rgbSplits.push({ t: Number(ct.toFixed(4)), dur: 0.09, amp: 7, alpha: 0.16 });
-      }
-    }
-  }
-
-  // MAIN DROP (Rh6+!!): 3 cyan bolts, glass shatter, starburst, RGB split, spark explosion
+  // MAIN DROP (Rh6+!!): crisp cyan bolts, sleek short shatter/starburst so Rook shines by f326
   if (dropEv) {
     lightnings.push({
-      t: dropT, dur: 0.36, fromSq: dropEv.from, toSq: dropEv.to,
-      color: '#00F5FF', width: 14, branches: 4, jitter: 58, seed: nextSeed(),
+      t: dropT, dur: 0.28, fromSq: dropEv.from, toSq: dropEv.to,
+      color: '#00F5FF', width: 11, branches: 3, jitter: 50, seed: nextSeed(),
     });
     lightnings.push({
-      t: dropT, dur: 0.42, fromSky: true, toSq: dropEv.to,
-      color: '#00F5FF', width: 15, branches: 4, jitter: 68, seed: nextSeed(),
+      t: dropT, dur: 0.32, fromSky: true, toSq: dropEv.to,
+      color: '#00F5FF', width: 12, branches: 3, jitter: 58, seed: nextSeed(),
     });
     if (dropEv.kingInCheckSq) {
       lightnings.push({
-        t: dropT, dur: 0.44, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq,
-        color: '#6BFFFF', width: 11, branches: 3, jitter: 40, seed: nextSeed(),
+        t: dropT, dur: 0.32, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq,
+        color: '#6BFFFF', width: 9, branches: 2, jitter: 36, seed: nextSeed(),
       });
     }
     shatters.push({
-      t: dropT, dur: 0.56, sq: dropEv.to, rays: 20, rings: 4, shards: 32, color: '#00F5FF', seed: nextSeed(),
+      t: dropT, dur: 0.30, sq: dropEv.to, rays: 12, rings: 3, shards: 18, color: '#00F5FF', seed: nextSeed(),
     });
     starbursts.push({
-      t: dropT, dur: 0.44, sq: dropEv.to, maxR: 340, rays: 24,
-      colorA: 'rgba(255,255,255,0.92)', colorB: 'rgba(0,245,255,0.58)', seed: nextSeed(),
+      t: dropT, dur: 0.28, sq: dropEv.to, maxR: 280, rays: 16, alpha: 0.65,
+      colorA: 'rgba(255,255,255,0.88)', colorB: 'rgba(0,245,255,0.52)', seed: nextSeed(),
     });
-    rgbSplits.push({ t: dropT, dur: 0.24, amp: 14, alpha: 0.28 });
-    sparkBursts.push({ t: dropT, dur: 0.56, sq: dropEv.to, count: 40, color: '#00F5FF', seed: nextSeed() });
+    rgbSplits.push({ t: dropT, dur: 0.20, amp: 12, alpha: 0.24 });
+    sparkBursts.push({ t: dropT, dur: 0.42, sq: dropEv.to, count: 28, color: '#00F5FF', seed: nextSeed() });
 
     // Beat-locked drop re-strikes
     (dropEv.pulseBeats || []).forEach((bt) => {
       lightnings.push(dropEv.kingInCheckSq
-        ? { t: bt, dur: 0.30, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq, color: '#00F5FF', width: 11, branches: 3, jitter: 42, seed: nextSeed() }
-        : { t: bt, dur: 0.30, fromSky: true, toSq: dropEv.to, color: '#00F5FF', width: 11, branches: 3, jitter: 50, seed: nextSeed() });
-      rgbSplits.push({ t: bt, dur: 0.16, amp: 10, alpha: 0.24 });
-      sparkBursts.push({ t: bt, dur: 0.38, sq: dropEv.to, count: 20, color: '#00F5FF', seed: nextSeed() });
+        ? { t: bt, dur: 0.24, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq, color: '#00F5FF', width: 9, branches: 2, jitter: 36, seed: nextSeed() }
+        : { t: bt, dur: 0.24, fromSky: true, toSq: dropEv.to, color: '#00F5FF', width: 9, branches: 2, jitter: 44, seed: nextSeed() });
+      rgbSplits.push({ t: bt, dur: 0.14, amp: 8, alpha: 0.20 });
+      sparkBursts.push({ t: bt, dur: 0.32, sq: dropEv.to, count: 16, color: '#00F5FF', seed: nextSeed() });
     });
   }
 
@@ -211,53 +197,53 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   const firstCap = finishMoves.find((m) => m.captured);
   if (firstCap) {
     const cT = firstCap.t + (firstCap.tMoveDur || 0.16) * 0.5;
-    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.32, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 22, lenScale: 2.30 });
-    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.42, sq: firstCap.to, count: 26, color: '#00F5FF', seed: nextSeed() });
+    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.30, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 18, lenScale: 2.05 });
+    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.36, sq: firstCap.to, count: 20, color: '#00F5FF', seed: nextSeed() });
   }
 
   // Green slam (g6+)
   const greenEv = finishMoves[1] || finishMoves[0];
   if (greenEv) {
     lightnings.push(greenEv.kingInCheckSq
-      ? { t: greenSlamT, dur: 0.40, fromSq: greenEv.to, toSq: greenEv.kingInCheckSq, color: '#2DFF64', width: 13, branches: 4, jitter: 46, seed: nextSeed() }
-      : { t: greenSlamT, dur: 0.40, fromSky: true, toSq: greenEv.to, color: '#2DFF64', width: 13, branches: 4, jitter: 56, seed: nextSeed() });
-    slashes.push({ t: greenSlamT, dur: 0.34, sq: greenEv.to, color: '#2DFF64', angleDeg: 32, width: 22, lenScale: 2.25 });
+      ? { t: greenSlamT, dur: 0.34, fromSq: greenEv.to, toSq: greenEv.kingInCheckSq, color: '#2DFF64', width: 11, branches: 3, jitter: 40, seed: nextSeed() }
+      : { t: greenSlamT, dur: 0.34, fromSky: true, toSq: greenEv.to, color: '#2DFF64', width: 11, branches: 3, jitter: 48, seed: nextSeed() });
+    slashes.push({ t: greenSlamT, dur: 0.30, sq: greenEv.to, color: '#2DFF64', angleDeg: 32, width: 18, lenScale: 2.05 });
     starbursts.push({
-      t: greenSlamT, dur: 0.42, sq: greenEv.to, maxR: 320, rays: 22,
-      colorA: 'rgba(255,255,255,0.90)', colorB: 'rgba(45,255,100,0.56)', seed: nextSeed(),
+      t: greenSlamT, dur: 0.34, sq: greenEv.to, maxR: 280, rays: 16, alpha: 0.68,
+      colorA: 'rgba(255,255,255,0.88)', colorB: 'rgba(45,255,100,0.50)', seed: nextSeed(),
     });
-    rgbSplits.push({ t: greenSlamT, dur: 0.22, amp: 12, alpha: 0.26 });
-    sparkBursts.push({ t: greenSlamT, dur: 0.48, sq: greenEv.to, count: 32, color: '#2DFF64', seed: nextSeed() });
+    rgbSplits.push({ t: greenSlamT, dur: 0.18, amp: 10, alpha: 0.22 });
+    sparkBursts.push({ t: greenSlamT, dur: 0.40, sq: greenEv.to, count: 24, color: '#2DFF64', seed: nextSeed() });
   }
 
   // Checkmate morph supernova (g8=Q#)
   if (mateEv) {
     lightnings.push({
-      t: mateMorphT, dur: 0.48, fromSky: true, toSq: mateEv.to,
-      color: '#FFD700', width: 15, branches: 4, jitter: 64, seed: nextSeed(),
+      t: mateMorphT, dur: 0.36, fromSky: true, toSq: mateEv.to,
+      color: '#FFD700', width: 12, branches: 3, jitter: 54, seed: nextSeed(),
     });
     if (mateEv.kingInCheckSq) {
       lightnings.push({
-        t: mateMorphT, dur: 0.50, fromSq: mateEv.to, toSq: mateEv.kingInCheckSq,
-        color: '#FF2E54', width: 13, branches: 3, jitter: 42, seed: nextSeed(),
+        t: mateMorphT, dur: 0.38, fromSq: mateEv.to, toSq: mateEv.kingInCheckSq,
+        color: '#FF2E54', width: 11, branches: 2, jitter: 36, seed: nextSeed(),
       });
     }
     starbursts.push({
-      t: mateMorphT, dur: 0.55, sq: mateEv.to, maxR: 380, rays: 26,
-      colorA: 'rgba(255,255,255,0.95)', colorB: 'rgba(255,215,0,0.62)', seed: nextSeed(),
+      t: mateMorphT, dur: 0.36, sq: mateEv.to, maxR: 320, rays: 14, alpha: 0.72,
+      colorA: 'rgba(255,255,255,0.92)', colorB: 'rgba(255,215,0,0.55)', seed: nextSeed(),
     });
-    slashes.push({ t: mateMorphT, dur: 0.36, sq: mateEv.to, color: '#FFD700', angleDeg: -42, width: 22, lenScale: 2.35 });
-    rgbSplits.push({ t: mateMorphT, dur: 0.26, amp: 15, alpha: 0.28 });
-    sparkBursts.push({ t: mateMorphT, dur: 0.62, sq: mateEv.to, count: 44, color: '#FFD700', seed: nextSeed() });
+    slashes.push({ t: mateMorphT, dur: 0.32, sq: mateEv.to, color: '#FFD700', angleDeg: -42, width: 18, lenScale: 2.10 });
+    rgbSplits.push({ t: mateMorphT, dur: 0.22, amp: 12, alpha: 0.24 });
+    sparkBursts.push({ t: mateMorphT, dur: 0.48, sq: mateEv.to, count: 30, color: '#FFD700', seed: nextSeed() });
   }
 
-  // King topple shatter
+  // King topple shatter (sleek & brief)
   if (toppleEv && toppleEv.kingSq) {
     shatters.push({
-      t: toppleT, dur: 0.56, sq: toppleEv.kingSq, rays: 18, rings: 4, shards: 30, color: '#FF5A5A', seed: nextSeed(),
+      t: toppleT, dur: 0.36, sq: toppleEv.kingSq, rays: 14, rings: 3, shards: 20, color: '#FF5A5A', seed: nextSeed(),
     });
-    rgbSplits.push({ t: toppleT, dur: 0.20, amp: 11, alpha: 0.24 });
-    sparkBursts.push({ t: toppleT, dur: 0.52, sq: toppleEv.kingSq, count: 30, color: '#FF2E54', seed: nextSeed() });
+    rgbSplits.push({ t: toppleT, dur: 0.16, amp: 9, alpha: 0.20 });
+    sparkBursts.push({ t: toppleT, dur: 0.42, sq: toppleEv.kingSq, count: 24, color: '#FF2E54', seed: nextSeed() });
   }
 
   // Hero SAN Slams (exact algebraic casing preserved! Never uppercase SAN)
@@ -304,39 +290,8 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     });
   }
 
-  // Momentum micro-SAN callouts on prelude & non-hero finish moves
+  // Decluttered in Hyper-Neon V3: zero frantic popping micro-SAN pills on Prelude/Finish moves
   const microSans = [];
-  preludeMoves.forEach((mv) => {
-    microSans.push({
-      t: Number((mv.t + (mv.tMoveDur || 0.2) * 0.55).toFixed(4)),
-      dur: 0.72,
-      sq: mv.to,
-      san: mv.san,
-      side: mv.badgeSide === 'right' ? 'left' : 'right',
-      color: mv.classification === 'inaccuracy' ? '#FFD93D' : (mv.promotion || mv.isPromotion ? '#00F5FF' : '#63E6BE'),
-    });
-  });
-  if (missEv) {
-    microSans.push({
-      t: Number((missEv.t + (missEv.tMoveDur || 0.15) * 0.6).toFixed(4)),
-      dur: 0.68,
-      sq: missEv.to,
-      san: missEv.san,
-      side: 'left',
-      color: '#FF2E54',
-    });
-  }
-  finishMoves.forEach((fm, idx) => {
-    if (idx === 1 || fm.isCheckmate) return; // covered by Hero SAN slam
-    microSans.push({
-      t: Number((fm.t + (fm.tMoveDur || 0.2) * 0.45).toFixed(4)),
-      dur: 0.62,
-      sq: fm.to,
-      san: fm.san,
-      side: fm.badgeSide === 'right' ? 'left' : 'right',
-      color: fm.mutedCheck ? '#FF9F43' : (fm.captured ? '#00F5FF' : '#2DFF64'),
-    });
-  });
 
   // Barrel Fisheye Impact Pulses (fast concentric-ring lens punch)
   const fisheyePulses = [];
@@ -428,8 +383,8 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   const isHyper = args.style === 'hyper_neon';
   // Exact badge delay frames measured from s0..s5 contact sheets
   const preludeBadgeDelays = [22, 16, 12, 12, 8]; // e3@f22, Ke6@f56, e2@f82, Kf7@f119, e1Q@f143
-  const preludeMoveDurs = isHyper ? [8, 9, 9, 8, 9] : [4, 6, 6, 5, 6];
-  const preludeFrames = [0, 40, 70, 107, 135];
+  const preludeMoveDurs = isHyper ? [8, 8, 8, 8, 4] : [4, 6, 6, 5, 6];
+  const preludeFrames = isHyper ? [0, 41, 71, 105, 135] : [0, 40, 70, 107, 135];
 
   puzzle.preludeMoves.forEach((mv, i) => {
     const fStart = preludeFrames[i];
@@ -468,7 +423,7 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     type: 'miss',
     phase: 'miss',
     t: missT,
-    tMoveDur: fToT(4),
+    tMoveDur: fToT(isHyper ? 7 : 4),
     tEnd: fToT(anc.rewindStartFrame),
     badgeSide: 'right',
     badgeDelaySec: fToT(14),
@@ -598,8 +553,8 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       },
     ];
 
-  // Finish sequence exact frames: [417 gxh6, 431 g6+, 483 Kh8, 505 g7+, 526 Kh7, 538 g8=Q#]
-  const r3FinishFrames = [417, 431, 483, 505, 526, 538];
+  // Finish sequence exact frames: REF-aligned in hyper_neon ([417 gxh6, 431 g6+, 483 Kh8, 503 g7+, 525 Kh7, 537 g8=Q#])
+  const r3FinishFrames = isHyper ? [417, 431, 483, 503, 525, 537] : [417, 431, 483, 505, 526, 538];
   const finBadgeDelays = [5, 8, 4, 6, 4, 8];
   puzzle.finishMoves.forEach((fm, i) => {
     const fStart = r3FinishFrames[i];
@@ -616,7 +571,7 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       t: ft,
       tMoveDur: fToT(
         isHyper
-          ? (i === 0 ? 7 : isGreenSlam ? 9 : isMate ? 10 : i === 4 ? 7 : 8)
+          ? (i === 0 ? 7 : isGreenSlam ? 8 : isMate ? 9 : i === 4 ? 7 : 8)
           : (i === 0 ? 5 : isGreenSlam ? 7 : isMate ? 8 : i === 4 ? 4 : 5)
       ),
       tBadgeEnd: fToT(i === 3 ? 529 : nextF),
@@ -686,6 +641,30 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
   const hardCutT = fToT(anc.hardCutFrame);
   const hyperNeon = isHyper ? buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) : null;
 
+  let cameraFramesOut = refTrack.cameraFrames;
+  let hardCutsOut = refTrack.hardCameraCuts || [];
+  let blurFramesOut = refTrack.blurFrames || {};
+
+  if (isHyper && Array.isArray(refTrack.cameraFrames)) {
+    cameraFramesOut = refTrack.cameraFrames.map((cf) => ({ ...cf }));
+    blurFramesOut = { ...(refTrack.blurFrames || {}) };
+    const cutSet = new Set(hardCutsOut);
+
+    if (cameraFramesOut.length > 320 && blurFramesOut['319']) {
+      cameraFramesOut[319] = { f: 319, zoom: 2.34, tiltDeg: -6.1, fx: 6.38, fy: 2.49, score: 0, src: 'v3_interp' };
+      delete blurFramesOut['319'];
+      cutSet.delete(319);
+      cutSet.add(320);
+    }
+    if (cameraFramesOut.length > 555 && blurFramesOut['554']) {
+      cameraFramesOut[554] = { ...cameraFramesOut[553], f: 554, src: 'v3_interp' };
+      delete blurFramesOut['554'];
+      cutSet.delete(554);
+      cutSet.add(555);
+    }
+    hardCutsOut = [...cutSet].sort((a, b) => a - b);
+  }
+
   return {
     meta: {
       template: 'kinetic_puzzle_edit.html',
@@ -713,9 +692,9 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     palette: pal,
     puzzle,
     anchors: anc,
-    cameraFrames: refTrack.cameraFrames,
-    hardCameraCuts: refTrack.hardCameraCuts || [],
-    blurFrames: refTrack.blurFrames || {},
+    cameraFrames: cameraFramesOut,
+    hardCameraCuts: hardCutsOut,
+    blurFrames: blurFramesOut,
     events,
     shakes: [],
     whipFlashes: [],

@@ -1,11 +1,12 @@
 /**
  * studio/kinetic_puzzle/smooth_motion.mjs
  *
- * Deterministic Disney-grade chess physics & kinematics for Hyper-Neon V2:
+ * Deterministic silky-smooth chess kinematics for Hyper-Neon V3:
  *   - 4-point Catmull-Rom spline camera smoothing (preserves hard cuts cleanly)
- *   - Anticipation coil, exponential speed-graph flight, parabolic Z-lift arc,
- *     velocity lean, directional squash/stretch, 5-sample velocity smear ghosts
- *   - Damped harmonic spring landing settle + 4-neighbor tile recoil ripple
+ *   - Smooth gliding curve (blended cubic ease-in-out / ease-out) — ZERO freeze,
+ *     ZERO backward anticipation jerk, ZERO 1-frame teleport
+ *   - Subtle hover lift, gentle velocity lean, close 4-ghost optical smear trail
+ *   - Short silky landing cushion
  * Zero Math.random() calls — 100% deterministic across parallel Chromium workers.
  */
 
@@ -64,11 +65,21 @@ export function sampleCameraSmooth(cameraFrames, t, fps, hardCutSet) {
   };
 }
 
-function expSpeedGraph(s) {
+function easeInOutCubic(c) {
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+function easeOutCubic(c) {
+  return 1 - Math.pow(1 - c, 3);
+}
+
+/**
+ * Silky cinematic glide curve: advances steadily ~15-20% per frame across an 8-frame move
+ * and settles gently into the target square (ZERO freeze, ZERO backward pull, ZERO snap-teleport).
+ */
+function smoothGlide(s) {
   const c = clamp(s, 0, 1);
-  // Crisp explosive launch + silky exponential deceleration (Alight Motion speed graph)
-  const k = 8.4;
-  return (1 - Math.pow(2, -k * c)) / (1 - Math.pow(2, -k));
+  return 0.42 * easeInOutCubic(c) + 0.58 * easeOutCubic(c);
 }
 
 function sampleSinglePose(p0, p1, rawP, opts) {
@@ -77,71 +88,51 @@ function sampleSinglePose(p0, p1, rawP, opts) {
   const dx = p1.cx - p0.cx;
   const dy = p1.cy - p0.cy;
   const dist = Math.max(1, Math.hypot(dx, dy));
-  const ux = dx / dist;
-  const uy = dy / dist;
   const flightAngle = Math.atan2(dy, dx);
-  const anticEnd = opts.anticipate === false || isRewind ? 0 : (isDrop ? 0.08 : 0.14);
 
-  if (rawP < anticEnd) {
-    const a = rawP / Math.max(1e-4, anticEnd);
-    const coil = Math.sin(a * Math.PI * 0.5);
-    const backDist = (isDrop ? 16 : 9) * coil;
-    return {
-      x: p0.cx - ux * backDist,
-      y: p0.cy - uy * backDist,
-      liftPx: 0,
-      scaleX: 1 + 0.075 * coil,
-      scaleY: 1 - 0.075 * coil,
-      rotRad: -0.07 * Math.sign(dx || 1) * coil,
-      flightAngle,
-      stretch: 1,
-      squash: 1,
-      speedNorm: 0,
-      shadowScale: 1 + 0.04 * coil,
-      shadowAlpha: 0.30,
-    };
-  }
+  const s = clamp(rawP, 0, 1);
+  const u = isRewind ? easeOutCubic(s) : smoothGlide(s);
 
-  const s = clamp((rawP - anticEnd) / Math.max(1e-4, 1 - anticEnd), 0, 1);
-  const u = isRewind ? (1 - Math.pow(1 - s, 3)) : expSpeedGraph(s);
-  const eps = 0.025;
-  const uPrev = isRewind ? (1 - Math.pow(1 - Math.max(0, s - eps), 3)) : expSpeedGraph(Math.max(0, s - eps));
-  const uNext = isRewind ? (1 - Math.pow(1 - Math.min(1, s + eps), 3)) : expSpeedGraph(Math.min(1, s + eps));
-  const du = Math.max(0, (uNext - uPrev) / (Math.max(1e-4, Math.min(1, s + eps) - Math.max(0, s - eps))));
-  const speedNorm = clamp(du / 4.2, 0, 1);
+  const eps = 0.03;
+  const s0 = Math.max(0, s - eps);
+  const s1 = Math.min(1, s + eps);
+  const u0 = isRewind ? easeOutCubic(s0) : smoothGlide(s0);
+  const u1 = isRewind ? easeOutCubic(s1) : smoothGlide(s1);
+  const du = Math.max(0, (u1 - u0) / Math.max(1e-4, s1 - s0));
+  const speedNorm = clamp(du / 1.95, 0, 1);
 
-  const arcMax = isDrop ? 28 : (isRewind ? 12 : 19);
+  const arcMax = isDrop ? 12 : (isRewind ? 4 : 4.5);
   const liftPx = Math.sin(u * Math.PI) * arcMax;
-  const leanDeg = clamp((dx / dist) * speedNorm * 13, -14, 14) + (isDrop ? (1 - u) * 22 : 0);
+  const leanDeg = clamp((dx / dist) * speedNorm * 4.5, -5, 5) + (isDrop ? (1 - u) * 14 : 0);
 
   return {
     x: lerp(p0.cx, p1.cx, u),
     y: lerp(p0.cy, p1.cy, u),
     liftPx,
-    scaleX: 1 + (isDrop ? 0.14 : 0.09) * speedNorm,
-    scaleY: 1 - (isDrop ? 0.08 : 0.05) * speedNorm,
+    scaleX: 1 + (isDrop ? 0.06 : 0.03) * speedNorm,
+    scaleY: 1 - (isDrop ? 0.04 : 0.02) * speedNorm,
     rotRad: (leanDeg * Math.PI) / 180,
     flightAngle,
-    stretch: 1 + speedNorm * (isDrop ? 0.22 : 0.14),
-    squash: 1 - speedNorm * 0.06,
+    stretch: 1 + speedNorm * (isDrop ? 0.08 : 0.04),
+    squash: 1 - speedNorm * 0.02,
     speedNorm,
-    shadowScale: lerp(1.0, 0.72, liftPx / Math.max(1, arcMax)),
-    shadowAlpha: lerp(0.32, 0.12, liftPx / Math.max(1, arcMax)),
+    shadowScale: lerp(1.0, 0.86, liftPx / Math.max(1, arcMax)),
+    shadowAlpha: lerp(0.26, 0.14, liftPx / Math.max(1, arcMax)),
   };
 }
 
 /**
- * Evaluates full Disney flight kinematics + 5-sample velocity smear after-images.
+ * Evaluates silky piece flight + close 4-sample optical smear trail.
  */
 export function evalPieceFlight(p0, p1, rawP, opts = {}) {
   const p = clamp(rawP, 0, 1);
   const cur = sampleSinglePose(p0, p1, p, opts);
   const ghosts = [];
 
-  if (cur.speedNorm > 0.12) {
-    const count = 5;
+  if (cur.speedNorm > 0.16) {
+    const count = 4;
     for (let i = count; i >= 1; i--) {
-      const gp = p - i * 0.036;
+      const gp = p - i * 0.026;
       if (gp <= 0.01) continue;
       const gPose = sampleSinglePose(p0, p1, gp, opts);
       const fade = 1 - i / (count + 1);
@@ -151,7 +142,7 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
         scaleX: gPose.scaleX,
         scaleY: gPose.scaleY,
         rotRad: gPose.rotRad,
-        alpha: fade * fade * 0.42 * cur.speedNorm,
+        alpha: fade * fade * 0.24 * cur.speedNorm,
       });
     }
   }
@@ -160,46 +151,27 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
 }
 
 /**
- * Damped harmonic spring landing settle + micro tile recoil envelope.
+ * Short, silky landing cushion (subtle squash/rebound, zero jarring wobble).
  */
 export function evalLandingSpring(postLandSec, opts = {}) {
-  if (postLandSec < 0 || postLandSec > 0.28) {
+  if (postLandSec < 0 || postLandSec > 0.18) {
     return { active: false, scaleX: 1, scaleY: 1, rotOffset: 0, tileRecoilScale: 1, rippleProgress: -1 };
   }
-  const dt = clamp(postLandSec, 0, 0.28);
-  const amp = opts.isBig ? 1.35 : 1.0;
-  const imp = Math.exp(-16.5 * dt) * Math.cos(28 * dt) * amp;
-  const osc = Math.exp(-13.5 * dt) * Math.sin(34 * dt) * amp;
+  const dt = clamp(postLandSec, 0, 0.18);
+  const amp = opts.isBig ? 1.25 : 1.0;
+  const imp = Math.exp(-19 * dt) * Math.cos(24 * dt) * amp;
   return {
     active: true,
-    scaleX: 1 + 0.125 * imp,
-    scaleY: 1 - 0.115 * imp,
-    rotOffset: 0.032 * osc,
-    tileRecoilScale: 1 - 0.065 * Math.exp(-20 * dt),
-    rippleProgress: dt / 0.28,
+    scaleX: 1 + 0.048 * imp,
+    scaleY: 1 - 0.045 * imp,
+    rotOffset: 0,
+    tileRecoilScale: 1,
+    rippleProgress: dt / 0.18,
   };
 }
 
 /**
- * Micro neon ripple pulsing outward across the 4 orthogonally adjacent squares on landing.
+ * Kept as a clean no-op in Hyper-Neon V3 to preserve module export compatibility
+ * without flashing 4-square borders around every move.
  */
-export function drawTileRecoilGrid(ctx, sq, postLandSec, TILE, sqToBoardXY, accentColor = '#00F5FF') {
-  if (!sq || postLandSec < 0 || postLandSec > 0.26) return;
-  const p = postLandSec / 0.26;
-  const alpha = Math.pow(1 - p, 1.45) * 0.56;
-  const center = sqToBoardXY(sq);
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-
-  ctx.save();
-  ctx.strokeStyle = accentColor;
-  ctx.lineWidth = Math.max(1.2, 4.0 * (1 - p));
-  ctx.globalAlpha = alpha;
-  for (const [dx, dy] of dirs) {
-    const bx = center.bx + dx;
-    const by = center.by + dy;
-    if (bx < 0 || bx > 7 || by < 0 || by > 7) continue;
-    const pad = 4 + p * 8;
-    ctx.strokeRect(bx * TILE + pad, by * TILE + pad, TILE - pad * 2, TILE - pad * 2);
-  }
-  ctx.restore();
-}
+export function drawTileRecoilGrid() {}

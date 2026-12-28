@@ -642,33 +642,33 @@ function drawNeonGlassShatter(ctx, W, H, progress, originX, originY, seed = 7, o
       const rr = ringRadii[r] * (0.85 + rnd() * 0.3) * Math.min(1, progress * 3.8);
       ctx.lineTo(cx + Math.cos(jitterA) * rr, cy + Math.sin(jitterA) * rr);
     }
-    ctx.strokeStyle = hexToRgba(neonColor, webAlpha * 0.85);
-    ctx.lineWidth = Math.max(1.5, 4.2 - progress * 2.0);
+    ctx.strokeStyle = hexToRgba(neonColor, webAlpha * 0.72);
+    ctx.lineWidth = Math.max(1.0, 2.6 - progress * 1.4);
     ctx.shadowColor = neonColor;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.stroke();
 
-    ctx.strokeStyle = `rgba(255, 255, 255, ${(webAlpha * 0.88).toFixed(3)})`;
-    ctx.lineWidth = Math.max(0.8, 1.8 - progress * 0.8);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(webAlpha * 0.72).toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.7, 1.3 - progress * 0.5);
     ctx.shadowBlur = 0;
     ctx.stroke();
   }
 
-  const shardCount = opts.shards ?? 30;
+  const shardCount = opts.shards ?? 18;
   for (let i = 0; i < shardCount; i++) {
     const a = rnd() * Math.PI * 2;
-    const dist = (60 + rnd() * 520) * shardFly + rnd() * 36;
-    const gravity = 280 * shardFly * shardFly;
+    const dist = (55 + rnd() * 440) * shardFly + rnd() * 28;
+    const gravity = 240 * shardFly * shardFly;
     const sx = cx + Math.cos(a) * dist;
     const sy = cy + Math.sin(a) * dist + gravity;
-    const sz = 16 + rnd() * 44;
-    const rot = rnd() * Math.PI * 2 + shardFly * (rnd() - 0.5) * 8;
+    const sz = 12 + rnd() * 20;
+    const rot = rnd() * Math.PI * 2 + shardFly * (rnd() - 0.5) * 7;
     const isDark = i % 3 === 0;
 
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(rot);
-    ctx.globalAlpha = Math.max(0, webAlpha * (0.60 + rnd() * 0.35));
+    ctx.globalAlpha = Math.max(0, webAlpha * (0.55 + rnd() * 0.30));
     ctx.beginPath();
     ctx.moveTo(-sz * 0.5, -sz * 0.25);
     ctx.lineTo(sz * 0.55, -sz * 0.4);
@@ -676,20 +676,20 @@ function drawNeonGlassShatter(ctx, W, H, progress, originX, originY, seed = 7, o
     ctx.closePath();
 
     if (isDark) {
-      ctx.fillStyle = 'rgba(10, 16, 28, 0.90)';
+      ctx.fillStyle = 'rgba(10, 16, 28, 0.85)';
       ctx.fill();
-      ctx.strokeStyle = hexToRgba(neonColor, 0.85);
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = hexToRgba(neonColor, 0.75);
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     } else {
       const g = ctx.createLinearGradient(-sz * 0.5, -sz * 0.4, sz * 0.5, sz * 0.5);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-      g.addColorStop(0.5, hexToRgba(neonColor, 0.48));
-      g.addColorStop(1, 'rgba(255, 255, 255, 0.12)');
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.80)');
+      g.addColorStop(0.5, hexToRgba(neonColor, 0.42));
+      g.addColorStop(1, 'rgba(255, 255, 255, 0.10)');
       ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
     ctx.restore();
@@ -699,24 +699,24 @@ function drawNeonGlassShatter(ctx, W, H, progress, originX, originY, seed = 7, o
 
 /**
  * Screen-space razor-sharp VFX rendered AFTER whip-blur / white-out flash so lightning,
- * katana slashes, glass shatter webs, sparks, and glitch bars cut right through peak slams.
+ * katana slashes, glass shatter webs, and sparks cut cleanly through peak slams.
  */
-export function drawScreenSpaceImpactVfx(ctx, W, H, t, fFloat, xform, sqToBoardXY, TILE, hn, phase, montageEv) {
+export function drawScreenSpaceImpactVfx(ctx, W, H, t, fFloat, xform, sqToBoardXY, TILE, hn, phase) {
   if (!hn) return;
   const proj = (sq) => {
     const bp = sqToBoardXY(sq);
     return boardToScreen(bp.cx, bp.cy, xform, TILE);
   };
 
-  // 1. Flash-free neon glass shatter webs centered on impact squares
+  // 1. Flash-free sleek neon glass shatter webs centered on impact squares
   for (const sh of (hn.shatters || [])) {
     const dt = t - sh.t;
     if (dt >= 0 && dt <= sh.dur) {
       const sp = proj(sh.sq);
       drawNeonGlassShatter(ctx, W, H, dt / sh.dur, sp.x, sp.y, sh.seed ?? 7, {
-        rays: sh.rays ?? 20,
-        rings: sh.rings ?? 4,
-        shards: sh.shards ?? 30,
+        rays: sh.rays ?? 12,
+        rings: sh.rings ?? 3,
+        shards: sh.shards ?? 18,
         color: sh.color || phase.accent,
       });
     }
@@ -762,34 +762,6 @@ export function drawScreenSpaceImpactVfx(ctx, W, H, t, fFloat, xform, sqToBoardX
     if (dt >= 0 && dt <= sb.dur) {
       const sp = proj(sb.sq);
       drawSparkBurst(ctx, sp.x, sp.y, dt / sb.dur, sb.seed ?? 23, sb.count ?? 22, sb.color || phase.accent, clamp(xform.scale * 0.78, 0.7, 1.35));
-    }
-  }
-
-  // 5. Mistake cut crimson/cyan glitch edge bars (keeps central "Mistake" highlighter 100% legible!)
-  if (montageEv && Array.isArray(montageEv.cutFrames)) {
-    const fi = Math.floor(fFloat);
-    let recentCut = false;
-    for (const cf of montageEv.cutFrames) {
-      if (fi >= cf && fi <= cf + 1) {
-        recentCut = true;
-        break;
-      }
-    }
-    if (recentCut) {
-      ctx.save();
-      const rnd = seededRandom(fi * 31 + 7);
-      const bars = 4;
-      for (let i = 0; i < bars; i++) {
-        // Restrict to upper/lower bands away from central Mistake line (0.36..0.60)
-        const inTop = i % 2 === 0;
-        const y = inTop ? rnd() * H * 0.30 : H * 0.64 + rnd() * H * 0.32;
-        const bh = 4 + rnd() * 14;
-        const bw = W * (0.28 + rnd() * 0.52);
-        const x = rnd() * (W - bw);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 46, 84, 0.52)' : 'rgba(0, 245, 255, 0.42)';
-        ctx.fillRect(x, y, bw, bh);
-      }
-      ctx.restore();
     }
   }
 }

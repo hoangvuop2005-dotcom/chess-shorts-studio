@@ -890,14 +890,14 @@ import {
       : null;
     const windupCode = windupEv ? (windupEv.color + windupEv.piece.toUpperCase()) : null;
 
-    // Hyper-Neon V2: detect freshly landed piece for damped harmonic spring settle & 4-neighbor tile recoil
+    // Hyper-Neon V3: detect freshly landed piece for short silky landing cushion
     let lastLanded = null;
     if (IS_HYPER) {
       for (const ev of SCRIPT.events) {
         if (ev.type === 'move' || ev.type === 'miss' || ev.type === 'brilliantDrop') {
           const landT = ev.type === 'brilliantDrop' ? ev.t : (ev.t + (ev.tMoveDur || 0.16));
           const dt = t - landT;
-          if (dt >= 0 && dt <= 0.28 && ev.to) {
+          if (dt >= 0 && dt <= 0.18 && ev.to) {
             if (!lastLanded || dt < lastLanded.postLandSec) {
               lastLanded = {
                 sq: ev.to,
@@ -907,9 +907,6 @@ import {
             }
           }
         }
-      }
-      if (lastLanded) {
-        drawTileRecoilGrid(bCtx, lastLanded.sq, lastLanded.postLandSec, TILE, sqToBoardXY, phase.accent);
       }
     }
 
