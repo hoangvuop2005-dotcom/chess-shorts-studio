@@ -120,19 +120,19 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   let seedCtr = 101;
   const nextSeed = () => (seedCtr += 17);
 
-  // Prelude landing sparks + promotion surge
+  // Prelude landing sparks strictly on promotion morph (keep normal moves crisp & silky)
   preludeMoves.forEach((mv) => {
     const landT = mv.t + (mv.tMoveDur || 0.16);
     const isPromo = Boolean(mv.promotion || mv.isPromotion);
-    sparkBursts.push({
-      t: Number(landT.toFixed(4)),
-      dur: isPromo ? 0.44 : 0.28,
-      sq: mv.to,
-      count: isPromo ? 18 : 10,
-      color: isPromo ? '#00F5FF' : '#63E6BE',
-      seed: nextSeed(),
-    });
     if (isPromo) {
+      sparkBursts.push({
+        t: Number(landT.toFixed(4)),
+        dur: 0.34,
+        sq: mv.to,
+        count: 14,
+        color: '#00F5FF',
+        seed: nextSeed(),
+      });
       rgbSplits.push({ t: Number(landT.toFixed(4)), dur: 0.16, amp: 7, alpha: 0.18 });
     }
   });
@@ -193,12 +193,12 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     });
   }
 
-  // First finish capture (e.g. gxh6) -> Katana slash
+  // First finish capture (e.g. gxh6) -> tighter Katana slash centered on h6
   const firstCap = finishMoves.find((m) => m.captured);
   if (firstCap) {
     const cT = firstCap.t + (firstCap.tMoveDur || 0.16) * 0.5;
-    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.30, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 18, lenScale: 2.05 });
-    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.36, sq: firstCap.to, count: 20, color: '#00F5FF', seed: nextSeed() });
+    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.24, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 14, lenScale: 1.18 });
+    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.34, sq: firstCap.to, count: 16, color: '#00F5FF', seed: nextSeed() });
   }
 
   // Green slam (g6+)
@@ -237,13 +237,13 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     sparkBursts.push({ t: mateMorphT, dur: 0.48, sq: mateEv.to, count: 30, color: '#FFD700', seed: nextSeed() });
   }
 
-  // King topple shatter (sleek & brief)
+  // King topple shatter (minimal so clockwise knockover stays crystal clear)
   if (toppleEv && toppleEv.kingSq) {
     shatters.push({
-      t: toppleT, dur: 0.36, sq: toppleEv.kingSq, rays: 14, rings: 3, shards: 20, color: '#FF5A5A', seed: nextSeed(),
+      t: toppleT, dur: 0.30, sq: toppleEv.kingSq, rays: 10, rings: 2, shards: 14, color: '#FF5A5A', seed: nextSeed(),
     });
-    rgbSplits.push({ t: toppleT, dur: 0.16, amp: 9, alpha: 0.20 });
-    sparkBursts.push({ t: toppleT, dur: 0.42, sq: toppleEv.kingSq, count: 24, color: '#FF2E54', seed: nextSeed() });
+    rgbSplits.push({ t: toppleT, dur: 0.14, amp: 8, alpha: 0.18 });
+    sparkBursts.push({ t: toppleT, dur: 0.36, sq: toppleEv.kingSq, count: 18, color: '#FF2E54', seed: nextSeed() });
   }
 
   // Hero SAN Slams (exact algebraic casing preserved! Never uppercase SAN)
@@ -334,30 +334,8 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     });
   }
 
-  // Shape-Carry Match Cut Bridges (g6 red -> Mistake yellow strip -> d6-h6 cyan railgun)
+  // Disabled in Hyper-Neon V4 (eliminates orange Mistake box and green rewind box)
   const bridges = [];
-  if (missEv && montageEv) {
-    bridges.push({
-      tStart: Number(Math.max(0, montageEv.tStart - 0.10).toFixed(4)),
-      tEnd: Number((montageEv.tStart + 0.24).toFixed(4)),
-      fromSq: missEv.to,
-      toSq: null, // Mistake horizontal bar
-      colorA: '#FF2E54',
-      colorB: '#F7F052',
-    });
-  }
-  if (montageEv && windupEv && dropEv) {
-    const corSqs = dropEv.corridorSquares || [dropEv.from, dropEv.to];
-    bridges.push({
-      tStart: Number(Math.max(0, montageEv.tEnd - 0.08).toFixed(4)),
-      tEnd: Number((windupEv.tStart + 0.20).toFixed(4)),
-      fromSq: null, // Mistake horizontal bar
-      toSq: corSqs[0] || dropEv.from,
-      toEndSq: corSqs[corSqs.length - 1] || dropEv.to,
-      colorA: '#F7F052',
-      colorB: '#00F5FF',
-    });
-  }
 
   return {
     phases, lightnings, shatters, slashes, starbursts, rgbSplits, sparkBursts,
@@ -382,9 +360,11 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
 
   const isHyper = args.style === 'hyper_neon';
   // Exact badge delay frames measured from s0..s5 contact sheets
-  const preludeBadgeDelays = [22, 16, 12, 12, 8]; // e3@f22, Ke6@f56, e2@f82, Kf7@f119, e1Q@f143
-  const preludeMoveDurs = isHyper ? [8, 8, 8, 8, 4] : [4, 6, 6, 5, 6];
-  const preludeFrames = isHyper ? [0, 41, 71, 105, 135] : [0, 40, 70, 107, 135];
+  const preludeBadgeDelays = isHyper ? [16, 8, 4, 4, 4] : [22, 16, 12, 12, 8];
+  const preludeMoveDurs = isHyper ? [9, 7, 6, 6, 5] : [4, 6, 6, 5, 6];
+  const preludeFrames = isHyper ? [0, 40, 72, 106, 134] : [0, 40, 70, 107, 135];
+  const preludeBadgeFadeOutF = [43, 72, 105, 134, 164];
+  const preludeBadgeEndF = [53, 82, 115, 144, 174];
 
   puzzle.preludeMoves.forEach((mv, i) => {
     const fStart = preludeFrames[i];
@@ -395,9 +375,14 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       phase: 'prelude',
       t,
       tMoveDur: fToT(preludeMoveDurs[i]),
-      tBadgeEnd: fToT(fEnd - 1),
+      tBadgeEnd: isHyper ? fToT(preludeBadgeEndF[i]) : fToT(fEnd - 1),
       badgeSide: 'right',
       badgeDelaySec: fToT(preludeBadgeDelays[i]),
+      ...(isHyper ? {
+        badgeRevealSec: 0.54,
+        badgeFadeOutAt: fToT(preludeBadgeFadeOutF[i]),
+        badgeFadeOutSec: 0.30,
+      } : {}),
       highlightFadeInSec: i === 0 ? fToT(12) : 0,
       fadeOriginAfter: 0.62,
       san: mv.san,
@@ -416,17 +401,22 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     beatAlignedCues.push({ t, label: `prelude_${mv.san}` });
   });
 
-  // Tempting Miss branch (g6+ at f163, x badge pops f177, keep g5 origin visible across Mistake!)
+  // Tempting Miss branch (g6+ at f164 in hyper_neon, x badge blooms f168 & spins out f200..f210)
   const miss = puzzle.missMove;
   const missT = fToT(anc.missFrame);
   events.push({
     type: 'miss',
     phase: 'miss',
-    t: missT,
-    tMoveDur: fToT(isHyper ? 7 : 4),
-    tEnd: fToT(anc.rewindStartFrame),
+    t: isHyper ? fToT(164) : missT,
+    tMoveDur: fToT(isHyper ? 5 : 4),
+    tEnd: fToT(isHyper ? 279 : anc.rewindStartFrame),
     badgeSide: 'right',
-    badgeDelaySec: fToT(14),
+    badgeDelaySec: fToT(isHyper ? 4 : 14),
+    ...(isHyper ? {
+      badgeRevealSec: 0.54,
+      badgeFadeOutAt: fToT(200),
+      badgeFadeOutSec: 0.34,
+    } : {}),
     fadeOriginAfter: 2.5,
     san: miss.san,
     from: miss.from,
@@ -453,11 +443,11 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     cutDur: 0.17,
   });
 
-  // Rewind g6 -> g5 (f282..f286)
+  // Rewind g6 -> g5 (f279..f284 in hyper_neon, f282..f286 in replica)
   events.push({
     type: 'rewind',
-    tStart: fToT(anc.rewindStartFrame),
-    tEnd: fToT(anc.rewindEndFrame),
+    tStart: fToT(isHyper ? 279 : anc.rewindStartFrame),
+    tEnd: fToT(isHyper ? 284 : anc.rewindEndFrame),
     from: miss.to,
     to: miss.from,
     piece: miss.piece,
@@ -499,7 +489,13 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     t: dropT,
     tEnd: firstFinT - 0.01,
     badgeSide: flipped ? 'right' : 'left',
-    badgeDelaySec: 0,
+    badgeDelaySec: isHyper ? fToT(3) : 0,
+    ...(isHyper ? {
+      tBadgeEnd: fToT(420),
+      badgeRevealSec: 0.42,
+      badgeFadeOutAt: fToT(414),
+      badgeFadeOutSec: 0.18,
+    } : {}),
     san: br.san,
     from: br.from,
     to: br.to,
@@ -553,9 +549,17 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       },
     ];
 
-  // Finish sequence exact frames: REF-aligned in hyper_neon ([417 gxh6, 431 g6+, 483 Kh8, 503 g7+, 525 Kh7, 537 g8=Q#])
-  const r3FinishFrames = isHyper ? [417, 431, 483, 503, 525, 537] : [417, 431, 483, 505, 526, 538];
+  // Finish sequence exact frames: REF-aligned in hyper_neon ([416 gxh6, 431 g6+, 481 Kh8, 499 g7+, 519 Kh7, 536 g8=Q#])
+  const r3FinishFrames = isHyper ? [416, 431, 481, 499, 519, 536] : [417, 431, 483, 505, 526, 538];
   const finBadgeDelays = [5, 8, 4, 6, 4, 8];
+  const hyperFinMoveDurs = [5, 8, 6, 6, 6, 10];
+  const hyperFinBadgeSides = ['left', 'left', 'left', 'left', 'right', 'left'];
+  const hyperFinBadgeDelays = [0, 20, 3, 2, 2, 3];
+  const hyperFinRevealSecs = [0.34, 0.56, 0.32, 0.46, 0.43, 0.42];
+  const hyperFinFadeOutF = [437, 483, 501, 530, 538, null];
+  const hyperFinFadeOutSecs = [0.50, 0.43, 0.27, 0.30, 0.23, 0.0];
+  const hyperFinBadgeEndF = [453, 497, 510, 540, 546, anc.hardCutFrame];
+
   puzzle.finishMoves.forEach((fm, i) => {
     const fStart = r3FinishFrames[i];
     const ft = fToT(fStart);
@@ -563,7 +567,7 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     const isGreenSlam = i === 1; // g6+
     const isMutedCheck = i === 3; // g7+ warm brownish check fading olive-grey
     const isMate = fm.isCheckmate;
-    const badgeSide = (i === 0 || i === 1 || i === 2) ? 'left' : 'right';
+    const badgeSide = isHyper ? hyperFinBadgeSides[i] : ((i === 0 || i === 1 || i === 2) ? 'left' : 'right');
 
     const ev = {
       type: 'move',
@@ -571,12 +575,18 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       t: ft,
       tMoveDur: fToT(
         isHyper
-          ? (i === 0 ? 7 : isGreenSlam ? 8 : isMate ? 9 : i === 4 ? 7 : 8)
+          ? hyperFinMoveDurs[i]
           : (i === 0 ? 5 : isGreenSlam ? 7 : isMate ? 8 : i === 4 ? 4 : 5)
       ),
-      tBadgeEnd: fToT(i === 3 ? 529 : nextF),
+      tBadgeEnd: isHyper ? fToT(hyperFinBadgeEndF[i]) : fToT(i === 3 ? 529 : nextF),
       badgeSide,
-      badgeDelaySec: isGreenSlam ? fToT(30) : fToT(finBadgeDelays[i]),
+      badgeDelaySec: isHyper ? fToT(hyperFinBadgeDelays[i]) : (isGreenSlam ? fToT(30) : fToT(finBadgeDelays[i])),
+      ...(isHyper ? {
+        badgeRevealSec: hyperFinRevealSecs[i],
+        badgeFadeOutAt: hyperFinFadeOutF[i] != null ? fToT(hyperFinFadeOutF[i]) : null,
+        badgeFadeOutSec: hyperFinFadeOutSecs[i],
+        ...(i === 0 ? { capturePreFadeSec: fToT(5) } : {}),
+      } : {}),
       fadeOriginAfter: isGreenSlam ? 1.5 : isMate ? 0.90 : 0.65,
       hopBounce: fm.piece === 'p' && !isGreenSlam && !isMate,
       mutedCheck: isMutedCheck,
@@ -599,18 +609,34 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
       fenAfter: fm.fenAfter,
     };
 
-    // Exact g6+ white pawn spin track measured from key_poses.jpg (f445..f460)
+    // Exact g6+ white pawn spin track: monotonic accelerating clockwise 360° in hyper_neon (REF exact!)
     if (isGreenSlam) {
-      ev.leapStartOffset = fToT(10);
-      ev.leapEndOffset = fToT(30);
-      ev.leapTrack = [
-        { f: 441, dx: 0, dy: 0, scale: 1.00, rotDeg: 0, ease: 'linear' },
-        { f: 445, dx: 0, dy: -0.02, scale: 1.04, rotDeg: 48, ease: 'cubicOut' },
-        { f: 451, dx: 0, dy: -0.02, scale: 1.08, rotDeg: -105, ease: 'cubicInOut' },
-        { f: 457, dx: 0, dy: 0, scale: 1.12, rotDeg: 38, ease: 'cubicInOut' },
-        { f: 459, dx: 0, dy: 0, scale: 1.16, rotDeg: -58, ease: 'cubicInOut' },
-        { f: 461, dx: 0, dy: 0, scale: 1.00, rotDeg: 0, snap: true },
-      ];
+      if (isHyper) {
+        ev.leapStartOffset = fToT(4); // f435
+        ev.leapEndOffset = fToT(30);  // f461
+        ev.leapTrack = [
+          { f: 435, dx: 0, dy: 0, scale: 1.00, rotDeg: 6, ease: 'linear' },
+          { f: 439, dx: 0, dy: 0, scale: 1.00, rotDeg: 28, ease: 'quadInOut' },
+          { f: 445, dx: 0, dy: 0, scale: 1.02, rotDeg: 52, ease: 'linear' },
+          { f: 449, dx: 0, dy: 0, scale: 1.04, rotDeg: 90, ease: 'linear' },
+          { f: 453, dx: 0, dy: 0, scale: 1.08, rotDeg: 136, ease: 'linear' },
+          { f: 455, dx: 0, dy: 0, scale: 1.10, rotDeg: 164, ease: 'linear' },
+          { f: 457, dx: 0, dy: 0, scale: 1.15, rotDeg: 208, ease: 'linear' },
+          { f: 459, dx: 0, dy: 0, scale: 1.24, rotDeg: 282, ease: 'linear' },
+          { f: 461, dx: 0, dy: 0, scale: 1.00, rotDeg: 360, ease: 'linear' },
+        ];
+      } else {
+        ev.leapStartOffset = fToT(10);
+        ev.leapEndOffset = fToT(30);
+        ev.leapTrack = [
+          { f: 441, dx: 0, dy: 0, scale: 1.00, rotDeg: 0, ease: 'linear' },
+          { f: 445, dx: 0, dy: -0.02, scale: 1.04, rotDeg: 48, ease: 'cubicOut' },
+          { f: 451, dx: 0, dy: -0.02, scale: 1.08, rotDeg: -105, ease: 'cubicInOut' },
+          { f: 457, dx: 0, dy: 0, scale: 1.12, rotDeg: 38, ease: 'cubicInOut' },
+          { f: 459, dx: 0, dy: 0, scale: 1.16, rotDeg: -58, ease: 'cubicInOut' },
+          { f: 461, dx: 0, dy: 0, scale: 1.00, rotDeg: 0, snap: true },
+        ];
+      }
     }
     events.push(ev);
     beatAlignedCues.push({ t: ft, label: isMate ? `mate_${fm.san}` : `finish_${fm.san}` });
@@ -622,13 +648,21 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
         tEnd: dur,
         kingSq: fm.kingInCheckSq,
         kingColor: fm.color === 'w' ? 'b' : 'w',
-        toppleTrack: [
-          { f: 563, rotDeg: 0, scale: 1.00, ease: 'linear' },
-          { f: 567, rotDeg: -58, scale: 0.96, ease: 'cubicOut' },
-          { f: 571, rotDeg: -105, scale: 0.94, ease: 'cubicOut' },
-          { f: 579, rotDeg: -108, scale: 0.94, ease: 'linear' },
-          { f: 600, rotDeg: -108, scale: 0.94, ease: 'linear' },
-        ],
+        toppleTrack: isHyper
+          ? [
+            { f: 563, rotDeg: 0, scale: 1.00, ease: 'linear' },
+            { f: 566, rotDeg: 36, scale: 0.98, ease: 'cubicOut' },
+            { f: 569, rotDeg: 78, scale: 0.95, ease: 'cubicOut' },
+            { f: 573, rotDeg: 95, scale: 0.94, ease: 'cubicOut' },
+            { f: 600, rotDeg: 95, scale: 0.94, ease: 'linear' },
+          ]
+          : [
+            { f: 563, rotDeg: 0, scale: 1.00, ease: 'linear' },
+            { f: 567, rotDeg: -58, scale: 0.96, ease: 'cubicOut' },
+            { f: 571, rotDeg: -105, scale: 0.94, ease: 'cubicOut' },
+            { f: 579, rotDeg: -108, scale: 0.94, ease: 'linear' },
+            { f: 600, rotDeg: -108, scale: 0.94, ease: 'linear' },
+          ],
       });
     }
   });
@@ -650,12 +684,43 @@ function buildRefSyncedScript(args, puzzle, beats, refTrack) {
     blurFramesOut = { ...(refTrack.blurFrames || {}) };
     const cutSet = new Set(hardCutsOut);
 
+    // Patch CV 1-frame camera glitch at f163 (fy jumped 5.69 -> 2.44 -> 5.08)
+    if (cameraFramesOut.length > 165) {
+      const a = cameraFramesOut[162];
+      const b = cameraFramesOut[164];
+      cameraFramesOut[163] = {
+        f: 163,
+        zoom: Number(((a.zoom + b.zoom) * 0.5).toFixed(5)),
+        fx: Number(((a.fx + b.fx) * 0.5).toFixed(5)),
+        fy: Number(((a.fy + b.fy) * 0.5).toFixed(5)),
+        tiltDeg: Number((((a.tiltDeg || 0) + (b.tiltDeg || 0)) * 0.5).toFixed(4)),
+        score: 0,
+        src: 'v4_interp',
+      };
+      cutSet.delete(163);
+      cutSet.delete(164);
+    }
+
     if (cameraFramesOut.length > 320 && blurFramesOut['319']) {
       cameraFramesOut[319] = { f: 319, zoom: 2.34, tiltDeg: -6.1, fx: 6.38, fy: 2.49, score: 0, src: 'v3_interp' };
       delete blurFramesOut['319'];
       cutSet.delete(319);
       cutSet.add(320);
     }
+
+    // Patch CV 1-frame zoom spike at f459 (zoom spiked 1.72 -> 1.99 -> 1.79)
+    if (cameraFramesOut.length > 460) {
+      const a = cameraFramesOut[458];
+      const b = cameraFramesOut[460];
+      cameraFramesOut[459] = {
+        ...cameraFramesOut[459],
+        zoom: Number(((a.zoom + b.zoom) * 0.5).toFixed(4)),
+        fx: Number(((a.fx + b.fx) * 0.5).toFixed(4)),
+        fy: Number(((a.fy + b.fy) * 0.5).toFixed(4)),
+        src: 'v4_interp',
+      };
+    }
+
     if (cameraFramesOut.length > 555 && blurFramesOut['554']) {
       cameraFramesOut[554] = { ...cameraFramesOut[553], f: 554, src: 'v3_interp' };
       delete blurFramesOut['554'];
@@ -745,8 +810,10 @@ function buildAutoScript(args, puzzle, beats) {
     const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt);
 
     events.push({
-      type: 'move', phase: 'prelude', t, tMoveDur: isHyper ? 0.30 : 0.20, tBadgeEnd: tEnd - 0.02,
-      badgeSide: 'right', badgeDelaySec: 0.22,
+      type: 'move', phase: 'prelude', t, tMoveDur: isHyper ? 0.30 : 0.20,
+      tBadgeEnd: isHyper ? Number((tEnd + 0.28).toFixed(4)) : tEnd - 0.02,
+      badgeSide: 'right', badgeDelaySec: isHyper ? 0.14 : 0.22,
+      ...(isHyper ? { badgeRevealSec: 0.48, badgeFadeOutAt: tEnd, badgeFadeOutSec: 0.28 } : {}),
       san: mv.san, from: mv.from, to: mv.to, piece: mv.piece, color: mv.color,
       captured: mv.captured, promotion: mv.promotion, inCheck: mv.inCheck,
       kingInCheckSq: mv.kingInCheckSq, classification: mv.classification,
@@ -760,7 +827,8 @@ function buildAutoScript(args, puzzle, beats) {
   const miss = puzzle.missMove;
   events.push({
     type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: isHyper ? 0.26 : 0.20, tEnd: anc.rewindStart,
-    badgeSide: 'right', badgeDelaySec: 0.30,
+    badgeSide: 'right', badgeDelaySec: isHyper ? 0.14 : 0.30,
+    ...(isHyper ? { badgeRevealSec: 0.48, badgeFadeOutAt: Number((anc.montageStart + 0.45).toFixed(4)), badgeFadeOutSec: 0.30 } : {}),
     san: miss.san, from: miss.from, to: miss.to, piece: miss.piece, color: miss.color,
     captured: miss.captured, promotion: miss.promotion, inCheck: miss.inCheck,
     kingInCheckSq: miss.kingInCheckSq, classification: miss.classification || 'miss',
@@ -788,6 +856,7 @@ function buildAutoScript(args, puzzle, beats) {
   const brShiftY = flipped ? 5.5 : 2.5;
   events.push({
     type: 'brilliantDrop', t: dropT, tEnd: firstFinT - 0.02, badgeSide: flipped ? 'right' : 'left',
+    ...(isHyper ? { badgeDelaySec: 0.10, tBadgeEnd: Number((firstFinT + 0.22).toFixed(4)), badgeRevealSec: 0.44, badgeFadeOutAt: Number((firstFinT - 0.06).toFixed(4)), badgeFadeOutSec: 0.26 } : {}),
     san: br.san, from: br.from, to: br.to, piece: br.piece, color: br.color, captured: br.captured,
     inCheck: br.inCheck, kingInCheckSq: br.kingInCheckSq, corridorSquares: br.corridorSquares || [br.from, br.to],
     fenBefore: br.fenBefore, fenAfter: br.fenAfter, pulseBeats: anc.dropPulseBeats || [],
@@ -815,7 +884,14 @@ function buildAutoScript(args, puzzle, beats) {
     const fPt = sqToBoardXY(fm.to, flipped);
     const isMate = fm.isCheckmate;
     events.push({
-      type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: isHyper ? 0.30 : 0.22, tBadgeEnd: nextT,
+      type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: isHyper ? 0.30 : 0.22,
+      tBadgeEnd: isHyper ? (isMate ? nextT : Number((nextT + 0.28).toFixed(4))) : nextT,
+      ...(isHyper ? {
+        badgeDelaySec: 0.12,
+        badgeRevealSec: 0.44,
+        badgeFadeOutAt: isMate ? null : nextT,
+        badgeFadeOutSec: isMate ? 0.0 : 0.28,
+      } : {}),
       badgeSide: fPt.x >= 6.5 ? 'left' : 'right', san: fm.san, from: fm.from, to: fm.to,
       piece: fm.piece, color: fm.color, captured: fm.captured, promotion: fm.promotion,
       isPromotion: Boolean(fm.isPromotion), promoMorphTime: fm.isPromotion ? (anc.promoMorphTime || ft + 0.5) : null,

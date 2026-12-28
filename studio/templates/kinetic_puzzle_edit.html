@@ -61,9 +61,11 @@ import {
   sampleCameraSmooth,
   evalPieceFlight,
   evalLandingSpring,
+  evalSmoothBadge,
   drawTileRecoilGrid,
 } from '/studio/kinetic_puzzle/smooth_motion.mjs';
 import {
+  initKineticMistakeCache,
   drawKineticMistake,
   drawHeroSanSlams,
   drawMomentumMicroSan,
@@ -597,6 +599,139 @@ import {
     ctx.restore();
   }
 
+  // Hyper-Neon V4: slow silky Chess.com 3D glossy badge (monotonic bloom + spin-in + lead-in halo + smooth spin-out)
+  function smoothBadgePalette(cls) {
+    switch (cls) {
+      case 'best':
+      case 'best_green':
+        return { top: '#86e068', bot: '#4fa63f', glow: '#6be359', soft: 'rgba(104,226,110,0.34)', strong: 'rgba(88,212,90,0.72)', glyph: '★' };
+      case 'great':
+        return { top: '#7b9ad6', bot: '#4c679c', glow: '#8ea8e6', soft: 'rgba(130,158,224,0.36)', strong: 'rgba(123,154,214,0.72)', glyph: '!' };
+      case 'inaccuracy':
+        return { top: '#f4cb42', bot: '#c4921e', glow: '#fae062', soft: 'rgba(248,232,120,0.38)', strong: 'rgba(244,203,66,0.74)', glyph: '?!' };
+      case 'mistake':
+        return { top: '#f2a544', bot: '#c27018', glow: '#f5b056', soft: 'rgba(245,166,69,0.34)', strong: 'rgba(242,165,68,0.68)', glyph: '?' };
+      case 'miss':
+        return { top: '#e05158', bot: '#a02a30', glow: '#ef6a70', soft: 'rgba(242,130,136,0.40)', strong: 'rgba(224,81,88,0.72)', glyph: '×' };
+      case 'brilliant':
+        return { top: '#32dbd4', bot: '#169492', glow: '#4aeae4', soft: 'rgba(50,219,212,0.34)', strong: 'rgba(50,219,212,0.78)', glyph: '!!' };
+      case 'forced':
+        return { top: '#9aa89b', bot: '#6a786c', glow: '#aebbae', soft: 'rgba(154,168,155,0.26)', strong: 'rgba(154,168,155,0.54)', glyph: '→' };
+      default:
+        return { top: '#86e068', bot: '#4fa63f', glow: '#6be359', soft: 'rgba(104,226,110,0.34)', strong: 'rgba(88,212,90,0.72)', glyph: '★' };
+    }
+  }
+
+  function drawSmoothBadge(ctx, sq, cls, age, pulseBoost = 0, sideOverride = null, delaySec = 0, revealSec = 0.54, fadeOutAge = null, fadeOutSec = 0.34) {
+    const adjAge = age - delaySec;
+    const anim = evalSmoothBadge(adjAge, fadeOutAge, { revealSec, fadeOutSec });
+    if (!anim.visible) return;
+
+    const palB = smoothBadgePalette(cls);
+    const p = sqToBoardXY(sq);
+    const placeLeft = sideOverride ? (sideOverride === 'left') : (p.bx >= 7);
+    const cx = placeLeft ? (p.bx * TILE + TILE * 0.04) : ((p.bx + 1) * TILE - TILE * 0.04);
+    const cy = p.by * TILE + TILE * 0.04;
+    const r = TILE * (cls === 'miss' || cls === 'brilliant' ? 0.222 : 0.202);
+
+    // Single sleek glowing concentric halo ring leading badge bloom (NO 4 flying dots, NO radar strobe!)
+    const breath = 1.0 + 0.035 * Math.sin(Math.max(0, adjAge) * 3.8) + pulseBoost * 0.20;
+    const ringR = r * anim.ringScale * breath;
+    if (anim.ringAlpha > 0.01 && ringR > 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.fillStyle = palB.glow;
+      ctx.globalAlpha = anim.ringAlpha * 0.16;
+      ctx.fill();
+      ctx.strokeStyle = palB.glow;
+      ctx.globalAlpha = anim.ringAlpha;
+      ctx.lineWidth = cls === 'brilliant' ? 2.6 : 1.9;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3D glossy beveled Chess.com badge core
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(anim.scale, anim.scale);
+    ctx.rotate(anim.rotRad);
+    ctx.globalAlpha *= anim.alpha;
+
+    ctx.shadowColor = cls === 'brilliant' ? palB.glow : 'rgba(0,0,0,0.34)';
+    ctx.shadowBlur = cls === 'brilliant' ? 16 : 8;
+    ctx.shadowOffsetY = 2;
+
+    const grad = ctx.createLinearGradient(0, -r, 0, r);
+    grad.addColorStop(0, palB.top);
+    grad.addColorStop(1, palB.bot);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Subtle bottom dark rim arc + crisp top specular sheen
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1.2, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(0, -r, 0, -r * 0.05);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = sheen;
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.34, r * 0.78, r * 0.46, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp white glyph
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (cls === 'best' || cls === 'best_green') {
+      ctx.beginPath();
+      for (let s = 0; s < 10; s++) {
+        const ang = -Math.PI / 2 + s * (Math.PI / 5);
+        const rad = s % 2 === 0 ? r * 0.58 : r * 0.26;
+        const sx = Math.cos(ang) * rad, sy = Math.sin(ang) * rad;
+        if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (cls === 'forced') {
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.40, 0); ctx.lineTo(r * 0.36, 0);
+      ctx.moveTo(r * 0.06, -r * 0.30); ctx.lineTo(r * 0.38, 0); ctx.lineTo(r * 0.06, r * 0.30);
+      ctx.stroke();
+    } else if (cls === 'miss') {
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      const d = r * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(-d, -d); ctx.lineTo(d, d);
+      ctx.moveTo(d, -d); ctx.lineTo(-d, d);
+      ctx.stroke();
+    } else {
+      ctx.font = `800 ${Math.round(r * (palB.glyph.length > 1 ? 1.06 : 1.38))}px "LocalInter", sans-serif`;
+      ctx.fillText(palB.glyph, 0, 1);
+    }
+    ctx.restore();
+  }
+
   function renderFrameTo(targetCtx, t) {
     const fFloat = t * FPS;
     const pal = getPal();
@@ -625,7 +760,9 @@ import {
     let activeMove = null;
     let activeMoveP = 1;
     let activeBadge = null;
+    const activeBadges = [];
     let capturedFade = null;
+    let capturePreFade = null;
     let windupEv = null;
     let montageEv = null;
     let toppleEv = null;
@@ -637,8 +774,33 @@ import {
     let pulseBoost = 0;
     let leapEv = null;
 
+    const pushHyperBadge = (ev, bCls, dt, endT) => {
+      if (!IS_HYPER || t < ev.t || t > endT) return;
+      const fadeOutSec = ev.badgeFadeOutSec ?? 0.30;
+      const fadeOutAge = (ev.badgeFadeOutAt != null && t >= ev.badgeFadeOutAt) ? (t - ev.badgeFadeOutAt) : null;
+      const fadeIn = clamp(dt / 0.12, 0.15, 1.0);
+      const fadeOut = (fadeOutAge != null && fadeOutSec > 0) ? clamp(1 - fadeOutAge / fadeOutSec, 0, 1) : 1.0;
+      activeBadges.push({
+        sq: ev.to, cls: bCls, age: dt, from: ev.from, to: ev.to,
+        side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
+        revealSec: ev.badgeRevealSec ?? 0.54,
+        fadeOutAge, fadeOutSec,
+        hlAlpha: fadeIn * fadeOut,
+        highlightFadeInSec: ev.highlightFadeInSec || 0,
+        suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
+        fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
+      });
+    };
+
     for (const ev of SCRIPT.events) {
       if (ev.type === 'move') {
+        if (IS_HYPER && ev.capturePreFadeSec && ev.captured && t >= ev.t - ev.capturePreFadeSec && t < ev.t) {
+          const p = clamp((t - (ev.t - ev.capturePreFadeSec)) / ev.capturePreFadeSec, 0, 1);
+          const preMap = parseFenMap(ev.fenBefore);
+          if (preMap[ev.to]) {
+            capturePreFade = { sq: ev.to, code: preMap[ev.to], p };
+          }
+        }
         if (t >= ev.t) {
           const dt = t - ev.t;
           if (dt < ev.tMoveDur) {
@@ -659,7 +821,8 @@ import {
               capturedFade = { sq: ev.to, code: prevP[ev.to], p: clamp((dt - ev.tMoveDur) / 0.14, 0, 1), post: true };
             }
           }
-          if (t <= (ev.tBadgeEnd ?? 999)) {
+          const badgeEndT = ev.tBadgeEnd ?? 999;
+          if (t <= badgeEndT) {
             let bCls = ev.classification;
             if (ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime) bCls = 'best_green';
             activeBadge = {
@@ -669,6 +832,7 @@ import {
               suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
               fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
             };
+            pushHyperBadge(ev, bCls, dt, badgeEndT);
           }
           if (ev.leapTrack && t >= ev.t + (ev.leapStartOffset || 0) && t <= ev.t + (ev.leapEndOffset || 0.95)) {
             leapEv = ev;
@@ -712,6 +876,7 @@ import {
             side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
             fadeOriginAfter: ev.fadeOriginAfter ?? 2.5,
           };
+          pushHyperBadge(ev, ev.classification, dt, ev.tBadgeEnd ?? ev.tEnd);
           if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; checkMuted = false; }
         }
       } else if (ev.type === 'mistakeMontage') {
@@ -755,6 +920,9 @@ import {
               }
               checkAge = ageRef;
             }
+          }
+          if (IS_HYPER && t <= (ev.tBadgeEnd ?? ev.tEnd)) {
+            pushHyperBadge(ev, 'brilliant', dt, ev.tBadgeEnd ?? ev.tEnd);
           }
         }
       } else if (ev.type === 'kingTopple') {
@@ -810,8 +978,32 @@ import {
       }
     }
 
-    // Active move highlights (origin fades gently like REF, opening e3 fades in over f0..f10!)
-    if (activeBadge) {
+    // Active move highlights (IS_HYPER fades overlapping move highlights smoothly; replica keeps original exact behavior)
+    if (IS_HYPER && activeBadges.length > 0) {
+      for (const b of activeBadges) {
+        if (b.hlAlpha <= 0.01) continue;
+        const st = clsStyle(b.cls);
+        const isBr = b.cls === 'brilliant';
+        const isBest = b.cls === 'best' || b.cls === 'best_green';
+        const isMissFade = montageEv ? clamp(1 - (t - montageEv.tStart) / 0.14, 0.35, 1) : 1.0;
+        const openFade = b.highlightFadeInSec ? clamp(b.age / b.highlightFadeInSec, 0.16, 1.0) : 1.0;
+        if (!isBr && !b.suppressFromGlow) {
+          const origA = clamp(1 - b.age / (b.fadeOriginAfter || 0.72), 0.14, 0.65) * isMissFade * openFade * b.hlAlpha;
+          bCtx.save();
+          bCtx.globalAlpha = origA;
+          drawGlowSquare(bCtx, b.from, st.soft, st.glow, 8);
+          bCtx.restore();
+        }
+        bCtx.save();
+        let destFade = openFade * b.hlAlpha;
+        if (montageEv && montageEv.tEnd - t < 0.25) {
+          destFade *= clamp((montageEv.tEnd - t) / 0.25, 0.18, 1.0);
+        }
+        bCtx.globalAlpha = destFade;
+        drawGlowSquare(bCtx, b.to, st.strong, st.glow, isBest ? 34 : (isBr ? 32 : 20));
+        bCtx.restore();
+      }
+    } else if (activeBadge) {
       const st = clsStyle(activeBadge.cls);
       const isBr = activeBadge.cls === 'brilliant';
       const isBest = activeBadge.cls === 'best' || activeBadge.cls === 'best_green';
@@ -871,7 +1063,19 @@ import {
     const pSz = TILE * PIECE_DRAW_SCALE;
     const pOff = -pSz * 0.5;
 
-    // Captured piece spinning fade
+    // Captured piece spinning fade + early capture pre-fade (e.g. gxh6 Rook f415..f416)
+    if (capturePreFade && capturePreFade.code && PIECE_IMGS[capturePreFade.code]) {
+      const cp = sqToBoardXY(capturePreFade.sq);
+      const pr = capturePreFade.p;
+      bCtx.save();
+      bCtx.translate(cp.cx, cp.cy);
+      bCtx.rotate((-26 * pr) * Math.PI / 180);
+      const sc = lerp(1.0, 0.55, pr);
+      bCtx.scale(sc, sc);
+      bCtx.globalAlpha = lerp(1.0, 0.72, pr);
+      bCtx.drawImage(PIECE_IMGS[capturePreFade.code], pOff, pOff, pSz, pSz);
+      bCtx.restore();
+    }
     if (capturedFade && capturedFade.code && PIECE_IMGS[capturedFade.code]) {
       const cp = sqToBoardXY(capturedFade.sq);
       const fade = capturedFade.post ? (1 - capturedFade.p) : (1 - capturedFade.p * 0.5);
@@ -890,7 +1094,7 @@ import {
       : null;
     const windupCode = windupEv ? (windupEv.color + windupEv.piece.toUpperCase()) : null;
 
-    // Hyper-Neon V3: detect freshly landed piece for short silky landing cushion
+    // Hyper-Neon V4: detect freshly landed major piece for subtle landing cushion
     let lastLanded = null;
     if (IS_HYPER) {
       for (const ev of SCRIPT.events) {
@@ -914,6 +1118,7 @@ import {
     for (const [sq, code] of Object.entries(activePieces)) {
       if (activeMove && sq === activeMove.from) continue;
       if (windupEv && sq === windupEv.from) continue;
+      if (capturePreFade && sq === capturePreFade.sq) continue;
       const img = PIECE_IMGS[code];
       if (!img) continue;
       const p = sqToBoardXY(sq);
@@ -988,37 +1193,64 @@ import {
         const fl = evalPieceFlight(p0, p1, activeMoveP, {
           isDrop: Boolean(activeMove.isDropSlam),
           isRewind: Boolean(activeMove.isRewind),
+          isPawn: activeMove.piece === 'p',
         });
-        // Detached soft ground shadow staying on the board surface during Z-lift arc
-        bCtx.save();
-        bCtx.fillStyle = `rgba(0, 0, 0, ${fl.shadowAlpha.toFixed(3)})`;
-        bCtx.beginPath();
-        bCtx.ellipse(fl.x, fl.y + TILE * 0.27, TILE * 0.30 * fl.shadowScale, TILE * 0.12 * fl.shadowScale, 0, 0, Math.PI * 2);
-        bCtx.fill();
-        bCtx.restore();
 
-        // 5-sample velocity smear after-image echoes
+        let extraRotRad = 0;
+        let extraScale = 1.0;
+        if (activeMove.leapTrack && t >= activeMove.t + (activeMove.leapStartOffset || 0)) {
+          const lk = sampleTrack(activeMove.leapTrack, fFloat);
+          extraRotRad = (lk.rotDeg || 0) * Math.PI / 180;
+          extraScale = lk.scale || 1.0;
+        }
+
+        // Detached soft ground shadow ONLY on brilliant drop slam (zero sticker oval under normal pawns/kings!)
+        if (activeMove.isDropSlam && fl.shadowAlpha > 0.01) {
+          bCtx.save();
+          bCtx.fillStyle = `rgba(0, 0, 0, ${fl.shadowAlpha.toFixed(3)})`;
+          bCtx.beginPath();
+          bCtx.ellipse(fl.x, fl.y + TILE * 0.27, TILE * 0.30 * fl.shadowScale, TILE * 0.12 * fl.shadowScale, 0, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        }
+
+        // Subtle close 3-sample velocity smear echoes
         for (const gh of fl.ghosts) {
           bCtx.save();
           bCtx.globalAlpha = gh.alpha;
           bCtx.translate(gh.x, gh.y);
-          bCtx.rotate(gh.rotRad);
-          bCtx.scale(gh.scaleX, gh.scaleY);
+          bCtx.rotate(gh.rotRad + extraRotRad);
+          bCtx.scale(gh.scaleX * extraScale, gh.scaleY * extraScale);
           bCtx.shadowColor = activeMove.isDropSlam ? '#00F5FF' : phase.accent;
-          bCtx.shadowBlur = 12;
+          bCtx.shadowBlur = 10;
           bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
           bCtx.restore();
         }
 
-        // Primary hero piece lifted along arc with velocity lean & directional squash/stretch
+        // Primary hero piece (with smooth pawn -> Queen crossfade on e2->e1=Q when activeMoveP >= 0.72)
+        const promoCode = (activeMove.promotion && !activeMove.promoMorphTime)
+          ? (activeMove.color.toUpperCase() === 'W' ? 'w' : 'b') + activeMove.promotion.toUpperCase()
+          : null;
+        const doCrossfade = Boolean(promoCode && PIECE_IMGS[promoCode] && activeMoveP >= 0.72);
+
         bCtx.save();
         bCtx.translate(fl.x, fl.y - fl.liftPx);
-        bCtx.rotate(fl.rotRad);
-        bCtx.scale(fl.scaleX, fl.scaleY);
+        bCtx.rotate(fl.rotRad + extraRotRad);
+        bCtx.scale(fl.scaleX * extraScale, fl.scaleY * extraScale);
         bCtx.shadowColor = activeMove.isDropSlam ? '#00F5FF' : (mps ? mps.color : 'rgba(0,0,0,0.34)');
-        bCtx.shadowBlur = activeMove.isDropSlam ? 24 : (mps ? Math.max(mps.blur, 10) : 9);
-        bCtx.shadowOffsetY = mps ? mps.offsetY : 4;
-        bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+        bCtx.shadowBlur = activeMove.isDropSlam ? 24 : (mps ? Math.max(mps.blur, 8) : 6);
+        bCtx.shadowOffsetY = mps ? mps.offsetY : 3;
+        if (doCrossfade) {
+          const cross = clamp((activeMoveP - 0.72) / 0.28, 0, 1);
+          const qSc = lerp(0.92, 1.0, cross);
+          bCtx.globalAlpha = 1 - cross;
+          bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+          bCtx.globalAlpha = cross;
+          bCtx.scale(qSc, qSc);
+          bCtx.drawImage(PIECE_IMGS[promoCode], pOff, pOff, pSz, pSz);
+        } else {
+          bCtx.drawImage(PIECE_IMGS[drawMovingCode], pOff, pOff, pSz, pSz);
+        }
         bCtx.restore();
       } else {
         const easeFn = activeMove.isRewind ? EASES.backOut : activeMove.isDropSlam ? EASES.snap : EASES.cubicOut;
@@ -1073,10 +1305,18 @@ import {
     }
 
     if (IS_HYPER) {
-      drawOverPieceVfx(bCtx, { t, TILE, sqToBoardXY, script: SCRIPT, leapEv });
+      drawOverPieceVfx(bCtx, { t, TILE, sqToBoardXY, script: SCRIPT, leapEv, checkSq });
     }
 
-    if (activeBadge && !montageEv) {
+    if (IS_HYPER) {
+      for (const b of activeBadges) {
+        drawSmoothBadge(
+          bCtx, b.sq, b.cls, b.age,
+          b.cls === 'brilliant' ? pulseBoost : 0,
+          b.side, b.delaySec, b.revealSec, b.fadeOutAge, b.fadeOutSec
+        );
+      }
+    } else if (activeBadge && !montageEv) {
       drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, pulseBoost, activeBadge.side, activeBadge.delaySec);
     } else if (activeBadge && montageEv) {
       bCtx.save();
@@ -1300,7 +1540,12 @@ import {
       }
     }));
 
-    MISTAKE_CANVASES = buildMistakeCanvases(script.puzzle?.keyword || 'Mistake');
+    if (IS_HYPER) {
+      MISTAKE_CANVASES = [];
+      initKineticMistakeCache(W, H, script.puzzle?.keyword || 'Mistake');
+    } else {
+      MISTAKE_CANVASES = buildMistakeCanvases(script.puzzle?.keyword || 'Mistake');
+    }
     renderFrameTo(outCtx, 0);
     return { ready: true, width: W, height: H, fps: FPS, pieceSet: PIECE_SET, style: script.meta?.style || 'replica' };
   };

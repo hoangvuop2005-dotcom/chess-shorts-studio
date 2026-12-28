@@ -1,12 +1,11 @@
 /**
  * studio/kinetic_puzzle/smooth_motion.mjs
  *
- * Deterministic silky-smooth chess kinematics for Hyper-Neon V3:
+ * Deterministic silky-smooth chess kinematics & badge curves for Hyper-Neon V4:
  *   - 4-point Catmull-Rom spline camera smoothing (preserves hard cuts cleanly)
- *   - Smooth gliding curve (blended cubic ease-in-out / ease-out) — ZERO freeze,
- *     ZERO backward anticipation jerk, ZERO 1-frame teleport
- *   - Subtle hover lift, gentle velocity lean, close 4-ghost optical smear trail
- *   - Short silky landing cushion
+ *   - Alight Motion cubicBezier(0.36, 0.0, 0.18, 1.0) glide curve for pieces
+ *   - Clean plane glides for normal pawns/kings (no floating arc, no oval sticker)
+ *   - Slow, silky monotonic badge bloom + spin-in + lead-in halo + smooth spin-out
  * Zero Math.random() calls — 100% deterministic across parallel Chromium workers.
  */
 
@@ -65,8 +64,35 @@ export function sampleCameraSmooth(cameraFrames, t, fps, hardCutSet) {
   };
 }
 
-function easeInOutCubic(c) {
-  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+/**
+ * Exact 1D cubic Bezier easing solver via 5-iteration Newton-Raphson (with safe clamp).
+ */
+export function cubicBezier(x1, y1, x2, y2, s) {
+  const x = clamp(s, 0, 1);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+
+  const sampleX = (u) => ((ax * u + bx) * u + cx) * u;
+  const sampleDX = (u) => (3 * ax * u + 2 * bx) * u + cx;
+  const sampleY = (u) => ((ay * u + by) * u + cy) * u;
+
+  let u = x;
+  for (let i = 0; i < 5; i++) {
+    const err = sampleX(u) - x;
+    const dx = sampleDX(u);
+    if (Math.abs(err) < 1e-5) break;
+    if (Math.abs(dx) < 1e-5) break;
+    u = clamp(u - err / dx, 0, 1);
+  }
+  return sampleY(u);
 }
 
 function easeOutCubic(c) {
@@ -74,17 +100,16 @@ function easeOutCubic(c) {
 }
 
 /**
- * Silky cinematic glide curve: advances steadily ~15-20% per frame across an 8-frame move
- * and settles gently into the target square (ZERO freeze, ZERO backward pull, ZERO snap-teleport).
+ * Alight Motion smooth S-curve glide: gentle launch, smooth cruise, long silky settle.
  */
 function smoothGlide(s) {
-  const c = clamp(s, 0, 1);
-  return 0.42 * easeInOutCubic(c) + 0.58 * easeOutCubic(c);
+  return cubicBezier(0.36, 0.0, 0.18, 1.0, clamp(s, 0, 1));
 }
 
 function sampleSinglePose(p0, p1, rawP, opts) {
   const isDrop = Boolean(opts.isDrop);
   const isRewind = Boolean(opts.isRewind);
+  const isPawn = Boolean(opts.isPawn);
   const dx = p1.cx - p0.cx;
   const dy = p1.cy - p0.cy;
   const dist = Math.max(1, Math.hypot(dx, dy));
@@ -101,38 +126,56 @@ function sampleSinglePose(p0, p1, rawP, opts) {
   const du = Math.max(0, (u1 - u0) / Math.max(1e-4, s1 - s0));
   const speedNorm = clamp(du / 1.95, 0, 1);
 
-  const arcMax = isDrop ? 12 : (isRewind ? 4 : 4.5);
-  const liftPx = Math.sin(u * Math.PI) * arcMax;
-  const leanDeg = clamp((dx / dist) * speedNorm * 4.5, -5, 5) + (isDrop ? (1 - u) * 14 : 0);
+  if (isDrop) {
+    const arcMax = 10;
+    const liftPx = Math.sin(u * Math.PI) * arcMax;
+    const leanDeg = clamp((dx / dist) * speedNorm * 4.5, -5, 5) + (1 - u) * 14;
+    return {
+      x: lerp(p0.cx, p1.cx, u),
+      y: lerp(p0.cy, p1.cy, u),
+      liftPx,
+      scaleX: 1 + 0.05 * speedNorm,
+      scaleY: 1 - 0.03 * speedNorm,
+      rotRad: (leanDeg * Math.PI) / 180,
+      flightAngle,
+      stretch: 1 + speedNorm * 0.07,
+      squash: 1 - speedNorm * 0.02,
+      speedNorm,
+      shadowScale: lerp(1.0, 0.86, liftPx / arcMax),
+      shadowAlpha: lerp(0.26, 0.14, liftPx / arcMax),
+    };
+  }
 
+  // Normal glides & rewinds stay flat and crisp on the board plane (zero detached oval sticker!)
+  const leanDeg = (isRewind || isPawn) ? 0 : clamp((dx / dist) * speedNorm * 2.5, -2.5, 2.5);
   return {
     x: lerp(p0.cx, p1.cx, u),
     y: lerp(p0.cy, p1.cy, u),
-    liftPx,
-    scaleX: 1 + (isDrop ? 0.06 : 0.03) * speedNorm,
-    scaleY: 1 - (isDrop ? 0.04 : 0.02) * speedNorm,
+    liftPx: 0,
+    scaleX: 1,
+    scaleY: 1,
     rotRad: (leanDeg * Math.PI) / 180,
     flightAngle,
-    stretch: 1 + speedNorm * (isDrop ? 0.08 : 0.04),
-    squash: 1 - speedNorm * 0.02,
+    stretch: 1,
+    squash: 1,
     speedNorm,
-    shadowScale: lerp(1.0, 0.86, liftPx / Math.max(1, arcMax)),
-    shadowAlpha: lerp(0.26, 0.14, liftPx / Math.max(1, arcMax)),
+    shadowScale: 1,
+    shadowAlpha: 0,
   };
 }
 
 /**
- * Evaluates silky piece flight + close 4-sample optical smear trail.
+ * Evaluates silky piece flight + subtle close 3-sample optical smear trail.
  */
 export function evalPieceFlight(p0, p1, rawP, opts = {}) {
   const p = clamp(rawP, 0, 1);
   const cur = sampleSinglePose(p0, p1, p, opts);
   const ghosts = [];
 
-  if (cur.speedNorm > 0.16) {
-    const count = 4;
+  if (cur.speedNorm > 0.22) {
+    const count = 3;
     for (let i = count; i >= 1; i--) {
-      const gp = p - i * 0.026;
+      const gp = p - i * 0.022;
       if (gp <= 0.01) continue;
       const gPose = sampleSinglePose(p0, p1, gp, opts);
       const fade = 1 - i / (count + 1);
@@ -142,7 +185,7 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
         scaleX: gPose.scaleX,
         scaleY: gPose.scaleY,
         rotRad: gPose.rotRad,
-        alpha: fade * fade * 0.24 * cur.speedNorm,
+        alpha: fade * fade * 0.16 * cur.speedNorm,
       });
     }
   }
@@ -151,19 +194,19 @@ export function evalPieceFlight(p0, p1, rawP, opts = {}) {
 }
 
 /**
- * Short, silky landing cushion (subtle squash/rebound, zero jarring wobble).
+ * Subtle landing cushion strictly for major hero impacts (brilliantDrop / promotion).
+ * Regular pawn and king glides settle dead-clean with zero wobble.
  */
 export function evalLandingSpring(postLandSec, opts = {}) {
-  if (postLandSec < 0 || postLandSec > 0.18) {
+  if (!opts.isBig || postLandSec < 0 || postLandSec > 0.18) {
     return { active: false, scaleX: 1, scaleY: 1, rotOffset: 0, tileRecoilScale: 1, rippleProgress: -1 };
   }
   const dt = clamp(postLandSec, 0, 0.18);
-  const amp = opts.isBig ? 1.25 : 1.0;
-  const imp = Math.exp(-19 * dt) * Math.cos(24 * dt) * amp;
+  const imp = Math.exp(-19 * dt) * Math.cos(24 * dt) * 1.15;
   return {
     active: true,
-    scaleX: 1 + 0.048 * imp,
-    scaleY: 1 - 0.045 * imp,
+    scaleX: 1 + 0.045 * imp,
+    scaleY: 1 - 0.042 * imp,
     rotOffset: 0,
     tileRecoilScale: 1,
     rippleProgress: dt / 0.18,
@@ -171,7 +214,41 @@ export function evalLandingSpring(postLandSec, opts = {}) {
 }
 
 /**
- * Kept as a clean no-op in Hyper-Neon V3 to preserve module export compatibility
- * without flashing 4-square borders around every move.
+ * Slow, silky Chess.com classification badge curve matching REF:
+ *   - Monotonic ease-out bloom scale 0 -> 1 (~16f / 0.54s, ZERO backOut snap/overshoot)
+ *   - Clockwise spin-in -135° -> 0°
+ *   - Lead-in glowing halo ring expands gently ahead of badge core
+ *   - Overlapping smooth fade + clockwise spin-out exit
+ */
+export function evalSmoothBadge(adjAge, fadeOutAge = null, opts = {}) {
+  const revealSec = Math.max(0.05, opts.revealSec ?? 0.54);
+  const fadeOutSec = Math.max(0.05, opts.fadeOutSec ?? 0.34);
+  if (adjAge < 0) return { visible: false };
+
+  const rp = clamp(adjAge / revealSec, 0, 1);
+  let scale = 1 - Math.pow(1 - rp, 2.75);
+  let rotRad = (-135 * Math.PI / 180) * Math.pow(1 - rp, 2.35);
+  let alpha = clamp(adjAge / Math.min(0.14, revealSec * 0.32), 0, 1);
+
+  const ringP = clamp(adjAge / Math.min(0.36, revealSec * 0.72), 0, 1);
+  let ringScale = lerp(0.38, 1.30, 1 - Math.pow(1 - ringP, 2.5));
+  let ringAlpha = clamp(adjAge / 0.08, 0, 1) * lerp(0.72, 0.50, ringP);
+
+  if (fadeOutAge != null && fadeOutAge >= 0) {
+    const ep = clamp(fadeOutAge / fadeOutSec, 0, 1);
+    if (ep >= 1) return { visible: false };
+    const exitEase = ep * ep * (3 - 2 * ep);
+    scale *= (1 - exitEase);
+    rotRad += (85 * Math.PI / 180) * exitEase;
+    alpha *= (1 - exitEase);
+    ringAlpha *= (1 - exitEase);
+    ringScale *= lerp(1.0, 0.45, exitEase);
+  }
+
+  return { visible: true, scale, rotRad, alpha, ringScale, ringAlpha, revealP: rp };
+}
+
+/**
+ * Kept as a clean no-op in Hyper-Neon V4 to preserve module export compatibility.
  */
 export function drawTileRecoilGrid() {}

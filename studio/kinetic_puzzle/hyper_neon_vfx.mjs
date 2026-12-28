@@ -472,35 +472,25 @@ export function drawUnderPieceVfx(ctx, state) {
     ctx.restore();
   }
 
-  // Piece flight comet trail
-  if (activeMove && activeMove.from && activeMove.to) {
+  // Piece flight comet trail strictly on brilliant drop slam (clean glides on normal pawns/kings)
+  if (activeMove && activeMove.isDropSlam && activeMove.from && activeMove.to) {
     const p0 = sqToBoardXY(activeMove.from);
     const p1 = sqToBoardXY(activeMove.to);
     const col = getMoveGlowColor(activeMove, phase);
     drawMotionTrail(ctx, p0.cx, p0.cy, p1.cx, p1.cy, clamp(activeMoveP, 0.02, 0.99), col, {
-      width: activeMove.isDropSlam ? 34 : 22,
+      width: 34,
     });
   }
 
-  // Expanding shockwave ripple rings on piece landings and promotion morphs
+  // Expanding shockwave ripple rings strictly on hero impacts (brilliantDrop + promotion morphs)
   for (const ev of (script.events || [])) {
-    if (ev.type === 'move' || ev.type === 'miss' || ev.type === 'brilliantDrop') {
-      const landT = ev.type === 'brilliantDrop' ? ev.t : ev.t + (ev.tMoveDur || 0.16);
-      const dt = t - landT;
+    if (ev.type === 'brilliantDrop') {
+      const dt = t - ev.t;
       if (dt >= 0 && dt <= 0.40 && ev.to) {
         const p = sqToBoardXY(ev.to);
-        const isBig = ev.type === 'brilliantDrop' || ev.isPromotion;
-        drawRippleRing(ctx, p.cx, p.cy, dt / 0.40, isBig ? TILE * 1.45 : TILE * 0.95, getMoveGlowColor(ev, phase), isBig ? 9 : 6);
+        drawRippleRing(ctx, p.cx, p.cy, dt / 0.40, TILE * 1.45, getMoveGlowColor(ev, phase), 9);
       }
-      if (ev.isPromotion && ev.promoMorphTime) {
-        const mt = t - ev.promoMorphTime;
-        if (mt >= 0 && mt <= 0.48) {
-          const p = sqToBoardXY(ev.to);
-          drawRippleRing(ctx, p.cx, p.cy, mt / 0.48, TILE * 1.85, ev.isCheckmate ? '#FFD700' : '#00F5FF', 10);
-        }
-      }
-      // Re-pulse ring on brilliantDrop beat slams
-      if (ev.type === 'brilliantDrop' && Array.isArray(ev.pulseBeats)) {
+      if (Array.isArray(ev.pulseBeats)) {
         for (const bt of ev.pulseBeats) {
           const bdt = t - bt;
           if (bdt >= 0 && bdt <= 0.34) {
@@ -508,6 +498,12 @@ export function drawUnderPieceVfx(ctx, state) {
             drawRippleRing(ctx, p.cx, p.cy, bdt / 0.34, TILE * 1.55, '#00F5FF', 8);
           }
         }
+      }
+    } else if (ev.type === 'move' && ev.isPromotion && ev.promoMorphTime) {
+      const mt = t - ev.promoMorphTime;
+      if (mt >= 0 && mt <= 0.48 && ev.to) {
+        const p = sqToBoardXY(ev.to);
+        drawRippleRing(ctx, p.cx, p.cy, mt / 0.48, TILE * 1.85, ev.isCheckmate ? '#FFD700' : '#00F5FF', 10);
       }
     }
   }
@@ -517,7 +513,7 @@ export function drawUnderPieceVfx(ctx, state) {
  * Board-space OVER-piece VFX: orbiting electric auras on hero pieces + pin/check laser beam.
  */
 export function drawOverPieceVfx(ctx, state) {
-  const { t, TILE, sqToBoardXY, script, leapEv } = state;
+  const { t, TILE, sqToBoardXY, script, leapEv, checkSq } = state;
 
   // Orbiting electric aura on Brilliant Rook while active
   for (const ev of (script.events || [])) {
@@ -537,7 +533,7 @@ export function drawOverPieceVfx(ctx, state) {
         drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#FF2E54', { width: 6.5, alpha: 0.72, mx: pk.cx, my: pk.cy });
       }
     }
-    if (ev.type === 'move' && ev.mutedCheck && ev.inCheck && ev.kingInCheckSq && t >= ev.t + 0.08 && t <= (ev.tBadgeEnd ?? ev.t + 0.7)) {
+    if (ev.type === 'move' && ev.mutedCheck && ev.inCheck && ev.kingInCheckSq && checkSq === ev.kingInCheckSq && t >= ev.t + 0.08 && t <= (ev.tBadgeEnd ?? ev.t + 0.7)) {
       const p = sqToBoardXY(ev.to);
       const pk = sqToBoardXY(ev.kingInCheckSq);
       drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#FF7A00', { width: 4.5, alpha: 0.52 });
