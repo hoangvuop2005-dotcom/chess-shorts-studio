@@ -96,14 +96,14 @@ export function cubicBezier(x1, y1, x2, y2, s) {
 }
 
 function easeInOutSmooth(c) {
-  return cubicBezier(0.42, 0.0, 0.22, 1.0, clamp(c, 0, 1));
+  return 0.5 - 0.5 * Math.cos(Math.PI * clamp(c, 0, 1));
 }
 
 /**
- * Silky unhurried S-curve glide: smooth acceleration from rest, even cruise, soft settle (zero teleport jump!).
+ * Silky unhurried cosine S-curve glide: smooth acceleration from rest, even cruise, soft settle (zero mid-glide jump!).
  */
 function smoothGlide(s) {
-  return cubicBezier(0.42, 0.0, 0.22, 1.0, clamp(s, 0, 1));
+  return 0.5 - 0.5 * Math.cos(Math.PI * clamp(s, 0, 1));
 }
 
 function sampleSinglePose(p0, p1, rawP, opts) {

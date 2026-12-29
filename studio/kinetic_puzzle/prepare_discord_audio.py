@@ -107,6 +107,11 @@ def main():
     ap.add_argument("--target-lufs", type=float, default=-14.0)
     ap.add_argument("--max-true-peak-db", type=float, default=-1.5)
     ap.add_argument("--drop-sec", type=float, default=8.9060)
+    ap.add_argument(
+        "--flat-dynamics",
+        action="store_true",
+        help="Preserve natural source dynamics (skip build_gain_envelope; only 15ms fade-in, 420ms cosine fade-out, linear LUFS norm).",
+    )
     args = ap.parse_args()
 
     y, sr = decode_to_f64_stereo(args.in_audio, sr=48000)
@@ -118,15 +123,17 @@ def main():
 
     clip = y[i0:i1].copy()
 
-    # Musical dynamic drop automation
-    env = build_gain_envelope(len(clip), sr, args.drop_sec)
-    clip *= env
+    # Optional dynamic drop automation (disabled under --flat-dynamics to preserve raw song contrast)
+    if not args.flat_dynamics:
+        env = build_gain_envelope(len(clip), sr, args.drop_sec)
+        clip *= env
 
-    # 15ms linear fade-in + 550ms cosine fade-out
+    # 15ms linear fade-in + cosine fade-out (420ms flat-dynamics, 550ms legacy)
     fi_n = min(len(clip), int(round(0.015 * sr)))
     if fi_n > 0:
         clip[:fi_n] *= np.linspace(0.0, 1.0, fi_n, endpoint=True)[:, None]
-    fo_n = min(len(clip), int(round(0.550 * sr)))
+    fo_sec = 0.420 if args.flat_dynamics else 0.550
+    fo_n = min(len(clip), int(round(fo_sec * sr)))
     if fo_n > 0:
         fo_curve = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, fo_n)))[:, None]
         clip[-fo_n:] *= fo_curve
@@ -157,7 +164,7 @@ def main():
             sf.write(args.out_wav, out, sr, subtype="PCM_16")
             lufs_out, tp_out = measure_ebur128(args.out_wav)
 
-        # Verify drop RMS ratio matching qa_audio_visual.py window
+        # Verify drop RMS ratio and 35-110Hz sub-bass drop ratio
         mono = out.mean(axis=1)
         pre_i0 = max(0, int(round((args.drop_sec - 2.5) * sr)))
         pre_i1 = max(pre_i0 + 1, int(round((args.drop_sec - 0.10) * sr)))
@@ -167,12 +174,22 @@ def main():
         post_rms = float(np.sqrt(np.mean(mono[post_i0:post_i1] ** 2)))
         rms_ratio = post_rms / max(1e-6, pre_rms)
 
+        from scipy.signal import butter, sosfiltfilt
+        sos_sub = butter(4, [35.0, 110.0], btype="bandpass", fs=sr, output="sos")
+        sub = sosfiltfilt(sos_sub, mono)
+        pre_sub_rms = float(np.sqrt(np.mean(sub[pre_i0:pre_i1] ** 2)))
+        post_sub_rms = float(np.sqrt(np.mean(sub[post_i0:post_i1] ** 2)))
+        sub_bass_ratio = post_sub_rms / max(1e-6, pre_sub_rms)
+        sub_energy_ratio = (post_sub_rms ** 2) / max(1e-12, pre_sub_rms ** 2)
+
+        mode_str = "flat-dynamics" if args.flat_dynamics else "gain-envelope"
         print(
             f"[prepare_discord_audio] Wrote {args.out_wav} "
-            f"({len(out)/sr:.4f}s, {sr}Hz, 2ch) | "
+            f"({len(out)/sr:.4f}s, {sr}Hz, 2ch, {mode_str}) | "
             f"raw={lufs_raw:.2f} LUFS ({tp_raw:.2f} dBTP) -> "
             f"out={lufs_out:.2f} LUFS (TP={tp_out:.2f} dBTP, peak={float(np.max(np.abs(out))):.4f}) | "
-            f"drop@{args.drop_sec:.3f}s rms_ratio={rms_ratio:.3f}"
+            f"drop@{args.drop_sec:.3f}s rms_ratio={rms_ratio:.3f} "
+            f"sub_bass_ratio={sub_bass_ratio:.3f}x (energy={sub_energy_ratio:.2f}x)"
         )
     finally:
         if os.path.exists(tmp_norm):

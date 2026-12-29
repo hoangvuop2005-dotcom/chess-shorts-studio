@@ -2072,10 +2072,10 @@ export function drawTimeRewindBoardFx(ctx, state) {
   if (missImg) {
     for (let i = 3; i >= 0; i--) {
       const lagP = clamp(p - (i + 1) * 0.08, 0, 1);
-      const u = easeOutCubicV7(lagP);
+      const u = 0.5 - 0.5 * Math.cos(Math.PI * lagP);
       const ex = lerp(pTo.cx, pFrom.cx, u);
       const ey = lerp(pTo.cy, pFrom.cy, u);
-      const ea = clamp(0.46 * (1 - i * 0.20) * (0.45 + 0.55 * env), 0, 0.55);
+      const ea = clamp(0.26 * (1 - i * 0.20) * (0.45 + 0.55 * env), 0, 0.55);
       drawGhostPieceSprite(ctx, missImg, ex, ey, pSz, ea, echoCols[i], t + i * 0.14);
     }
   }

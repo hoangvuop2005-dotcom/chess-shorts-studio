@@ -814,11 +814,11 @@ import {
     let pulseBoost = 0;
     let leapEv = null;
 
-    const pushHyperBadge = (ev, bCls, dt, endT, minT = ev.t) => {
+    const pushHyperBadge = (ev, bCls, dt, endT, minT = ev.t, hlAge = dt) => {
       if (!IS_HYPER || t < minT || t > endT) return;
       const fadeOutSec = ev.badgeFadeOutSec ?? 0.30;
       const fadeOutAge = (ev.badgeFadeOutAt != null && t >= ev.badgeFadeOutAt) ? (t - ev.badgeFadeOutAt) : null;
-      const fadeIn = clamp(dt / 0.12, 0.15, 1.0);
+      const fadeIn = ev.impactOnBeat ? clamp(hlAge / 0.28, 0.14, 1.0) : clamp(hlAge / 0.12, 0.15, 1.0);
       const fadeOut = (fadeOutAge != null && fadeOutSec > 0) ? clamp(1 - fadeOutAge / fadeOutSec, 0, 1) : 1.0;
       activeBadges.push({
         sq: ev.to, cls: bCls, age: dt, from: ev.from, to: ev.to,
@@ -872,17 +872,19 @@ import {
           const badgeEndT = ev.tBadgeEnd ?? 999;
           const badgeStartT = iob ? landT : ev.t;
           const badgeAge = iob ? (t - landT) : dt;
-          if (t >= badgeStartT && t <= badgeEndT) {
+          if (t >= ev.t && t <= badgeEndT) {
             let bCls = ev.classification;
             if (ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime) bCls = 'best_green';
-            activeBadge = {
-              sq: ev.to, cls: bCls, age: badgeAge, from: ev.from, to: ev.to,
-              side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
-              highlightFadeInSec: ev.highlightFadeInSec || 0,
-              suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
-              fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
-            };
-            pushHyperBadge(ev, bCls, badgeAge, badgeEndT, badgeStartT);
+            if (t >= badgeStartT) {
+              activeBadge = {
+                sq: ev.to, cls: bCls, age: badgeAge, from: ev.from, to: ev.to,
+                side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
+                highlightFadeInSec: ev.highlightFadeInSec || 0,
+                suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
+                fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
+              };
+            }
+            pushHyperBadge(ev, bCls, badgeAge, badgeEndT, ev.t, dt);
           }
           if (ev.leapTrack && t >= ev.t + (ev.leapStartOffset || 0) && t <= ev.t + (ev.leapEndOffset || 0.95)) {
             leapEv = ev;
@@ -924,16 +926,16 @@ import {
           } else {
             activePieces = parseFenMap(ev.fenAfter);
           }
+          const mAge = iob ? (t - landT) : dt;
           if (!iob || t >= landT) {
-            const mAge = iob ? (t - landT) : dt;
             activeBadge = {
               sq: ev.to, cls: ev.classification, age: mAge, from: ev.from, to: ev.to,
               side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
               fadeOriginAfter: ev.fadeOriginAfter ?? 2.5,
             };
-            pushHyperBadge(ev, ev.classification, mAge, ev.tBadgeEnd ?? ev.tEnd, iob ? landT : ev.t);
             if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = mAge; checkMuted = false; }
           }
+          pushHyperBadge(ev, ev.classification, mAge, ev.tBadgeEnd ?? ev.tEnd, ev.t, dt);
           if (IS_HYPER && SCRIPT.hyperNeon?.ghostRefutation) {
             const gr = SCRIPT.hyperNeon.ghostRefutation;
             if (t >= gr.tStart + 0.08 && t < gr.tEnd && gr.checkSqBroken && checkSq === gr.checkSqBroken) {
@@ -1330,11 +1332,11 @@ import {
         const promoCode = (activeMove.promotion && !activeMove.promoMorphTime)
           ? (activeMove.color.toUpperCase() === 'W' ? 'w' : 'b') + activeMove.promotion.toUpperCase()
           : null;
-        const isPromotedNow = Boolean(promoCode && PIECE_IMGS[promoCode] && activeMoveP >= 0.42);
+        const isPromotedNow = Boolean(promoCode && PIECE_IMGS[promoCode] && activeMoveP >= 0.62);
         const drawCodeFinal = isPromotedNow ? promoCode : drawMovingCode;
         let promoPop = 1.0;
         if (isPromotedNow) {
-          const pp = clamp((activeMoveP - 0.42) / 0.34, 0, 1);
+          const pp = clamp((activeMoveP - 0.62) / 0.30, 0, 1);
           promoPop = pp < 0.35 ? lerp(0.84, 1.18, pp / 0.35) : lerp(1.18, 1.0, (pp - 0.35) / 0.65);
         }
 

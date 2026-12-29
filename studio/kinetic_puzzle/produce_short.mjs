@@ -35,6 +35,7 @@ function parseArgs(argv) {
     refAudio: null,
     refTrack: null,
     pieceSet: null,
+    audioProfile: 'rugada',
     watermark: '',
     out: 'out/kinetic_short.mp4',
     skipRender: false,
@@ -54,6 +55,7 @@ function parseArgs(argv) {
     else if (a === '--ref-audio') args.refAudio = argv[++i];
     else if (a === '--ref-track') args.refTrack = argv[++i];
     else if (a === '--piece-set') args.pieceSet = argv[++i];
+    else if (a === '--audio-profile') args.audioProfile = argv[++i];
     else if (a === '--watermark') args.watermark = argv[++i];
     else if (a === '--out') args.out = argv[++i];
     else if (a === '--workers') args.workers = parseInt(argv[++i], 10);
@@ -155,6 +157,92 @@ function buildRefAudioAnchors(puzzle) {
   };
 }
 
+function buildRugadaAudioAnchors(puzzle) {
+  const nPre = puzzle.preludeMoves?.length || 4;
+  const nFin = puzzle.finishMoves?.length || 2;
+  const lastFin = puzzle.finishMoves?.[nFin - 1];
+
+  // Exact V13 raw untouched 130.000 BPM MONTAGEM RUGADA grid (startSec = 51.595s, dur = 25.5000s):
+  // Raw drop @ 11.3100s (song 62.905s): RMS 1.787x, 35-110Hz sub-bass 17.268x (298x energy), ZERO gain ducking!
+  const B = 60.0 / 130.0; // 0.4615385s
+
+  let moveTimes;
+  let moveLandTimes;
+  if (nPre === 5) {
+    moveTimes = [0.1550, 1.0780, 2.0000, 2.9250, 3.8450];
+    moveLandTimes = [0.6950, 1.6200, 2.5400, 3.4650, 4.3850];
+  } else {
+    moveLandTimes = Array.from({ length: nPre }, (_, i) => Number((0.6950 + i * 2 * B).toFixed(4)));
+    moveTimes = moveLandTimes.map((lt) => Number(Math.max(0.0, lt - 0.5400).toFixed(4)));
+  }
+
+  const missTime = 5.9250;
+  const missLandTime = 6.4650;
+  const montageStart = 6.7000;
+  const montageEnd = 10.1600;
+  const rewindStart = 9.6600;  // starts 0.500s BEFORE Mistake finishes!
+  const rewindEnd = 10.0800;   // completes 0.080s BEFORE Mistake finishes fading out!
+  const windupStart = 10.1600; // 1.150s battering-ram windup straight into nuclear drop!
+  const dropTime = 11.3100;    // song 62.905s
+  const dropPulseBeats = [12.2300, 13.1550, 14.0800, 15.0000];
+
+  let finishTimes;
+  let finishLandTimes;
+  let greenSlamTime = null;
+  let mateMorphTime = 22.3850;
+  let promoMorphTime = null;
+  const hardCutTime = 25.1500;
+  const duration = 25.5000; // 765 frames @ 30fps
+
+  if (nFin === 6) {
+    finishTimes = [15.4200, 16.3900, 18.2000, 19.1200, 20.0450, 20.9650];
+    finishLandTimes = [15.9300, 16.8500, 18.6950, 19.6150, 20.5450, 21.4650];
+    greenSlamTime = 17.7700; // song 69.365s (360° emerald spin over 0.92s)
+    mateMorphTime = 22.3850; // song 73.980s final chorus hit
+    promoMorphTime = lastFin?.isPromotion ? 22.3850 : null;
+  } else if (nFin === 2) {
+    finishTimes = [16.3500, 20.9650];
+    finishLandTimes = [16.8500, 21.4650];
+    greenSlamTime = null;
+    mateMorphTime = 22.3850;
+    promoMorphTime = lastFin?.isPromotion ? 22.3850 : null;
+  } else {
+    finishLandTimes = Array.from({ length: nFin }, (_, i) =>
+      Number((15.9300 + (nFin > 1 ? (i * (21.4650 - 15.9300)) / (nFin - 1) : 0)).toFixed(4))
+    );
+    finishTimes = finishLandTimes.map((lt) => Number((lt - 0.5000).toFixed(4)));
+    if (nFin > 2) greenSlamTime = 17.7700;
+    mateMorphTime = 22.3850;
+    promoMorphTime = lastFin?.isPromotion ? 22.3850 : null;
+  }
+
+  return {
+    impactOnBeat: true,
+    moveTimes,
+    moveLandTimes,
+    missTime,
+    missLandTime,
+    montageStart,
+    montageEnd,
+    mistakeCutDur: 0.2308, // half-beat @ 130 BPM (~7 frames/card, 4.33 cards/s, 15 slow readable cards)
+    mistakeFadeIn: 0.14,
+    mistakeFadeOut: 0.22,
+    rewindStart,
+    rewindEnd,
+    windupStart,
+    dropTime,
+    dropPulseBeats,
+    finishTimes,
+    finishLandTimes,
+    greenSlamTime,
+    mateTime: finishLandTimes[finishLandTimes.length - 1],
+    mateMorphTime,
+    promoMorphTime,
+    hardCutTime,
+    duration,
+  };
+}
+
 function run(cmd, cmdArgs) {
   console.log(`\n[produce_short] $ ${cmd} ${cmdArgs.join(' ')}`);
   execFileSync(cmd, cmdArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
@@ -189,22 +277,25 @@ function main() {
 
   const puzzleObj = JSON.parse(fs.readFileSync(puzzleJson, 'utf8'));
 
-  // 2. Exact Discord (Remix) V12 Viral 0:18.650 105.000 BPM Audio (never falls back to cheap generic tracks)
-  const defaultV12Name = 'out/kinetic_v12_discord_audio.wav';
-  const defaultV12Dur = '21.1333';
-  const refAudioArg = args.refAudio || defaultV12Name;
+  // 2. Audio Profile Selection: default 'rugada' (130.000 BPM raw untouched drop) or legacy 'discord' (105.000 BPM)
+  const useDiscord = args.audioProfile === 'discord';
+  const defaultWavName = useDiscord ? 'out/kinetic_v12_discord_audio.wav' : 'out/kinetic_v13_rugada_audio.wav';
+  const defaultDur = useDiscord ? '21.1333' : '25.5000';
+  const refAudioArg = args.refAudio || defaultWavName;
   let resolvedRefAudio = path.isAbsolute(refAudioArg) ? refAudioArg : path.join(REPO_ROOT, refAudioArg);
   if (!args.refAudio && !fs.existsSync(resolvedRefAudio)) {
-    const opusPath = path.join(REPO_ROOT, 'out/discord_remix_exact.opus');
+    const opusPath = path.join(REPO_ROOT, useDiscord ? 'out/discord_remix_exact.opus' : 'out/montagem_rugada_exact.opus');
     if (fs.existsSync(opusPath)) {
-      run('python3', [
+      const prepArgs = [
         'studio/kinetic_puzzle/prepare_discord_audio.py',
         '--in-audio', opusPath,
         '--out-wav', resolvedRefAudio,
-        '--start-sec', '18.650',
-        '--dur-sec', defaultV12Dur,
-        '--drop-sec', '8.9060',
-      ]);
+        '--start-sec', useDiscord ? '18.650' : '51.595',
+        '--dur-sec', defaultDur,
+        '--drop-sec', useDiscord ? '8.9060' : '11.3100',
+      ];
+      if (!useDiscord) prepArgs.push('--flat-dynamics');
+      run('python3', prepArgs);
     }
   }
   if (resolvedRefAudio && fs.existsSync(resolvedRefAudio) && !args.track) {
@@ -215,19 +306,24 @@ function main() {
     const durStr = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioWav], { encoding: 'utf8' }).trim();
     const audioDur = Number(parseFloat(durStr).toFixed(4));
     const isReplica = args.style === 'replica' && Boolean(refTrackObj);
-    const anc = isReplica && refTrackObj?.anchors ? refTrackObj.anchors : buildRefAudioAnchors(puzzleObj);
+    const anc = isReplica && refTrackObj?.anchors
+      ? refTrackObj.anchors
+      : (useDiscord ? buildRefAudioAnchors(puzzleObj) : buildRugadaAudioAnchors(puzzleObj));
+    const profileBpm = useDiscord ? 105.0 : 130.0;
     const dur = isReplica
       ? Number((refTrackObj.numFrames / (refTrackObj.fps || 30)).toFixed(4))
       : (anc.duration || audioDur);
     const beatObj = {
-      bpm: (isReplica && refTrackObj?.bpm) ? refTrackObj.bpm : 105.0,
+      bpm: (isReplica && refTrackObj?.bpm) ? refTrackObj.bpm : profileBpm,
       ...(!isReplica ? {
-        beatDur: Number((60.0 / 105.0).toFixed(7)),
+        beatDur: Number((60.0 / profileBpm).toFixed(7)),
         beatLocked: true,
       } : {}),
-      track: args.refAudio ? refAudioArg : defaultV12Name,
+      track: args.refAudio ? refAudioArg : defaultWavName,
       duration: dur,
-      source: isReplica ? 'reference_audio_extracted' : 'discord_remix_v12_viral_105bpm',
+      source: isReplica
+        ? 'reference_audio_extracted'
+        : (useDiscord ? 'discord_remix_v12_viral_105bpm' : 'montagem_rugada_v13_raw_130bpm'),
       anchors: anc,
     };
     fs.writeFileSync(beatsJson, JSON.stringify(beatObj, null, 2));

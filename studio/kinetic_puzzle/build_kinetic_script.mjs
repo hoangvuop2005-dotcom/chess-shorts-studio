@@ -545,11 +545,11 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   if (missEv && rawRefSteps.length >= 1) {
     // V12: launch Ghost Refutation immediately as "Mistake" appears (+0.06s), gliding smoothly for 1 full beat!
     const gStart = montageEv
-      ? Number((montageEv.tStart + 0.06).toFixed(4))
+      ? Number((montageEv.tStart + 0.08).toFixed(4))
       : Number(((missImpact?.tLand ?? (missEv.t + 0.5714)) + 0.24).toFixed(4));
     const gEnd = refTrack
       ? (rewindEv ? rewindEv.tStart : fToT(272))
-      : (rewindEv ? rewindEv.tStart : (anc.refutationEnd ?? Number((gStart + 2.75).toFixed(4))));
+      : (rewindEv ? Number((rewindEv.tStart - 0.14).toFixed(4)) : (anc.refutationEnd ?? Number((gStart + 2.75).toFixed(4))));
     const step0 = rawRefSteps[0];
     const ghostDur = anc.beatDur
       ? clamp(anc.beatDur, 0.44, 0.50)
@@ -1135,7 +1135,7 @@ function buildAutoScript(args, puzzle, beats) {
 
   const isHyper = args.style === 'hyper_neon';
   const isImpactOnBeat = Boolean(isHyper && isBeatLocked && anc.impactOnBeat);
-  let prevCamPose = { zoom: isHyper ? 1.00 : 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0 };
+  let prevCamPose = { zoom: isHyper ? 0.96 : 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0 };
   cameraKeys.push({ t: 0.0, ...prevCamPose, ease: 'linear' });
   puzzle.preludeMoves.forEach((mv, i) => {
     const t = anc.moveTimes[i];
@@ -1145,14 +1145,18 @@ function buildAutoScript(args, puzzle, beats) {
     const isKing = mv.piece === 'k';
     const zoom = isHyper
       ? (height === width
-        ? (isKing ? 1.60 : mv.isPromotion ? 1.88 : 2.12)
+        ? (isKing ? 1.54 : mv.isPromotion ? 1.72 : 1.82)
         : (isKing ? 1.38 : mv.isPromotion ? 1.62 : 1.72))
       : (isKing ? 1.54 : mv.isPromotion ? 2.06 : 2.38);
+    const fromPt = sqToBoardXY(mv.from, flipped);
     const pt = sqToBoardXY(mv.to, flipped);
+    const focusRaw = isImpactOnBeat
+      ? { x: fromPt.x * 0.22 + pt.x * 0.78, y: fromPt.y * 0.22 + pt.y * 0.78 }
+      : pt;
     const tilt = isHyper
-      ? (isKing ? 2.8 : (mv.isPromotion ? 0.0 : (i === 2 ? -2.2 : 0.0)))
+      ? (isKing ? 2.4 : (mv.isPromotion ? 0.0 : (i === 2 ? -2.0 : 0.0)))
       : (isKing ? 2.8 : (i === 2 ? -2.2 : 0.0));
-    const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt, (isHyper && height === width) ? 0.0 : 0);
+    const fb = clampFullBleedFocus(focusRaw.x, focusRaw.y, zoom, tilt, (isHyper && height === width) ? 0.0 : 0);
     const moveDur = isHyper
       ? (isImpactOnBeat
         ? Number(Math.max(0.28, tLand - t).toFixed(4))
@@ -1165,11 +1169,11 @@ function buildAutoScript(args, puzzle, beats) {
       type: 'move', phase: 'prelude', t, tMoveDur: moveDur,
       ...(isImpactOnBeat ? {
         impactOnBeat: true,
-        promoMorphTime: mv.isPromotion ? tLand : null,
+        promoMorphTime: null,
         tBadgeEnd: Number((nextLand - 0.02).toFixed(4)),
         badgeSide: pt.x >= 6.5 ? 'left' : 'right',
         badgeDelaySec: 0.03,
-        badgeRevealSec: 0.42,
+        badgeRevealSec: 0.48,
         badgeFadeOutAt: Number((nextLand - 0.22).toFixed(4)),
         badgeFadeOutSec: 0.20,
       } : {
@@ -1183,14 +1187,17 @@ function buildAutoScript(args, puzzle, beats) {
       fenBefore: mv.fenBefore, fenAfter: mv.fenAfter,
     });
     if (isImpactOnBeat) {
-      // Track piece from launch so Kf7, e1=Q, and every prelude move stays visible throughout its glide!
-      const launchT = Math.max(0.02, Number((t - 0.02).toFixed(4)));
-      if (launchT > cameraKeys[cameraKeys.length - 1].t + 0.04) {
+      // Smooth leading camera: Move 1 holds full-board 0.96 -> 0.12s then glides in; Moves 2-5 lead 0.16s before launch!
+      const lastCamT = cameraKeys[cameraKeys.length - 1].t;
+      const launchT = i === 0
+        ? 0.12
+        : Math.max(lastCamT + 0.04, Number((t - 0.16).toFixed(4)));
+      if (launchT > lastCamT + 0.02) {
         cameraKeys.push({ t: launchT, ...prevCamPose, ease: 'linear' });
       }
       prevCamPose = { zoom, fx: fb.fx, fy: fb.fy, tiltDeg: tilt };
       cameraKeys.push({
-        t: Number((tLand + 0.04).toFixed(4)),
+        t: Number((tLand + (i === 0 ? 0.15 : 0.12)).toFixed(4)),
         ...prevCamPose,
         ease: 'cubicInOut',
       });
@@ -1217,7 +1224,7 @@ function buildAutoScript(args, puzzle, beats) {
         : Number(Math.min(0.64, calcSmoothMoveDur(miss.from, miss.to, 1.1)).toFixed(4))))
     : 0.20;
   const missLand = missLandAuto ?? Number((anc.missTime + missMoveDur * 0.98).toFixed(4));
-  // V12: Mistake flashes rapidly at 15 cards/sec (0.0667s = 2 frames @ 30fps); Ghost Refutation launches +0.06s later on top!
+  // Mistake montage: slow readable pace (~231ms/card half-beat @ 130 BPM on RUGADA) so Ghost Refutation & Rewind read clearly
   const mistakeStartAuto = isHyper
     ? ((isBeatLocked && anc.montageStart != null) ? anc.montageStart : Number((missLand + 0.16).toFixed(4)))
     : anc.montageStart;
@@ -1228,7 +1235,7 @@ function buildAutoScript(args, puzzle, beats) {
     type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: missMoveDur, tEnd: anc.rewindStart,
     ...(isImpactOnBeat ? { impactOnBeat: true, tBadgeEnd: anc.rewindStart } : {}),
     badgeSide: 'right', badgeDelaySec: isImpactOnBeat ? 0.03 : (isHyper ? 0.20 : 0.30),
-    ...(isHyper ? { badgeRevealSec: 0.44, badgeFadeOutAt: Number((mistakeStartAuto + 0.90).toFixed(4)), badgeFadeOutSec: 0.28 } : {}),
+    ...(isHyper ? { badgeRevealSec: 0.48, badgeFadeOutAt: Number((anc.rewindStart - 0.30).toFixed(4)), badgeFadeOutSec: 0.28 } : {}),
     san: miss.san, from: miss.from, to: miss.to, piece: miss.piece, color: miss.color,
     captured: miss.captured, promotion: miss.promotion, inCheck: miss.inCheck,
     kingInCheckSq: miss.kingInCheckSq, classification: miss.classification || 'miss',
@@ -1238,7 +1245,7 @@ function buildAutoScript(args, puzzle, beats) {
   const missZoom = isHyper ? 1.00 : 1.24;
   const missFb = isHyper ? { fx: 4.0, fy: 4.0 } : { fx: 5.2, fy: 3.05 };
   if (isImpactOnBeat) {
-    const missLaunchT = Math.max(cameraKeys[cameraKeys.length - 1].t + 0.04, Number((anc.missTime - 0.02).toFixed(4)));
+    const missLaunchT = Math.max(cameraKeys[cameraKeys.length - 1].t + 0.04, Number((anc.missTime - 0.18).toFixed(4)));
     cameraKeys.push({ t: missLaunchT, ...prevCamPose, ease: 'linear' });
   }
   cameraKeys.push({
@@ -1246,14 +1253,14 @@ function buildAutoScript(args, puzzle, beats) {
     zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0,
     ease: isHyper ? 'cubicInOut' : 'cubicOut',
   });
-  cameraKeys.push({ t: isHyper ? anc.rewindEnd : anc.montageEnd, zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0, ease: 'linear' });
+  cameraKeys.push({ t: isHyper ? anc.windupStart : anc.montageEnd, zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0, ease: 'linear' });
   events.push({
     type: 'mistakeMontage',
     tStart: mistakeStartAuto,
     tEnd: mistakeEndAuto,
     keyword: puzzle.keyword || 'Mistake',
-    cutDur: isHyper ? 0.0667 : 0.17,
-    ...(isHyper ? { fadeInSec: 0.06, fadeOutSec: 0.08 } : {}),
+    cutDur: anc.mistakeCutDur ?? (isHyper ? 0.2308 : 0.17),
+    ...(isHyper ? { fadeInSec: anc.mistakeFadeIn ?? 0.14, fadeOutSec: anc.mistakeFadeOut ?? 0.22 } : {}),
   });
   events.push({ type: 'rewind', tStart: anc.rewindStart, tEnd: anc.rewindEnd, from: miss.to, to: miss.from, piece: miss.piece, color: miss.color, fenBeforeMiss: miss.fenBefore });
 
@@ -1549,7 +1556,9 @@ function buildAutoScript(args, puzzle, beats) {
   const previewTimes = isHyper
     ? (puzzle.finishMoves.length === 2
       ? [0.40, 1.55, 3.85, 4.98, 5.65, 6.20, 7.60, 9.05, 9.55, 14.12, 16.45, 19.60]
-      : [0.42, 1.58, 4.98, 6.12, 6.55, 7.05, 7.56, 8.55, 8.98, 13.55, 18.12, 20.15])
+      : (dur > 23
+        ? [0.55, 1.50, 4.30, 6.45, 7.35, 8.60, 9.88, 10.95, 11.45, 17.85, 22.50, 24.60]
+        : [0.42, 1.58, 4.98, 6.12, 6.55, 7.05, 7.56, 8.55, 8.98, 13.55, 18.12, 20.15]))
     : [0.05, 1.5, 3.0, 4.8, 7.0, 9.8, 10.7, 11.4, 14.0, 15.6, 17.8, 19.0];
 
   return {
