@@ -87,6 +87,7 @@ import {
   const FILES = 'abcdefgh';
   let SCRIPT = null;
   let IS_HYPER = false;
+  let IS_EXACT_CLONE = false;
   let W = 1080, H = 1080, FPS = 30, BOARD_SIZE = 1080, TILE = 135;
   let FLIPPED = false;
   let PIECE_SET = 'neo_png';
@@ -106,6 +107,13 @@ import {
   const blurMidCtx = blurMidCv.getContext('2d');
   const dirCv = document.createElement('canvas');
   const dirCtx = dirCv.getContext('2d');
+  const dirCv2 = document.createElement('canvas');
+  const dirCtx2 = dirCv2.getContext('2d');
+  const lmCv = document.createElement('canvas');
+  lmCv.width = 9;
+  lmCv.height = 9;
+  const lmCtx = lmCv.getContext('2d');
+  const lmImg = lmCtx.createImageData(9, 9);
   const edgeCv = document.createElement('canvas');
   const edgeCtx = edgeCv.getContext('2d');
   // Sub-frame temporal motion-blur accumulation canvases (Alight Motion shutter)
@@ -772,7 +780,551 @@ import {
     ctx.restore();
   }
 
+  function evalRadialPoly(coeffs, r) {
+    if (!coeffs || coeffs.length < 3) return 0;
+    const r2 = r * r;
+    return coeffs[0] + coeffs[1] * r2 + coeffs[2] * r2 * r2;
+  }
+
+  function applyRadialLightingField(targetCtx, lightSpec) {
+    if (!lightSpec) return;
+    if (lightSpec.mode === 'solid') {
+      const L = clamp(Math.round(lightSpec.luma ?? 0), 0, 255);
+      targetCtx.fillStyle = `rgb(${L}, ${L}, ${L})`;
+      targetCtx.fillRect(0, 0, W, H);
+      return;
+    }
+    if (lightSpec.mode === 'grid9' && Array.isArray(lightSpec.g) && lightSpec.g.length === 81) {
+      const gArr = lightSpec.g;
+      const d = lmImg.data;
+      let hasDark = false;
+      let hasBright = false;
+      for (let i = 0; i < 81; i++) {
+        if (gArr[i] < 0.995) hasDark = true;
+        if (gArr[i] > 1.008) hasBright = true;
+      }
+      // Pass A: multiplicative darkening (g < 1.0)
+      if (hasDark) {
+        for (let i = 0; i < 81; i++) {
+          const v = clamp(Math.round(Math.min(1.0, gArr[i]) * 255), 15, 255);
+          const o = i * 4;
+          d[o] = v; d[o + 1] = v; d[o + 2] = v; d[o + 3] = 255;
+        }
+        lmCtx.putImageData(lmImg, 0, 0);
+        targetCtx.save();
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.imageSmoothingQuality = 'high';
+        targetCtx.globalCompositeOperation = 'multiply';
+        targetCtx.drawImage(lmCv, 0, 0, W, H);
+        targetCtx.restore();
+      }
+      // Pass B: multiplicative boost (g > 1.0) via masked lighter self-add
+      if (hasBright) {
+        edgeCtx.clearRect(0, 0, W, H);
+        edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+        if (dirCv.width !== W || dirCv.height !== H) {
+          dirCv.width = W;
+          dirCv.height = H;
+        }
+        dirCtx.clearRect(0, 0, W, H);
+        dirCtx.drawImage(edgeCv, 0, 0);
+        for (let i = 0; i < 81; i++) {
+          const a = clamp(Math.round((gArr[i] - 1.0) * 255), 0, 165);
+          const o = i * 4;
+          d[o] = 255; d[o + 1] = 255; d[o + 2] = 255; d[o + 3] = a;
+        }
+        lmCtx.putImageData(lmImg, 0, 0);
+        dirCtx.save();
+        dirCtx.imageSmoothingEnabled = true;
+        dirCtx.imageSmoothingQuality = 'high';
+        dirCtx.globalCompositeOperation = 'destination-in';
+        dirCtx.drawImage(lmCv, 0, 0, W, H);
+        dirCtx.restore();
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'lighter';
+        targetCtx.drawImage(dirCv, 0, 0);
+        targetCtx.restore();
+      }
+      // Pass C: flash-only sRGB screen white bloom
+      const sArr = lightSpec.s;
+      if (Array.isArray(sArr) && sArr.length === 81) {
+        let hasScr = false;
+        for (let i = 0; i < 81; i++) {
+          if (sArr[i] > 0.008) { hasScr = true; break; }
+        }
+        if (hasScr) {
+          for (let i = 0; i < 81; i++) {
+            const a = clamp(Math.round(sArr[i] * 255), 0, 245);
+            const o = i * 4;
+            d[o] = 255; d[o + 1] = 255; d[o + 2] = 255; d[o + 3] = a;
+          }
+          lmCtx.putImageData(lmImg, 0, 0);
+          targetCtx.save();
+          targetCtx.imageSmoothingEnabled = true;
+          targetCtx.imageSmoothingQuality = 'high';
+          targetCtx.globalCompositeOperation = 'screen';
+          targetCtx.drawImage(lmCv, 0, 0, W, H);
+          targetCtx.restore();
+        }
+      }
+      return;
+    }
+    const gCoef = lightSpec.gain || [1, 0, 0];
+    const hasScreenField = Array.isArray(lightSpec.screen);
+    const sCoef = hasScreenField ? lightSpec.screen : [0, 0, 0];
+    const bCoef = lightSpec.bias || [0, 0, 0];
+    const radMax = Math.hypot(W * 0.5, H * 0.5);
+    const stops = 16;
+
+    const gains = [];
+    const screens = [];
+    const biases = [];
+    let hasDarkGain = false;
+    let hasBrightGain = false;
+    let hasScreen = false;
+    let hasPosBias = false;
+    let hasNegBias = false;
+    for (let i = 0; i <= stops; i++) {
+      const s = i / stops;
+      const r = s * Math.SQRT2;
+      const g = clamp(evalRadialPoly(gCoef, r), 0.05, 1.65);
+      const sc = clamp(evalRadialPoly(sCoef, r), 0.0, 0.96);
+      const b = clamp(evalRadialPoly(bCoef, r), -80, 240);
+      gains.push(g);
+      screens.push(sc);
+      biases.push(b);
+      if (g < 0.992) hasDarkGain = true;
+      if (g > 1.012) hasBrightGain = true;
+      if (hasScreenField && sc > 0.006) hasScreen = true;
+      if (!hasScreenField && b > 1.5) hasPosBias = true;
+      if (!hasScreenField && b < -1.5) hasNegBias = true;
+    }
+
+    // 1. Multiplicative gain darkening (g <= 1.0)
+    if (hasDarkGain) {
+      const mg = targetCtx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, radMax);
+      for (let i = 0; i <= stops; i++) {
+        const v = clamp(Math.round(Math.min(1.0, gains[i]) * 255), 10, 255);
+        mg.addColorStop(i / stops, `rgb(${v}, ${v}, ${v})`);
+      }
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'multiply';
+      targetCtx.fillStyle = mg;
+      targetCtx.fillRect(0, 0, W, H);
+      targetCtx.restore();
+    }
+
+    // 2. Multiplicative gain boost (g > 1.0) via masked lighter self-add (zero getImageData!)
+    if (hasBrightGain) {
+      edgeCtx.clearRect(0, 0, W, H);
+      edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+      if (dirCv.width !== W || dirCv.height !== H) {
+        dirCv.width = W;
+        dirCv.height = H;
+      }
+      dirCtx.clearRect(0, 0, W, H);
+      dirCtx.drawImage(edgeCv, 0, 0);
+      dirCtx.save();
+      dirCtx.globalCompositeOperation = 'destination-in';
+      const ag = dirCtx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, radMax);
+      for (let i = 0; i <= stops; i++) {
+        const a = clamp(gains[i] - 1.0, 0, 0.65);
+        ag.addColorStop(i / stops, `rgba(255,255,255,${a.toFixed(3)})`);
+      }
+      dirCtx.fillStyle = ag;
+      dirCtx.fillRect(0, 0, W, H);
+      dirCtx.restore();
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'lighter';
+      targetCtx.drawImage(dirCv, 0, 0);
+      targetCtx.restore();
+    }
+
+    // 3. Exact radial sRGB 'screen' white bloom (flash/slam frames only)
+    if (hasScreen) {
+      const sg = targetCtx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, radMax);
+      for (let i = 0; i <= stops; i++) {
+        sg.addColorStop(i / stops, `rgba(255, 255, 255, ${screens[i].toFixed(3)})`);
+      }
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'screen';
+      targetCtx.fillStyle = sg;
+      targetCtx.fillRect(0, 0, W, H);
+      targetCtx.restore();
+    }
+
+    // 4. Legacy additive positive bias fallback (used only when lightSpec.screen is undefined)
+    if (hasPosBias) {
+      const bg = targetCtx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, radMax);
+      for (let i = 0; i <= stops; i++) {
+        const v = clamp(Math.round(Math.max(0, biases[i])), 0, 245);
+        bg.addColorStop(i / stops, `rgb(${v}, ${v}, ${v})`);
+      }
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'lighter';
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+      targetCtx.restore();
+    }
+
+    // 5. Legacy negative bias darkening fallback
+    if (hasNegBias) {
+      const ng = targetCtx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, radMax);
+      for (let i = 0; i <= stops; i++) {
+        const a = clamp(Math.max(0, -biases[i]) / 255.0, 0, 0.72);
+        ng.addColorStop(i / stops, `rgba(0,0,0,${a.toFixed(3)})`);
+      }
+      targetCtx.save();
+      targetCtx.fillStyle = ng;
+      targetCtx.fillRect(0, 0, W, H);
+      targetCtx.restore();
+    }
+  }
+
+  function buildExactMistakeCanvases(mTrack) {
+    const keyword = mTrack?.keyword || 'Mistake';
+    const cx = W * (mTrack?.cxFrac ?? 0.519);
+    const cy = H * (mTrack?.cyFrac ?? 0.493);
+    const boxW = W * (mTrack?.boxWFrac ?? 0.382);
+    const boxH = H * (mTrack?.boxHFrac ?? 0.117);
+    const yellowHex = mTrack?.yellowHex || '#d9d468';
+
+    const templates = [
+      { l0: 'how confidence', pre: 'Show ', post: 's such', l2: 'negatively impact inv', l3: 'psychological facto', l4: 'and it can ruin', paper: '#efede7', serif: true },
+      { l0: 'Home / Tactics / Mind', pre: 'Common ', post: ' in Science', l2: 'to Avoid Them', l3: 'explores the frequent traps', l4: 'under pressure', paper: '#f2f0ea', serif: true },
+      { l0: 'Here / Home / Review', pre: 'Historical ', post: ' that', l2: 'explores a significant', l3: 'turning point in the line', l4: 'calculation', paper: '#f0eee8', serif: true },
+      { l0: 'Guide / Strategy / Notes', pre: 'Common ', post: 's', l2: 'can lead to', l3: 'reputation loss', l4: 'for many players', paper: '#f3f1ec', serif: false },
+      { l0: 'Events / Archive / Study', pre: 'Notable ', post: 's that', l2: 'se Mistakes provide', l3: 'king and foresight', l4: 'misjudgments', paper: '#eeece6', serif: true },
+      { l0: 'Review / Guides / Home', pre: 'ng the ', post: ' Acros', l2: 'explores a typical', l3: 'calculation blindspot', l4: 'in races', paper: '#f1efe9', serif: true },
+      { l0: 'Games / History / Chess', pre: 'ng the ', post: ' in His', l2: 'common Mistake', l3: 'and how to fix it', l4: 'before it costs', paper: '#f0eee8', serif: true },
+      { l0: 'Blog / Reports / Home', pre: 'Common ', post: ' in Sci', l2: 'to Avoid It', l3: 'explores the freq', l4: 'overconfidence error', paper: '#f2f0ea', serif: true },
+    ];
+    const dofCv = document.createElement('canvas');
+    dofCv.width = W; dofCv.height = H;
+    const dCtx = dofCv.getContext('2d');
+    const tinyCv = document.createElement('canvas');
+    tinyCv.width = Math.round(W / 5); tinyCv.height = Math.round(H / 5);
+    const tCtx = tinyCv.getContext('2d');
+
+    return templates.map((tpl, i) => {
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = tpl.paper;
+      ctx.fillRect(0, 0, W, H);
+
+      const fontFam = tpl.serif ? '"Liberation Serif", "DejaVu Serif", Georgia, serif' : '"LocalOswald", "LocalInter", sans-serif';
+      const fontSize = Math.round(boxH * 0.90);
+      const sxCond = tpl.serif ? 0.86 : 0.92;
+      const syCond = tpl.serif ? 1.08 : 1.02;
+
+      dCtx.clearRect(0, 0, W, H);
+      dCtx.fillStyle = tpl.paper;
+      dCtx.fillRect(0, 0, W, H);
+      dCtx.save();
+      if ('filter' in dCtx) dCtx.filter = 'blur(8px)';
+      dCtx.textAlign = 'center';
+      dCtx.textBaseline = 'middle';
+      const drawLine = (txt, y, sz, alpha, bold = false) => {
+        dCtx.save();
+        dCtx.translate(cx, y);
+        dCtx.scale(sxCond, syCond);
+        dCtx.font = `${bold ? '800' : '700'} ${Math.round(sz)}px ${fontFam}`;
+        dCtx.fillStyle = `rgba(38, 36, 32, ${alpha})`;
+        dCtx.fillText(txt, 0, 0);
+        dCtx.restore();
+      };
+      drawLine(tpl.l0, cy - boxH * 1.85, fontSize * 0.84, 0.20, true);
+      drawLine(tpl.l2, cy + boxH * 1.18, fontSize * 0.88, 0.44, true);
+      drawLine(tpl.l3, cy + boxH * 2.12, fontSize * 0.78, 0.30, false);
+      drawLine(tpl.l4, cy + boxH * 3.00, fontSize * 0.72, 0.22, false);
+      dCtx.restore();
+
+      tCtx.drawImage(dofCv, 0, 0, tinyCv.width, tinyCv.height);
+      ctx.drawImage(dofCv, 0, 0);
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      ctx.drawImage(tinyCv, 0, 0, W, H);
+      ctx.restore();
+
+      // Exact measured yellow highlighter box locked cleanly to REF coordinates (zero horizontal jitter!)
+      ctx.save();
+      ctx.fillStyle = yellowHex;
+      ctx.fillRect(cx - boxW * 0.50, cy - boxH * 0.50, boxW, boxH);
+      ctx.translate(cx, cy);
+      ctx.scale(sxCond, syCond);
+      ctx.font = `800 ${fontSize}px ${fontFam}`;
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#181818';
+      ctx.textAlign = 'center';
+      ctx.fillText(keyword, 0, 1);
+
+      const kwW = ctx.measureText(keyword).width;
+      ctx.fillStyle = 'rgba(28, 28, 28, 0.72)';
+      if ('filter' in ctx) ctx.filter = 'blur(1.1px)';
+      ctx.textAlign = 'right';
+      ctx.fillText(tpl.pre, -kwW * 0.55 - 8, 1);
+      ctx.textAlign = 'left';
+      ctx.fillText(tpl.post, kwW * 0.55 + 8, 1);
+      ctx.restore();
+
+      return cv;
+    });
+  }
+
+  function drawExactBadgeSvg(ctx, sq, cls, side, alpha, popScale, fFloat) {
+    const p = sqToBoardXY(sq);
+    const placeLeft = side ? (side === 'left') : (p.bx >= 7);
+    const cx = placeLeft ? (p.bx * TILE + TILE * 0.04) : ((p.bx + 1) * TILE - TILE * 0.04);
+    const cy = p.by * TILE + TILE * 0.04;
+    const r = TILE * (cls === 'miss' || cls === 'brilliant' ? 0.222 : 0.202);
+    const st = clsStyle(cls);
+    const svg = BADGE_IMGS[cls] || (cls === 'best_green' ? BADGE_IMGS.best : null);
+
+    // Subtle double concentric rings matching REF s0..s5
+    ctx.save();
+    for (let k = 0; k < 2; k++) {
+      const cyc = ((fFloat / FPS + k * 0.42) % 0.84) / 0.84;
+      const rr = r * (1.08 + cyc * 1.65);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = st.glow;
+      ctx.globalAlpha = (1 - cyc) * (cls === 'brilliant' ? 0.72 : 0.56) * alpha;
+      ctx.lineWidth = cls === 'brilliant' ? (k === 0 ? 2.4 : 1.4) : (k === 0 ? 1.8 : 1.1);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(popScale, popScale);
+    if (svg) {
+      ctx.drawImage(svg, -r, -r, r * 2, r * 2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = st.bg;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderExactCloneFrame(targetCtx, t) {
+    const ec = SCRIPT.exactClone;
+    const fFloat = t * FPS;
+    const fi = clamp(Math.round(fFloat), 0, (SCRIPT.cameraFrames?.length || 1) - 1);
+    const fKey = String(fi);
+    const lightSpec = ec.lightingFrames?.[fKey];
+
+    // 1. Solid outro black/grey fade frames (exact REF f589..f599 curve!)
+    if (lightSpec && lightSpec.mode === 'solid') {
+      const L = clamp(Math.round(lightSpec.luma ?? 0), 0, 255);
+      targetCtx.fillStyle = `rgb(${L}, ${L}, ${L})`;
+      targetCtx.fillRect(0, 0, W, H);
+      return;
+    }
+
+    const pal = getPal();
+    const vc = lightSpec?.voidCenter || pal.voidCenter;
+    const ve = lightSpec?.voidEdge || pal.voidEdge;
+    const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.5, BOARD_SIZE * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, vc);
+    bgGrad.addColorStop(1, ve);
+    bCtx.fillStyle = bgGrad;
+    bCtx.fillRect(0, 0, W, H);
+
+    // 2. Exact sub-pixel CV-tracked camera transform
+    const cam = SCRIPT.cameraFrames?.[fi] || { zoom: 1, fx: 4, fy: 4, tiltDeg: 0 };
+    const camRotRad = (cam.tiltDeg || 0) * Math.PI / 180;
+    const camScale = Math.max(0.50, cam.zoom);
+
+    bCtx.save();
+    bCtx.translate(W * 0.5, H * 0.5);
+    bCtx.rotate(camRotRad);
+    bCtx.scale(camScale, camScale);
+    bCtx.translate(-cam.fx * TILE, -cam.fy * TILE);
+
+    // Crisp 8x8 tiles (pre-vignette neutral colors, zero drop-shadow darkening onto void)
+    bCtx.fillStyle = pal.lightTile;
+    bCtx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
+    for (let by = 0; by < 8; by++) {
+      for (let bx = 0; bx < 8; bx++) {
+        bCtx.fillStyle = (bx + by) % 2 === 0 ? pal.lightTile : pal.darkTile;
+        bCtx.fillRect(bx * TILE, by * TILE, TILE + 0.5, TILE + 0.5);
+      }
+    }
+
+    // 3. Exact pre-vignette per-square highlights
+    const hls = ec.squareFxFrames?.[fKey] || [];
+    for (const h of hls) {
+      const p = sqToBoardXY(h.sq);
+      bCtx.save();
+      if (h.glowPx > 0) {
+        bCtx.shadowColor = h.hex || `rgb(${h.r},${h.g},${h.b})`;
+        bCtx.shadowBlur = h.glowPx;
+      }
+      bCtx.globalAlpha = h.alpha ?? 1.0;
+      bCtx.fillStyle = h.hex || `rgb(${h.r},${h.g},${h.b})`;
+      bCtx.fillRect(p.bx * TILE, p.by * TILE, TILE + 0.5, TILE + 0.5);
+      bCtx.restore();
+    }
+
+    // 4. Stationary Neo pieces (exact measured pieceOffsetY) + per-frame 4-DOF overrides
+    const fen = ec.fenByFrame?.[fKey] || SCRIPT.puzzle.startFen;
+    const pmap = parseFenMap(fen);
+    const hideSet = new Set(ec.hiddenSquaresByFrame?.[fKey] || []);
+    const pSz = TILE * PIECE_DRAW_SCALE;
+    const pOff = -pSz * 0.5;
+    const offY = (ec.pieceOffsetY ?? -1.0) * (BOARD_SIZE / 1080.0);
+
+    for (const [sq, code] of Object.entries(pmap)) {
+      if (hideSet.has(sq)) continue;
+      const img = PIECE_IMGS[code];
+      if (!img) continue;
+      const p = sqToBoardXY(sq);
+      bCtx.drawImage(img, p.cx + pOff, p.cy + offY + pOff, pSz, pSz);
+    }
+
+    const overrides = ec.pieceTracks?.[fKey] || [];
+    for (const ov of overrides) {
+      const img = PIECE_IMGS[ov.code];
+      if (!img) continue;
+      bCtx.save();
+      bCtx.globalAlpha = ov.alpha ?? 1.0;
+      bCtx.translate(ov.x * TILE, ov.y * TILE + offY);
+      if (ov.rotDeg) bCtx.rotate(ov.rotDeg * Math.PI / 180);
+      const sc = ov.scale ?? 1.0;
+      bCtx.scale(sc, sc);
+      bCtx.drawImage(img, pOff, pOff, pSz, pSz);
+      bCtx.restore();
+    }
+
+    // 5. Official Chess.com SVG badges with exact vertex side & rings
+    const badges = ec.badgeFrames?.[fKey] || [];
+    for (const b of badges) {
+      drawExactBadgeSvg(bCtx, b.sq, b.cls, b.side, b.alpha ?? 1.0, b.scale ?? 1.0, fFloat);
+    }
+    bCtx.restore();
+
+    // 6. Exact procedural Mistake editorial montage (locked to REF yellow bbox, zero horizontal jitter!)
+    const mt = ec.mistakeTrack;
+    const mAlpha = mt?.alpha?.[fKey] ?? 0;
+    if (mAlpha > 0.02 && MISTAKE_CANVASES.length > 0) {
+      let cutIdx = 0;
+      const cuts = mt.cutFrames || [];
+      for (let i = 0; i < cuts.length; i++) {
+        if (fi >= cuts[i]) cutIdx = i;
+      }
+      const cv = MISTAKE_CANVASES[cutIdx % MISTAKE_CANVASES.length];
+      bCtx.save();
+      bCtx.globalCompositeOperation = 'multiply';
+      bCtx.globalAlpha = clamp(0.62 * mAlpha, 0, 0.76);
+      bCtx.drawImage(cv, 0, 0, W, H);
+      bCtx.restore();
+    }
+
+    // 7. True 2D Directional Motion Blur (2-pass cascaded 7x9 = 63-tap Gaussian smear, zero staircasing!)
+    const bf = ec.blurFrames?.[fKey];
+    targetCtx.clearRect(0, 0, W, H);
+    if (bf && bf.lengthPx > 4) {
+      const angRad = (bf.angleDeg || 0) * Math.PI / 180;
+      const ux = Math.cos(angRad);
+      const uy = Math.sin(angRad);
+      const dSz = 540;
+      if (dirCv.width !== dSz || dirCv.height !== dSz) {
+        dirCv.width = dSz;
+        dirCv.height = dSz;
+      }
+      if (dirCv2.width !== dSz || dirCv2.height !== dSz) {
+        dirCv2.width = dSz;
+        dirCv2.height = dSz;
+      }
+      dirCtx.imageSmoothingEnabled = true;
+      dirCtx.imageSmoothingQuality = 'high';
+      dirCtx.clearRect(0, 0, dSz, dSz);
+      dirCtx.drawImage(boardCanvas, 0, 0, dSz, dSz);
+
+      const halfLen = bf.lengthPx * 0.5;
+      // Pass 1: 7 micro-taps at 540p
+      dirCtx2.imageSmoothingEnabled = true;
+      dirCtx2.imageSmoothingQuality = 'high';
+      dirCtx2.drawImage(dirCv, 0, 0, dSz, dSz);
+      const span1 = halfLen * 0.14 * (dSz / W);
+      let cumW1 = 0;
+      for (let k = 0; k < 7; k++) {
+        const u = (k / 6) * 2.0 - 1.0;
+        const w = Math.exp(-(u * u) / 0.55);
+        cumW1 += w;
+        dirCtx2.save();
+        dirCtx2.globalAlpha = w / cumW1;
+        dirCtx2.drawImage(dirCv, u * span1 * ux, u * span1 * uy, dSz, dSz);
+        dirCtx2.restore();
+      }
+
+      // Pass 2: 9 wide taps onto 1080p targetCtx (7x9 = 63 effective taps)
+      targetCtx.drawImage(dirCv2, 0, 0, W, H);
+      const span2 = halfLen * 0.88;
+      let cumW2 = 0;
+      for (let k = 0; k < 9; k++) {
+        const u = (k / 8) * 2.0 - 1.0;
+        const w = Math.exp(-(u * u) / 0.45);
+        cumW2 += w;
+        targetCtx.save();
+        targetCtx.globalAlpha = w / cumW2;
+        targetCtx.drawImage(dirCv2, u * span2 * ux, u * span2 * uy, W, H);
+        targetCtx.restore();
+      }
+    } else {
+      targetCtx.drawImage(boardCanvas, 0, 0);
+    }
+
+    // 8. Edge-safe horizontal glitch ONLY on peak slam frames where measured tearAmp > 4
+    if (bf && bf.tearAmp > 4) {
+      edgeCtx.clearRect(0, 0, W, H);
+      edgeCtx.drawImage(targetCtx.canvas, 0, 0);
+      const stripH = 4;
+      for (let y = 0; y < H; y += stripH) {
+        const dx = (hashStr(y * 0.31 + fi * 17) - 0.5) * bf.tearAmp;
+        targetCtx.drawImage(edgeCv, 0, y, W, stripH, dx, y, W, stripH);
+        if (dx > 0) targetCtx.drawImage(edgeCv, 0, y, 2, stripH, 0, y, Math.ceil(dx) + 1, stripH);
+        else if (dx < 0) targetCtx.drawImage(edgeCv, W - 2, y, 2, stripH, W + Math.floor(dx) - 1, y, Math.ceil(-dx) + 1, stripH);
+      }
+    }
+
+    // 9. Exact 6-parameter breathing radial vignette, move flash & center bloom field
+    applyRadialLightingField(targetCtx, lightSpec);
+
+    // 10. Exact top & bottom accent bars (zero third-party watermark!)
+    const bar = ec.barFrames?.[fKey];
+    if (bar && bar.widthFrac > 0.05) {
+      const barW = Math.round(W * clamp(bar.widthFrac, 0, 1));
+      const barX = Math.round((W - barW) * 0.5);
+      const barH = bar.heightPx || 5;
+      targetCtx.save();
+      targetCtx.globalAlpha = bar.alpha ?? 1.0;
+      targetCtx.fillStyle = bar.colorHex || '#149c97';
+      targetCtx.fillRect(barX, 0, barW, barH);
+      targetCtx.fillRect(barX, H - barH, barW, barH);
+      targetCtx.restore();
+    }
+
+    if (SCRIPT.meta?.watermark) {
+      targetCtx.save();
+      targetCtx.font = `700 ${Math.round(W * 0.024)}px "LocalInter", sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'bottom';
+      targetCtx.fillStyle = 'rgba(255,255,255,0.72)';
+      targetCtx.shadowColor = 'rgba(0,0,0,0.65)';
+      targetCtx.shadowBlur = 6;
+      targetCtx.fillText(SCRIPT.meta.watermark, W * 0.5, H - Math.round(H * 0.024));
+      targetCtx.restore();
+    }
+  }
+
   function renderFrameTo(targetCtx, t) {
+    if (IS_EXACT_CLONE) {
+      renderExactCloneFrame(targetCtx, t);
+      return;
+    }
     const fFloat = t * FPS;
     const pal = getPal();
 
@@ -1694,6 +2246,7 @@ import {
 
   window.__initEdit = async function (script) {
     SCRIPT = script;
+    IS_EXACT_CLONE = script.meta?.style === 'exact_clone';
     IS_HYPER = script.meta?.style === 'hyper_neon';
     W = script.meta?.width || 1080;
     H = script.meta?.height || 1080;
@@ -1748,7 +2301,9 @@ import {
       }
     }));
 
-    if (IS_HYPER) {
+    if (IS_EXACT_CLONE) {
+      MISTAKE_CANVASES = buildExactMistakeCanvases(script.exactClone?.mistakeTrack);
+    } else if (IS_HYPER) {
       MISTAKE_CANVASES = [];
       initKineticMistakeCache(W, H, script.puzzle?.keyword || 'Mistake');
     } else {
