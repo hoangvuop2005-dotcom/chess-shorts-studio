@@ -31,7 +31,7 @@ function parseArgs(argv) {
     style: 'hyper_neon',
     aspect: '1:1',
     track: null,
-    refAudio: 'out/kinetic_v9_audio.wav',
+    refAudio: 'out/kinetic_v10_discord_audio.wav',
     refTrack: null,
     pieceSet: null,
     watermark: '',
@@ -61,49 +61,69 @@ function parseArgs(argv) {
   return args;
 }
 
-function buildRefAudioAnchors(puzzle, durSec = 22.20) {
+function buildRefAudioAnchors(puzzle) {
   const nPre = puzzle.preludeMoves?.length || 4;
   const nFin = puzzle.finishMoves?.length || 2;
   const lastFin = puzzle.finishMoves?.[nFin - 1];
 
+  // Exact sample-locked 105.000 BPM Discord (Remix) DAW grid (cut starts at 36.650s)
+  const B = 60.0 / 105.0; // 0.57142857s
+  const t0 = 0.0491;
+  const bt = (n) => Number((t0 + n * B).toFixed(4));
+
   let moveTimes;
+  let missTime;
+  let montageStart;
+  let montageEnd;
   if (nPre === 5) {
-    moveTimes = [0.0, 1.3333, 2.3667, 3.50, 4.4333];
+    moveTimes = [bt(0), bt(2), bt(4), bt(6), bt(8)];
+    missTime = bt(10);
+    montageStart = bt(11.25);
+    montageEnd = bt(13.75);
   } else {
-    const step = 5.3333 / Math.max(1, nPre);
-    moveTimes = Array.from({ length: nPre }, (_, i) => Number((i * step).toFixed(4)));
+    moveTimes = Array.from({ length: nPre }, (_, i) => bt(i * 2));
+    missTime = bt(Math.max(nPre * 2, 8));
+    montageStart = bt(Math.max(nPre * 2, 8) + 1.5);
+    montageEnd = bt(13.5);
   }
 
   let finishTimes;
   let greenSlamTime = null;
+  let mateMorphTime = bt(32);
+  let promoMorphTime = null;
   if (nFin === 6) {
-    finishTimes = [13.8333, 14.3333, 16.00, 16.60, 17.2333, 17.8333];
-    greenSlamTime = 15.3333;
+    finishTimes = [bt(22), bt(23), bt(27), bt(28), bt(29), bt(30)];
+    greenSlamTime = bt(26);
+    promoMorphTime = lastFin?.isPromotion ? bt(32) : null;
   } else if (nFin === 2) {
-    finishTimes = [13.8333, 17.20];
+    finishTimes = [bt(24), bt(30.5)];
+    promoMorphTime = lastFin?.isPromotion ? bt(32) : null;
   } else {
-    const span = 17.50 - 13.8333;
+    const startB = 22;
+    const endB = 30;
     finishTimes = Array.from({ length: nFin }, (_, i) =>
-      Number((13.8333 + (nFin > 1 ? (i * span) / (nFin - 1) : 0)).toFixed(4))
+      bt(startB + (nFin > 1 ? (i * (endB - startB)) / (nFin - 1) : 0))
     );
-    if (nFin > 2) greenSlamTime = 15.3333;
+    if (nFin > 2) greenSlamTime = bt(26);
+    promoMorphTime = lastFin?.isPromotion ? bt(32) : null;
   }
 
   return {
     moveTimes,
-    missTime: 5.4333,
-    montageStart: 6.1667,
-    montageEnd: 8.7333,
-    rewindStart: 9.0667,
-    rewindEnd: 9.5333,
-    windupStart: 9.5333,
-    dropTime: 10.6667,
-    dropPulseBeats: [11.2667, 11.8333, 12.4333, 13.0333],
+    missTime,
+    montageStart,
+    montageEnd,
+    rewindStart: bt(14),
+    rewindEnd: bt(14.75),
+    windupStart: bt(14.75),
+    dropTime: bt(16),
+    dropPulseBeats: [bt(17), bt(18), bt(19), bt(20)],
     finishTimes,
     greenSlamTime,
     mateTime: finishTimes[finishTimes.length - 1],
-    promoMorphTime: lastFin?.isPromotion ? 18.50 : null,
-    hardCutTime: durSec > 21.0 ? Number((durSec - 0.3667).toFixed(4)) : 19.6333,
+    mateMorphTime,
+    promoMorphTime,
+    hardCutTime: 23.0667,
   };
 }
 
@@ -131,14 +151,20 @@ function main() {
   genArgs.push('--depth', String(args.depth), '--out', puzzleJson);
   run('node', genArgs);
 
-  // 2. Original Cut Reference Audio (default V9 extended 22.20s — never falls back to cheap generic tracks)
+  // 2. Exact Discord (Remix) 105.000 BPM Audio (default V10 — never falls back to cheap generic tracks)
   let resolvedRefAudio = args.refAudio
     ? (path.isAbsolute(args.refAudio) ? args.refAudio : path.join(REPO_ROOT, args.refAudio))
     : null;
-  if (resolvedRefAudio && !fs.existsSync(resolvedRefAudio) && args.refAudio === 'out/kinetic_v9_audio.wav') {
-    const baseWav = path.join(REPO_ROOT, 'out/kinetic_replica_v4_audio.wav');
-    if (fs.existsSync(baseWav)) {
-      run('python3', ['studio/kinetic_puzzle/extend_ref_audio.py', '--in-wav', baseWav, '--out-wav', resolvedRefAudio, '--target-sec', '22.20']);
+  if (resolvedRefAudio && !fs.existsSync(resolvedRefAudio) && args.refAudio === 'out/kinetic_v10_discord_audio.wav') {
+    const opusPath = path.join(REPO_ROOT, 'out/discord_remix_exact.opus');
+    if (fs.existsSync(opusPath)) {
+      run('python3', [
+        'studio/kinetic_puzzle/prepare_discord_audio.py',
+        '--in-audio', opusPath,
+        '--out-wav', resolvedRefAudio,
+        '--start-sec', '36.650',
+        '--dur-sec', '23.4333',
+      ]);
     }
   }
   if (resolvedRefAudio && fs.existsSync(resolvedRefAudio) && !args.track) {
@@ -149,18 +175,24 @@ function main() {
     const refTrackObj = args.refTrack ? JSON.parse(fs.readFileSync(path.isAbsolute(args.refTrack) ? args.refTrack : path.join(REPO_ROOT, args.refTrack), 'utf8')) : null;
     const durStr = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audioWav], { encoding: 'utf8' }).trim();
     const audioDur = Number(parseFloat(durStr).toFixed(4));
+    const isDiscord = audioDur >= 23.0;
     const dur = (args.style === 'replica' && refTrackObj)
       ? Number((refTrackObj.numFrames / (refTrackObj.fps || 30)).toFixed(4))
-      : (audioDur > 21.0 ? 22.20 : 20.0333);
-    const anc = (args.style === 'replica' && refTrackObj?.anchors) ? refTrackObj.anchors : buildRefAudioAnchors(puzzleObj, dur);
-    fs.writeFileSync(beatsJson, JSON.stringify({
-      bpm: refTrackObj?.bpm || 103.4,
+      : (isDiscord ? 23.4333 : (audioDur > 21.0 ? 22.20 : 20.0333));
+    const anc = (args.style === 'replica' && refTrackObj?.anchors) ? refTrackObj.anchors : buildRefAudioAnchors(puzzleObj);
+    const beatObj = {
+      bpm: (args.style === 'replica' && refTrackObj?.bpm) ? refTrackObj.bpm : 105.0,
+      ...(isDiscord && args.style !== 'replica' ? {
+        beatDur: Number((60.0 / 105.0).toFixed(7)),
+        beatLocked: true,
+      } : {}),
       track: resolvedRefAudio,
       duration: dur,
-      source: 'reference_audio_extracted',
+      source: isDiscord ? 'discord_remix_exact_105bpm' : 'reference_audio_extracted',
       anchors: anc,
-    }, null, 2));
-    console.log(`[produce_short] Using original cut reference audio -> ${audioWav} (${dur}s)`);
+    };
+    fs.writeFileSync(beatsJson, JSON.stringify(beatObj, null, 2));
+    console.log(`[produce_short] Using exact audio -> ${audioWav} (${dur}s, bpm=${beatObj.bpm})`);
   } else {
     if (!args.track) {
       throw new Error(`Reference audio not found at ${resolvedRefAudio}. Provide --ref-audio <wav> or explicit --track <audio>.`);

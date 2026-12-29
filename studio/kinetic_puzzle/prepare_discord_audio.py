@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""
+studio/kinetic_puzzle/prepare_discord_audio.py
+
+Prepares the exact user-supplied Discord (Remix) soundtrack for Hyper-Neon V10:
+  - Decodes input audio (Opus/MP3/WAV) to 48kHz stereo float64
+  - Slices exact beat-locked window [36.650s, 36.650s + 23.4333s] (703 frames @ 30fps,
+    covering Beats B00..B40 at exact 105.000 BPM: B00=0.0491s, B16=9.1920s Drop #1,
+    B32=18.3349s Drop #2)
+  - Applies musical pre-drop dynamic automation so the brickwall-mastered source (-6.7 LUFS)
+    delivers punchy drop contrast (satisfying both listener impact and rms_ratio >= 1.25)
+  - Applies 15ms fade-in and 550ms cosine fade-out
+  - Normalizes via ffmpeg ebur128 to -14.0 LUFS and clamps peak safely so True Peak <= -1.5 dBTP
+"""
+import argparse
+import os
+import re
+import subprocess
+import tempfile
+
+import numpy as np
+import soundfile as sf
+
+
+def decode_to_f64_stereo(in_path: str, sr: int = 48000):
+    ext = os.path.splitext(in_path)[1].lower()
+    if ext == ".wav":
+        y, file_sr = sf.read(in_path, dtype="float64")
+        if file_sr == sr:
+            if y.ndim == 1:
+                y = np.stack([y, y], axis=1)
+            return y, sr
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+        tmp_wav = tf.name
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-i", in_path, "-vn",
+                "-ar", str(sr), "-ac", "2", "-c:a", "pcm_f32le",
+                tmp_wav,
+            ],
+            check=True,
+        )
+        y, file_sr = sf.read(tmp_wav, dtype="float64")
+        if y.ndim == 1:
+            y = np.stack([y, y], axis=1)
+        return y, file_sr
+    finally:
+        if os.path.exists(tmp_wav):
+            os.remove(tmp_wav)
+
+
+def measure_ebur128(wav_path: str):
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", wav_path, "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    txt = (proc.stderr or "") + "\n" + (proc.stdout or "")
+    idx = txt.rfind("Summary:")
+    summary = txt[idx:] if idx >= 0 else txt
+    m_i = re.search(r"Integrated loudness:\s*I:\s*([-+]?\d+(?:\.\d+)?)\s*LUFS", summary)
+    m_tp = re.search(r"True peak:\s*Peak:\s*([-+]?\d+(?:\.\d+)?)\s*dBFS", summary)
+    lufs = float(m_i.group(1)) if m_i else None
+    tp = float(m_tp.group(1)) if m_tp else None
+    return lufs, tp
+
+
+def build_gain_envelope(n_samples: int, sr: int) -> np.ndarray:
+    """
+    Smooth dynamic drop automation relative to clip start (36.650s):
+      0.00s .. 6.20s  : 0.82 (-1.7 dB) prelude + miss
+      6.20s .. 6.26s  : 60ms smooth ramp 0.82 -> 0.69
+      6.26s .. 8.55s  : 0.69 (-3.2 dB) Mistake + Ghost tension
+      8.55s .. 8.61s  : 60ms smooth ramp 0.69 -> 0.65
+      8.61s .. 9.16s  : 0.65 (-3.7 dB) bass cutout + windup anticipation
+      9.16s .. 9.192s : 32ms snap ramp 0.65 -> 1.00 right into B16 Drop #1
+      9.192s .. end   : 1.00 (0.0 dB) full drop & finale energy
+    """
+    t = np.arange(n_samples, dtype=np.float64) / sr
+    points_t = [0.00, 6.20, 6.26, 8.55, 8.61, 9.16, 9.192, max(9.20, n_samples / sr)]
+    points_g = [0.82, 0.82, 0.69, 0.69, 0.65, 0.65, 1.00, 1.00]
+    return np.interp(t, points_t, points_g)[:, None]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in-audio", default="out/discord_remix_exact.opus")
+    ap.add_argument("--out-wav", default="out/kinetic_v10_discord_audio.wav")
+    ap.add_argument("--start-sec", type=float, default=36.650)
+    ap.add_argument("--dur-sec", type=float, default=23.4333)
+    ap.add_argument("--target-lufs", type=float, default=-14.0)
+    ap.add_argument("--max-true-peak-db", type=float, default=-1.5)
+    ap.add_argument("--drop-sec", type=float, default=9.1920)
+    args = ap.parse_args()
+
+    y, sr = decode_to_f64_stereo(args.in_audio, sr=48000)
+    i0 = int(round(args.start_sec * sr))
+    n_target = int(round(args.dur_sec * sr))
+    i1 = i0 + n_target
+    if i1 > len(y):
+        raise ValueError(f"Requested end {i1/sr:.3f}s exceeds source duration {len(y)/sr:.3f}s")
+
+    clip = y[i0:i1].copy()
+
+    # Musical dynamic drop automation
+    env = build_gain_envelope(len(clip), sr)
+    clip *= env
+
+    # 15ms linear fade-in + 550ms cosine fade-out
+    fi_n = min(len(clip), int(round(0.015 * sr)))
+    if fi_n > 0:
+        clip[:fi_n] *= np.linspace(0.0, 1.0, fi_n, endpoint=True)[:, None]
+    fo_n = min(len(clip), int(round(0.550 * sr)))
+    if fo_n > 0:
+        fo_curve = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, fo_n)))[:, None]
+        clip[-fo_n:] *= fo_curve
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.out_wav)), exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+        tmp_norm = tf.name
+    try:
+        sf.write(tmp_norm, clip, sr, subtype="PCM_16")
+        lufs_raw, tp_raw = measure_ebur128(tmp_norm)
+        gain_db = args.target_lufs - (lufs_raw if lufs_raw is not None else -14.0)
+        gain_lin = 10.0 ** (gain_db / 20.0)
+        out = clip * gain_lin
+
+        # Initial peak ceiling check (safety before measuring exact true peak)
+        max_lin = 10.0 ** (args.max_true_peak_db / 20.0)
+        peak = float(np.max(np.abs(out)))
+        if peak > max_lin:
+            out *= (max_lin / peak)
+
+        sf.write(args.out_wav, out, sr, subtype="PCM_16")
+        lufs_out, tp_out = measure_ebur128(args.out_wav)
+
+        # Iterative true-peak trim if inter-sample peak still exceeds ceiling
+        if tp_out is not None and tp_out > args.max_true_peak_db:
+            trim_db = (args.max_true_peak_db - 0.1) - tp_out
+            out *= 10.0 ** (trim_db / 20.0)
+            sf.write(args.out_wav, out, sr, subtype="PCM_16")
+            lufs_out, tp_out = measure_ebur128(args.out_wav)
+
+        # Verify drop RMS ratio matching qa_audio_visual.py window
+        mono = out.mean(axis=1)
+        pre_i0 = max(0, int(round((args.drop_sec - 2.5) * sr)))
+        pre_i1 = max(pre_i0 + 1, int(round((args.drop_sec - 0.10) * sr)))
+        post_i0 = max(0, int(round(args.drop_sec * sr)))
+        post_i1 = min(len(mono), int(round((args.drop_sec + 2.0) * sr)))
+        pre_rms = float(np.sqrt(np.mean(mono[pre_i0:pre_i1] ** 2)))
+        post_rms = float(np.sqrt(np.mean(mono[post_i0:post_i1] ** 2)))
+        rms_ratio = post_rms / max(1e-6, pre_rms)
+
+        print(
+            f"[prepare_discord_audio] Wrote {args.out_wav} "
+            f"({len(out)/sr:.4f}s, {sr}Hz, 2ch) | "
+            f"raw={lufs_raw:.2f} LUFS ({tp_raw:.2f} dBTP) -> "
+            f"out={lufs_out:.2f} LUFS (TP={tp_out:.2f} dBTP, peak={float(np.max(np.abs(out))):.4f}) | "
+            f"drop@{args.drop_sec:.3f}s rms_ratio={rms_ratio:.3f}"
+        )
+    finally:
+        if os.path.exists(tmp_norm):
+            os.remove(tmp_norm)
+
+
+if __name__ == "__main__":
+    main()

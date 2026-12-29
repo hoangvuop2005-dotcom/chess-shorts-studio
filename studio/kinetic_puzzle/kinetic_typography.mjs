@@ -556,24 +556,25 @@ export function drawKineticMistake(ctx, W, H, t, fFloat, montageEv) {
       if (fi >= montageEv.cutFrames[i]) cutIdx = i;
     }
   } else {
-    const step = montageEv.cutDur || 0.17;
+    const step = montageEv.cutDur || 0.0714;
     cutIdx = Math.floor((t - montageEv.tStart) / step);
   }
 
-  const fadeIn = clamp((t - montageEv.tStart) / 0.24, 0, 1);
-  const fadeOut = clamp((montageEv.tEnd - t) / 0.26, 0, 1);
+  const fadeIn = clamp((t - montageEv.tStart) / (montageEv.fadeInSec ?? 0.07), 0, 1);
+  const fadeOut = clamp((montageEv.tEnd - t) / (montageEv.fadeOutSec ?? 0.09), 0, 1);
   const env = fadeIn * fadeOut;
   if (env <= 0.01) return;
 
   const span = Math.max(0.5, montageEv.tEnd - montageEv.tStart);
   const pushZoom = lerp(0.995, 1.022, clamp((t - montageEv.tStart) / span, 0, 1));
+  const cardSnap = 1 + ((cutIdx % 3) - 1) * 0.014;
   const card = deck.cards[cutIdx % deck.cards.length];
   const cx = W * 0.516;
   const cy = H * 0.493;
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(pushZoom, pushZoom);
+  ctx.scale(pushZoom * cardSnap, pushZoom * cardSnap);
 
   ctx.globalCompositeOperation = 'multiply';
   ctx.globalAlpha = 0.76 * env;

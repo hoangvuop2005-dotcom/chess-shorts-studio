@@ -1,0 +1,400 @@
+{
+  "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10.mp4",
+  "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10_script.json",
+  "status": "PASSED_VERIFIED",
+  "currentIteration": 1,
+  "iterations": [
+    {
+      "iteration": 1,
+      "videoPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10.mp4",
+      "scriptPath": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10_script.json",
+      "videoSha256": "642015e873fa16beb74a1e43f05e8f08065af20dbd660a8b7ed22981b45818cc",
+      "auditedAt": "2026-12-29T07:18:31.045Z",
+      "sheets": {
+        "sheet1fps": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10_qa_1fps.jpg",
+        "sheetDrop6fps": null
+      },
+      "autoReport": {
+        "video": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10.mp4",
+        "script": "/home/antigravity/hoangvuop2005-dotcom/chess-shorts-studio/out/kinetic_hyper_neon_v10_script.json",
+        "autoPassed": true,
+        "checks": {
+          "container_spec": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "width": 1080,
+              "height": 1080,
+              "fps": 30,
+              "v_codec": "h264",
+              "a_codec": "aac",
+              "sample_rate": 48000,
+              "channels": 2,
+              "duration_sec": 23.433,
+              "script_duration_sec": 23.433,
+              "size_mb": 9.626
+            }
+          },
+          "audio_loudness_continuity": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "lufs_i": -14.1,
+              "true_peak_db": -5.2,
+              "max_digital_peak": 0.5424,
+              "max_silence_run_sec": 0,
+              "max_silence_at_sec": null,
+              "rms_1s": [
+                {
+                  "t": 0,
+                  "rms": 0.1408
+                },
+                {
+                  "t": 1,
+                  "rms": 0.149
+                },
+                {
+                  "t": 2,
+                  "rms": 0.159
+                },
+                {
+                  "t": 3,
+                  "rms": 0.1405
+                },
+                {
+                  "t": 4,
+                  "rms": 0.1615
+                },
+                {
+                  "t": 5,
+                  "rms": 0.1409
+                },
+                {
+                  "t": 6,
+                  "rms": 0.1442
+                },
+                {
+                  "t": 7,
+                  "rms": 0.1092
+                },
+                {
+                  "t": 8,
+                  "rms": 0.1111
+                },
+                {
+                  "t": 9,
+                  "rms": 0.1666
+                },
+                {
+                  "t": 10,
+                  "rms": 0.1775
+                },
+                {
+                  "t": 11,
+                  "rms": 0.1934
+                },
+                {
+                  "t": 12,
+                  "rms": 0.166
+                },
+                {
+                  "t": 13,
+                  "rms": 0.1961
+                },
+                {
+                  "t": 14,
+                  "rms": 0.1716
+                },
+                {
+                  "t": 15,
+                  "rms": 0.1989
+                },
+                {
+                  "t": 16,
+                  "rms": 0.1794
+                },
+                {
+                  "t": 17,
+                  "rms": 0.185
+                },
+                {
+                  "t": 18,
+                  "rms": 0.1874
+                },
+                {
+                  "t": 19,
+                  "rms": 0.1714
+                },
+                {
+                  "t": 20,
+                  "rms": 0.1902
+                },
+                {
+                  "t": 21,
+                  "rms": 0.1706
+                },
+                {
+                  "t": 22,
+                  "rms": 0.1995
+                }
+              ]
+            }
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "estimated_bpm": 103.36,
+              "target_bpm": 0,
+              "matched_harmonic": null,
+              "bpm_rel_error": null,
+              "drops": [
+                {
+                  "label": "brilliant_drop",
+                  "t": 9.192,
+                  "transient_hit": true,
+                  "nearest_peak_dist": 0.0031,
+                  "nearest_beat_dist": 0.0031,
+                  "local_max_onset": 10.053,
+                  "pre_rms": 0.1131,
+                  "post_rms": 0.1722,
+                  "rms_ratio": 1.522,
+                  "min_rms_ratio": 1.25,
+                  "pass": true
+                }
+              ],
+              "beat_aligned_cues": [
+                {
+                  "label": "prelude_e3",
+                  "t": 0.0491,
+                  "dist_s": 0.0206,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Ke6",
+                  "t": 1.192,
+                  "dist_s": 0.0154,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_e2",
+                  "t": 2.3348,
+                  "dist_s": 0.0104,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_Kf7",
+                  "t": 3.4777,
+                  "dist_s": 0.0053,
+                  "aligned": true
+                },
+                {
+                  "label": "prelude_e1=Q",
+                  "t": 4.6205,
+                  "dist_s": 0.0003,
+                  "aligned": true
+                },
+                {
+                  "label": "miss_g6+",
+                  "t": 5.7634,
+                  "dist_s": 0.0184,
+                  "aligned": true
+                },
+                {
+                  "label": "brilliant_Rh6+",
+                  "t": 9.192,
+                  "dist_s": 0.0031,
+                  "aligned": true
+                },
+                {
+                  "label": "drop_pulse_1",
+                  "t": 9.7634,
+                  "dist_s": 0.0122,
+                  "aligned": true
+                },
+                {
+                  "label": "drop_pulse_2",
+                  "t": 10.3348,
+                  "dist_s": 0.0213,
+                  "aligned": true
+                },
+                {
+                  "label": "drop_pulse_3",
+                  "t": 10.9062,
+                  "dist_s": 0.0304,
+                  "aligned": true
+                },
+                {
+                  "label": "drop_pulse_4",
+                  "t": 11.4777,
+                  "dist_s": 0.0162,
+                  "aligned": true
+                },
+                {
+                  "label": "green_slam",
+                  "t": 14.9062,
+                  "dist_s": 0.0242,
+                  "aligned": true
+                },
+                {
+                  "label": "finish_gxh6",
+                  "t": 12.6205,
+                  "dist_s": 0.0112,
+                  "aligned": true
+                },
+                {
+                  "label": "finish_g6+",
+                  "t": 13.192,
+                  "dist_s": 0.0202,
+                  "aligned": true
+                },
+                {
+                  "label": "finish_Kh8",
+                  "t": 15.4777,
+                  "dist_s": 0.01,
+                  "aligned": true
+                },
+                {
+                  "label": "finish_g7+",
+                  "t": 16.0491,
+                  "dist_s": 0.0191,
+                  "aligned": true
+                },
+                {
+                  "label": "finish_Kh7",
+                  "t": 16.6205,
+                  "dist_s": 0.0282,
+                  "aligned": true
+                },
+                {
+                  "label": "mate_g8=Q#",
+                  "t": 17.192,
+                  "dist_s": 0.014,
+                  "aligned": true
+                }
+              ]
+            }
+          },
+          "visual_motion_health": {
+            "pass": true,
+            "failures": [],
+            "warnings": [],
+            "metrics": {
+              "frames_5fps": 117,
+              "min_mean_luma": 4,
+              "max_mean_luma": 199.1,
+              "max_black_run_sec": 0,
+              "max_white_run_sec": 0,
+              "max_unintentional_freeze_sec": 0,
+              "max_unintentional_freeze_at_sec": null,
+              "max_flat_flow_span_sec": 0,
+              "max_flat_flow_at_sec": null,
+              "has_game_end_marker": true,
+              "rushed_tactical_moves": []
+            }
+          },
+          "safe_zone_and_cutaway_bleed": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "gameplay_samples": 0,
+              "max_top_edge": 0,
+              "max_bot_edge": 0,
+              "cutaways": []
+            }
+          },
+          "env_hygiene": {
+            "pass": true,
+            "failures": [],
+            "metrics": {
+              "orphan_chrome_count": 0,
+              "src_diff_empty": true
+            }
+          }
+        }
+      },
+      "autoPassed": true,
+      "status": "PASSED_VERIFIED",
+      "watchVerdict": {
+        "videoSha256": "642015e873fa16beb74a1e43f05e8f08065af20dbd660a8b7ed22981b45818cc",
+        "watchedDirectlyViaViewFile": true,
+        "timelineObservations": [
+          {
+            "range": "0.0s-3.0s",
+            "visualNotes": "Silky S-curve glides on e3 (B0), Ke6 (B2), e2 (B4) with smooth badges and gentle camera.",
+            "audioNotes": "Exact user-supplied Discord (Remix) starts cleanly at 36.65s (105.000 BPM) on \"Discord, are we your prey alone\"."
+          },
+          {
+            "range": "3.0s-6.3s",
+            "visualNotes": "Kf7 (B6) and e1=Q promotion (B8) glide smoothly; blunder g6+ (B10) lands right on snare B10.98 with red cracks and Eval Crash (-14.9). Minor note: Kf7 King rides close to top frame edge at 1:1 zoom 1.14 but remains legible.",
+            "audioNotes": "Vocal chorus builds cleanly locked to kicks and snares with subtle -1.7 dB pre-drop headroom."
+          },
+          {
+            "range": "6.3s-8.9s",
+            "visualNotes": "Rapid 14 cards/sec Mistake montage (0.0714s per card) flashes crisply while Ghost Kh6! -14.9 glows vividly ON TOP; smooth Chrono Time-Rewind pulls pieces back cleanly on B14.",
+            "audioNotes": "Dynamic pre-drop pullback (-3.2 dB -> -3.7 dB) builds tension cleanly across Mistake, Ghost, and \"away...\" break."
+          },
+          {
+            "range": "9.0s-12.5s",
+            "visualNotes": "Rh6+!! BRILLIANT slams RIGHT ON B16 (9.192s) with cyan lightning, shatter web, whip-blur, and 4 alternating-tilt beat pulses (B17..B20).",
+            "audioNotes": "Exact 9.192s \"DISCORD!!\" synth bass drop slams powerfully with rms_ratio=1.520 and -14.00 LUFS clarity."
+          },
+          {
+            "range": "12.5s-18.3s",
+            "visualNotes": "gxh6 (B22), g6+ 360-deg emerald pawn spin into FORCED WIN slam (B26), Kh8 (B27), g7+ (B28), Kh7 (B29), and g8=Q# (B30) glide cleanly on every beat.",
+            "audioNotes": "High-energy synth drop drives the forced mating sequence seamlessly on the exact 105.000 BPM clock."
+          },
+          {
+            "range": "18.3s-23.4s",
+            "visualNotes": "Golden g8=Q# CHECKMATE supernova hits B32 (18.335s) with toppled Black King (#) and White King crown; generous 4.73s smooth tilted pull-back through 23.07s.",
+            "audioNotes": "Second \"DISCORD!!\" drop phrase hits B32 right on checkmate with smooth 550ms cosine fade-out ending cleanly."
+          }
+        ],
+        "rubric": {
+          "audio_music_cohesion": {
+            "pass": true,
+            "notes": "Uses exact user-supplied Discord (Remix) at 105.000 BPM normalized to -14.00 LUFS with clean pre-drop pullback and smooth 550ms cosine fade-out."
+          },
+          "beat_sync_and_drops": {
+            "pass": true,
+            "notes": "Zero drift: every prelude, miss, Mistake, rewind, 9.192s Drop #1 (B16), 4 pulses (B17..B20), finish move, emerald slam (B26), and 18.335s Drop #2 checkmate (B32) lands on exact DAW beats."
+          },
+          "photo_cutaways_full_bleed": {
+            "pass": true,
+            "notes": "Full-bleed board and frameless 14 cards/sec Mistake editorial match-cut with zero letterbox artifacts."
+          },
+          "transitions_and_motion": {
+            "pass": true,
+            "notes": "Silky slow S-curve glides, zero prelude shakes, zero jitter, clean rewind with zero duplicate pieces, and smooth 4.73s finale pull-back."
+          },
+          "arrows_and_move_readability": {
+            "pass": true,
+            "notes": "Mistake flashes fast at 0.0714s/card while Ghost Refutation launches +0.1429s later layered crisply ON TOP with glowing arrow/laser and exact SAN pill."
+          },
+          "hud_cleanliness_and_safe_zone": {
+            "pass": true,
+            "notes": "Zero bottom EDM bar; all pills, Eval Crash Bar, REWIND chip, and Hero SAN Slams stay cleanly inside safe zones."
+          },
+          "chess_data_and_san_accuracy": {
+            "pass": true,
+            "notes": "Stockfish 19 depth-20 verified lines with exact algebraic SAN casing and proper King end badges."
+          },
+          "hook_pacing_and_replay_appeal": {
+            "pass": true,
+            "notes": "Exact Discord (Remix) beat lock, snappy 14 fps Mistake cuts, immediate Ghost reveal, and 4.73s checkmate hold deliver huge replay value."
+          }
+        },
+        "defects": [
+          {
+            "timestamp": "00:04",
+            "severity": "minor",
+            "category": "framing",
+            "description": "White/Black King Kf7 touches near the top edge briefly on 1:1 board zoom 1.14.",
+            "fixPlan": "Acceptable minor framing quirk; fully readable and unclipped on checkmate."
+          }
+        ]
+      },
+      "recordedAt": "2026-12-29T07:33:41.080Z"
+    }
+  ]
+}
