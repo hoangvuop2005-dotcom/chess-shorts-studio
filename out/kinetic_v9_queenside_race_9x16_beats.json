@@ -1,0 +1,40 @@
+{
+  "bpm": 103.4,
+  "track": "out/kinetic_v9_audio.wav",
+  "duration": 22.2,
+  "source": "reference_audio_extended_v9",
+  "anchors": {
+    "moveTimes": [
+      0,
+      1.3333,
+      2.3667,
+      3.5,
+      4.4333
+    ],
+    "missTime": 5.4333,
+    "montageStart": 6.1667,
+    "montageEnd": 8.7333,
+    "rewindStart": 9.0667,
+    "rewindEnd": 9.5333,
+    "windupStart": 9.5333,
+    "dropTime": 10.6667,
+    "dropPulseBeats": [
+      11.2667,
+      11.8333,
+      12.4333,
+      13.0333
+    ],
+    "finishTimes": [
+      13.8333,
+      14.3333,
+      16,
+      16.6,
+      17.2333,
+      17.8333
+    ],
+    "greenSlamTime": 15.3333,
+    "mateTime": 17.8333,
+    "promoMorphTime": 18.5,
+    "hardCutTime": 21.8333
+  }
+}

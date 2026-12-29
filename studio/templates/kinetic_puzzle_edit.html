@@ -1413,10 +1413,6 @@ import {
       drawBadge(bCtx, activeBadge.sq, activeBadge.cls, activeBadge.age, 0, activeBadge.side, activeBadge.delaySec);
       bCtx.restore();
     }
-    if (IS_HYPER) {
-      drawGhostRefutationFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
-      drawTimeRewindBoardFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
-    }
     bCtx.restore();
 
     // 4. Photographic newsprint DoF "Mistake" editorial cut montage (live kinetic typography in hyper_neon mode!)
@@ -1446,6 +1442,18 @@ import {
       bCtx.scale(jitter, jitter);
       bCtx.translate(-W * 0.5, -H * 0.485);
       bCtx.drawImage(cv, 0, 0, W, H);
+      bCtx.restore();
+    }
+
+    // 4b. Hyper-Neon V9: draw Stockfish Ghost Refutation & Chrono Time-Rewind cleanly ABOVE Mistake overlay in board space
+    if (IS_HYPER) {
+      bCtx.save();
+      bCtx.translate(camCx, camCy);
+      bCtx.rotate(camRotRad);
+      bCtx.scale(camScale, camScale);
+      bCtx.translate(-cam.fx * TILE, -cam.fy * TILE);
+      drawGhostRefutationFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
+      drawTimeRewindBoardFx(bCtx, { t, TILE, sqToBoardXY, hn: SCRIPT.hyperNeon, PIECE_IMGS, PIECE_DRAW_SCALE });
       bCtx.restore();
     }
 
