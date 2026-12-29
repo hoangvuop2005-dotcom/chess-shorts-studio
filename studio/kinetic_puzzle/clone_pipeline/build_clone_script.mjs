@@ -126,10 +126,11 @@ function buildEventsFromTelemetry(puzzle, tel, fToT) {
       cutFrames: mTrack.cutFrames || [],
       cutDur: 0.17,
     });
+    const rw = mt.rewind;
     events.push({
       type: 'rewind',
-      tStart: fToT(281),
-      tEnd: fToT(286),
+      tStart: fToT(rw ? rw.startFrame : 181),
+      tEnd: fToT(rw ? rw.landFrame : 216),
       from: miss.to,
       to: miss.from,
       piece: miss.piece,
@@ -154,7 +155,7 @@ function buildEventsFromTelemetry(puzzle, tel, fToT) {
     events.push({
       type: 'brilliantDrop',
       t: fToT(320),
-      tEnd: fToT(415),
+      tEnd: fToT(410),
       san: br.san,
       from: br.from,
       to: br.to,
@@ -171,10 +172,10 @@ function buildEventsFromTelemetry(puzzle, tel, fToT) {
     cues.push({ t: fToT(320), label: `brilliant_${br.san}` });
   }
 
-  const finFallback = [[415, 417], [431, 434], [483, 485], [505, 508], [525, 527], [537, 540]];
+  const finFallback = [[410, 429], [434, 460], [481, 494], [498, 512], [516, 533], [536, 551]];
   (puzzle.finishMoves || []).forEach((fm, i) => {
     const rec = mt[`fin_${i}`];
-    const [dfS, dfE] = finFallback[i] || [415 + i * 24, 418 + i * 24];
+    const [dfS, dfE] = finFallback[i] || [415 + i * 24, 429 + i * 24];
     const fS = rec ? rec.startFrame : dfS;
     const fE = rec ? rec.landFrame : dfE;
     const isMate = Boolean(fm.isCheckmate);
@@ -546,25 +547,28 @@ function main() {
     const lastFin = finMvs[finMvs.length - 1];
     const preMorphFen = lastFin?.isPromotion ? buildPreMorphFen(lastFin) : (lastFin?.fenAfter || puzzle.finalFen);
 
-    const fenByFrame = {};
-    for (let f = 0; f < numFrames; f++) {
-      if (f < land('pre_0', 4)) fenByFrame[String(f)] = puzzle.startFen;
-      else if (f < land('pre_1', 40)) fenByFrame[String(f)] = puzzle.preludeMoves[0].fenAfter;
-      else if (f < land('pre_2', 70)) fenByFrame[String(f)] = puzzle.preludeMoves[1].fenAfter;
-      else if (f < land('pre_3', 105)) fenByFrame[String(f)] = puzzle.preludeMoves[2].fenAfter;
-      else if (f < land('pre_4', 135)) fenByFrame[String(f)] = puzzle.preludeMoves[3].fenAfter;
-      else if (f < land('miss', 163)) fenByFrame[String(f)] = puzzle.preludeMoves[4].fenAfter;
-      else if (f < 285) fenByFrame[String(f)] = puzzle.missMove.fenAfter;
-      else if (f < 320) fenByFrame[String(f)] = puzzle.missMove.fenBefore;
-      else if (f < land('fin_0', 417)) fenByFrame[String(f)] = puzzle.brilliantMove.fenAfter;
-      else if (f < land('fin_1', 431)) fenByFrame[String(f)] = finMvs[0].fenAfter;
-      else if (f < land('fin_2', 483)) fenByFrame[String(f)] = finMvs[1].fenAfter;
-      else if (f < land('fin_3', 505)) fenByFrame[String(f)] = finMvs[2].fenAfter;
-      else if (f < land('fin_4', 525)) fenByFrame[String(f)] = finMvs[3].fenAfter;
-      else if (f < land('fin_5', 537)) fenByFrame[String(f)] = finMvs[4].fenAfter;
-      else if (f < 555) fenByFrame[String(f)] = preMorphFen;
-      else fenByFrame[String(f)] = lastFin.fenAfter;
-    }
+    const fenByFrame = tel.fenByFrame || (() => {
+      const m = {};
+      for (let f = 0; f < numFrames; f++) {
+        if (f < land('pre_0', 36)) m[String(f)] = puzzle.startFen;
+        else if (f < land('pre_1', 66)) m[String(f)] = puzzle.preludeMoves[0].fenAfter;
+        else if (f < land('pre_2', 96)) m[String(f)] = puzzle.preludeMoves[1].fenAfter;
+        else if (f < land('pre_3', 128)) m[String(f)] = puzzle.preludeMoves[2].fenAfter;
+        else if (f < land('pre_4', 148)) m[String(f)] = puzzle.preludeMoves[3].fenAfter;
+        else if (f < land('miss', 178)) m[String(f)] = puzzle.preludeMoves[4].fenAfter;
+        else if (f < land('rewind', 216)) m[String(f)] = puzzle.missMove.fenAfter;
+        else if (f < 320) m[String(f)] = puzzle.missMove.fenBefore;
+        else if (f < land('fin_0', 429)) m[String(f)] = puzzle.brilliantMove.fenAfter;
+        else if (f < land('fin_1', 460)) m[String(f)] = finMvs[0].fenAfter;
+        else if (f < land('fin_2', 494)) m[String(f)] = finMvs[1].fenAfter;
+        else if (f < land('fin_3', 512)) m[String(f)] = finMvs[2].fenAfter;
+        else if (f < land('fin_4', 533)) m[String(f)] = finMvs[3].fenAfter;
+        else if (f < land('fin_5', 551)) m[String(f)] = finMvs[4].fenAfter;
+        else if (f < 555) m[String(f)] = preMorphFen;
+        else m[String(f)] = lastFin.fenAfter;
+      }
+      return m;
+    })();
 
     const built = buildEventsFromTelemetry(puzzle, tel, fToT);
     scriptObj = {

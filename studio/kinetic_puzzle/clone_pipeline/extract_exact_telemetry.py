@@ -503,6 +503,215 @@ def fit_lightmap_9x9(syn_bgr: np.ndarray, ref_bgr: np.ndarray, valid_mask: np.nd
     return grid, None, gmap_m, np.zeros((H, W), dtype=np.float32)
 
 
+def ease_out_cubic(p: float) -> float:
+    p = float(np.clip(p, 0.0, 1.0))
+    return 1.0 - (1.0 - p) ** 3
+
+
+def ease_out_back(p: float, s: float = 1.05) -> float:
+    p = float(np.clip(p, 0.0, 1.0))
+    return 1.0 + (s + 1.0) * (p - 1.0) ** 3 + s * (p - 1.0) ** 2
+
+
+def pava_isotonic(y, w=None):
+    """Pool-Adjacent-Violators non-decreasing isotonic regression."""
+    y = [float(v) for v in y]
+    n = len(y)
+    if n == 0:
+        return []
+    ww = [1.0] * n if w is None else [max(1e-4, float(v)) for v in w]
+    blocks = []
+    for i in range(n):
+        blocks.append([y[i] * ww[i], ww[i], 1])
+        while len(blocks) >= 2:
+            m1 = blocks[-2][0] / blocks[-2][1]
+            m2 = blocks[-1][0] / blocks[-1][1]
+            if m1 > m2:
+                b2 = blocks.pop()
+                blocks[-1][0] += b2[0]
+                blocks[-1][1] += b2[1]
+                blocks[-1][2] += b2[2]
+            else:
+                break
+    out = []
+    for val_sum, wt_sum, cnt in blocks:
+        m = val_sum / wt_sum
+        out.extend([m] * cnt)
+    return out
+
+
+def pchip_interp_1d(xs, ys, x_query):
+    """Monotonicity-preserving Fritsch-Carlson cubic Hermite interpolation (pure Python/numpy)."""
+    n = len(xs)
+    if n == 1:
+        return [float(ys[0]) for _ in x_query]
+    xs = np.asarray(xs, dtype=np.float64)
+    ys = np.asarray(ys, dtype=np.float64)
+    h = np.diff(xs)
+    d = np.diff(ys) / np.maximum(1e-9, h)
+    m = np.zeros(n, dtype=np.float64)
+    if n == 2:
+        m[0] = m[1] = d[0]
+    else:
+        for i in range(1, n - 1):
+            if d[i - 1] * d[i] > 0.0:
+                w1 = 2.0 * h[i] + h[i - 1]
+                w2 = h[i] + 2.0 * h[i - 1]
+                m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+        m[0] = ((2.0 * h[0] + h[1]) * d[0] - h[0] * d[1]) / max(1e-9, h[0] + h[1])
+        if m[0] * d[0] <= 0.0:
+            m[0] = 0.0
+        elif abs(m[0]) > 3.0 * abs(d[0]):
+            m[0] = 3.0 * d[0]
+        m[-1] = ((2.0 * h[-1] + h[-2]) * d[-1] - h[-1] * d[-2]) / max(1e-9, h[-1] + h[-2])
+        if m[-1] * d[-1] <= 0.0:
+            m[-1] = 0.0
+        elif abs(m[-1]) > 3.0 * abs(d[-1]):
+            m[-1] = 3.0 * d[-1]
+
+    out = []
+    for xq in x_query:
+        if xq <= xs[0]:
+            out.append(float(ys[0]))
+            continue
+        if xq >= xs[-1]:
+            out.append(float(ys[-1]))
+            continue
+        k = int(np.searchsorted(xs, xq) - 1)
+        k = max(0, min(n - 2, k))
+        t = (xq - xs[k]) / max(1e-9, h[k])
+        t2, t3 = t * t, t * t * t
+        h00 = 2.0 * t3 - 3.0 * t2 + 1.0
+        h10 = t3 - 2.0 * t2 + t
+        h01 = -2.0 * t3 + 3.0 * t2
+        h11 = t3 - t2
+        out.append(float(h00 * ys[k] + h10 * h[k] * m[k] + h01 * ys[k + 1] + h11 * h[k] * m[k + 1]))
+    return out
+
+
+def track_piece_fine_ncc(flat_bgr: np.ndarray, piece_bgra: np.ndarray, p0_xy, p1_xy, offset_y: float = -1.0):
+    """101-step (0.01 tile = 1.35px) masked grayscale NCC tracker immune to vignette/highlight color."""
+    a = piece_bgra[:, :, 3]
+    p_gray = (0.114 * piece_bgra[:, :, 0] + 0.587 * piece_bgra[:, :, 1] + 0.299 * piece_bgra[:, :, 2]).astype(np.float32)
+    mask = cv2.dilate((a > 0.25).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    tpl = (175.0 * (1.0 - a) + p_gray * a)[mask]
+    tpl = tpl - tpl.mean()
+    tnorm = math.sqrt(float(np.sum(tpl * tpl)) + 1e-6)
+    flat_g = (0.114 * flat_bgr[:, :, 0] + 0.587 * flat_bgr[:, :, 1] + 0.299 * flat_bgr[:, :, 2]).astype(np.float32)
+
+    best_u, best_sc, sc0, sc1 = 0.0, -1.0, -1.0, -1.0
+    for i in range(101):
+        u = i * 0.01
+        cx = (p0_xy[0] + (p1_xy[0] - p0_xy[0]) * u) * 135.0
+        cy = (p0_xy[1] + (p1_xy[1] - p0_xy[1]) * u) * 135.0 + offset_y
+        x0 = int(round(cx - 67.5))
+        y0 = int(round(cy - 67.5))
+        if x0 < 0 or y0 < 0 or x0 + 135 > 1080 or y0 + 135 > 1080:
+            continue
+        obs = flat_g[y0:y0 + 135, x0:x0 + 135][mask]
+        obs = obs - obs.mean()
+        sc = float(np.sum(obs * tpl)) / (tnorm * math.sqrt(float(np.sum(obs * obs)) + 1e-6))
+        if i == 0:
+            sc0 = sc
+        if i == 100:
+            sc1 = sc
+        if sc > best_sc:
+            best_sc, best_u = sc, u
+    return best_u, best_sc, sc0, sc1
+
+
+def smooth_monotonic_u(frames, u_raw, sc_raw, f_start: int, f_end: int, allow_s_curve: bool = False):
+    """Fit a smooth strictly-monotonic transit curve over [f_start..f_end-1] with u(f_start-1)=0, u(f_end)=1."""
+    n = f_end - f_start
+    if n <= 0:
+        return []
+    obs_f, obs_u, obs_w = [], [], []
+    for f, u, sc in zip(frames, u_raw, sc_raw):
+        if f_start <= f < f_end and sc >= 0.45:
+            obs_f.append(float(f))
+            obs_u.append(float(np.clip(u, 0.0, 0.995)))
+            obs_w.append(max(0.05, float(sc)))
+    qs = list(range(f_start, f_end))
+
+    # Candidate 1: smooth exponential-out (or S-curve) parametric fit
+    best_par = (1e9, None)
+    for gamma in np.linspace(1.3, 4.8, 36):
+        curve = []
+        for f in qs:
+            p = (f - f_start + 1) / float(n + 1)
+            if allow_s_curve:
+                # Smoothstep blend toward expo-out
+                p_s = p * p * (3.0 - 2.0 * p)
+                u_v = 0.55 * p_s + 0.45 * (1.0 - (1.0 - p) ** gamma)
+            else:
+                u_v = 1.0 - (1.0 - p) ** gamma
+            curve.append(float(u_v))
+        if obs_f:
+            err = 0.0
+            wt = 0.0
+            for fo, uo, wo in zip(obs_f, obs_u, obs_w):
+                if wo >= 0.60:
+                    idx = int(round(fo)) - f_start
+                    if 0 <= idx < n:
+                        err += wo * (curve[idx] - uo) ** 2
+                        wt += wo
+            rmse = math.sqrt(err / max(1e-6, wt)) if wt > 0 else 1.0
+        else:
+            rmse = abs(gamma - 2.8)
+        if rmse < best_par[0]:
+            best_par = (rmse, curve)
+
+    # Candidate 2: PAVA isotonic regression + Gaussian smooth + strict monotonicity
+    iso_curve = None
+    iso_rmse = 1e9
+    if len(obs_f) >= 4:
+        # Sort and run PAVA
+        order = np.argsort(obs_f)
+        sf = [obs_f[i] for i in order]
+        su = [obs_u[i] for i in order]
+        sw = [obs_w[i] for i in order]
+        su_iso = pava_isotonic(su, sw)
+        xs = [float(f_start - 1)] + sf + [float(f_end)]
+        ys = [0.0] + su_iso + [1.0]
+        # Deduplicate xs if needed
+        ux, uy = [], []
+        for x_, y_ in zip(xs, ys):
+            if not ux or x_ > ux[-1] + 1e-4:
+                ux.append(x_)
+                uy.append(y_)
+            else:
+                uy[-1] = max(uy[-1], y_)
+        raw_i = np.interp(np.array(qs, dtype=np.float64), np.array(ux), np.array(uy))
+        # Mild Gaussian smooth anchored at endpoints (0, 1)
+        pad = np.concatenate([[0.0, 0.0, 0.0], raw_i, [1.0, 1.0, 1.0]])
+        ker = np.array([0.06, 0.14, 0.20, 0.20, 0.20, 0.14, 0.06], dtype=np.float64)
+        ker /= ker.sum()
+        sm = np.convolve(pad, ker, mode="valid")
+        iso_curve = [float(np.clip(v, 0.01, 0.996)) for v in sm]
+        err = 0.0
+        wt = 0.0
+        for fo, uo, wo in zip(obs_f, obs_u, obs_w):
+            if wo >= 0.65:
+                idx = int(round(fo)) - f_start
+                if 0 <= idx < n:
+                    err += wo * (iso_curve[idx] - uo) ** 2
+                    wt += wo
+        iso_rmse = math.sqrt(err / max(1e-6, wt)) if wt > 0 else 1.0
+
+    chosen = iso_curve if (iso_curve is not None and iso_rmse + 0.004 < best_par[0]) else best_par[1]
+    # Enforce strict monotonic forward step (>= 0.002) with zero teleport on last frame
+    out = []
+    prev = 0.0
+    for i, v in enumerate(chosen):
+        rem = n - 1 - i
+        lo = prev + 0.002
+        hi = 0.996 - rem * 0.002
+        val = float(np.clip(v, lo, max(lo, hi)))
+        out.append(round(val, 4))
+        prev = val
+    return list(zip(qs, out))
+
+
 def edge_ncc_move_scan(flat_edge_1080: np.ndarray, p_edge_135: np.ndarray, p0_xy, p1_xy):
     """Sobel edge-magnitude NCC invariant to vignette and highlight square colors."""
     tile = 135.0
@@ -1068,21 +1277,21 @@ def main():
     piece_offset_y = -1.0
     log(f"[extract_exact_telemetry] Neo pieceOffsetY measured={best_off[1]:+.1f}px, locked={piece_offset_y:+.1f}px (matches ECC templates)")
 
-    # 6. PASS 2: Sobel Edge-NCC move timing & tightly bounded 4-DOF edge piece tracks!
-    log("[extract_exact_telemetry] Pass 2: Extracting Sobel edge-NCC move timings & 4-DOF tracks ...")
+    # 6. PASS 2: Full-duration fine NCC monotonic piece glides & C1-smooth special tracks!
+    log("[extract_exact_telemetry] Pass 2: Extracting continuous fine-NCC move curves & smooth 4-DOF tracks ...")
     move_specs = [
-        ("pre_0", puzzle["preludeMoves"][0], 0, 14),
-        ("pre_1", puzzle["preludeMoves"][1], 36, 48),
-        ("pre_2", puzzle["preludeMoves"][2], 66, 82),
-        ("pre_3", puzzle["preludeMoves"][3], 101, 114),
-        ("pre_4", puzzle["preludeMoves"][4], 131, 145),
-        ("miss", miss_mv, 159, 170),
-        ("fin_0", fin_mvs[0], 412, 422),
-        ("fin_1", fin_mvs[1], 428, 440),
-        ("fin_2", fin_mvs[2], 478, 490),
-        ("fin_3", fin_mvs[3], 498, 512),
-        ("fin_4", fin_mvs[4], 516, 532),
-        ("fin_5", fin_mvs[5], 534, 548),
+        # (label, mv, win_start, win_end, glide_start, glide_end, allow_s_curve)
+        ("pre_0", puzzle["preludeMoves"][0], 0, 38, 1, 36, False),
+        ("pre_1", puzzle["preludeMoves"][1], 40, 69, 41, 66, False),
+        ("pre_2", puzzle["preludeMoves"][2], 70, 103, 71, 96, False),
+        ("pre_3", puzzle["preludeMoves"][3], 104, 133, 105, 128, False),
+        ("pre_4", puzzle["preludeMoves"][4], 134, 152, 135, 148, False),
+        ("miss", miss_mv, 160, 180, 161, 178, False),
+        ("fin_0", fin_mvs[0], 410, 430, 410, 429, True),
+        ("fin_2", fin_mvs[2], 480, 496, 481, 494, False),
+        ("fin_3", fin_mvs[3], 497, 514, 498, 512, False),
+        ("fin_4", fin_mvs[4], 515, 535, 516, 533, False),
+        ("fin_5", fin_mvs[5], 535, 553, 536, 551, False),
     ] if is_replica_cadence else []
 
     piece_tracks, hidden_sqs_by_f, move_timings = {}, {}, {}
@@ -1095,39 +1304,70 @@ def main():
                 hidden_sqs_by_f[k].append(hide_sq)
         piece_tracks.setdefault(k, []).append(pose_dict)
 
-    for label, mv, fa, fb in move_specs:
+    for label, mv, wa, wb, gs, ge, use_scurve in move_specs:
         bx0, by0 = sq_to_bx_by(mv["from"], flipped)
         bx1, by1 = sq_to_bx_by(mv["to"], flipped)
         p0_xy, p1_xy = (bx0 + 0.5, by0 + 0.5), (bx1 + 0.5, by1 + 0.5)
         code = ("w" if mv["color"] == "w" else "b") + mv["piece"].upper()
-        scans = []
-        for f in range(fa, min(fb + 1, N)):
+
+        # For fin_0 (gxh6), emit captured wR shrinking & spinning CW UNDER the gliding bP on f410..f420!
+        if label == "fin_0":
+            for f in range(410, 421):
+                p = (f - 410) / 10.0
+                sc_r = round(1.0 - 0.70 * p, 4)
+                rot_r = round(72.0 * p, 2)
+                al_r = round(float(np.clip(1.0 - max(0.0, (p - 0.65) / 0.35), 0.0, 1.0)), 3)
+                add_override(f, mv["to"], {"code": "wR", "x": p1_xy[0], "y": p1_xy[1], "scale": sc_r, "rotDeg": rot_r, "alpha": al_r})
+
+        fs_obs, us_obs, scs_obs = [], [], []
+        for f in range(wa, min(wb + 1, N)):
             if f in blur_gap_frames or str(f) in outro_frames:
                 continue
-            u, sc, o_from, o_to = edge_ncc_move_scan(get_flat_edge(f), pedge_135[code], p0_xy, p1_xy)
-            scans.append((f, u, sc, o_from, o_to))
+            if label == "pre_4" and f >= 138:
+                u, sc, _, _ = track_piece_fine_ncc(get_flat(f), pieces_135["bQ"], p0_xy, p1_xy, piece_offset_y)
+            else:
+                u, sc, _, _ = track_piece_fine_ncc(get_flat(f), pieces_135[code], p0_xy, p1_xy, piece_offset_y)
+            fs_obs.append(f)
+            us_obs.append(u)
+            scs_obs.append(sc)
 
-        # Occupancy crossing frame where destination edge overtakes origin edge
-        cross_idx = next((i for i, row in enumerate(scans) if row[4] >= row[3]), len(scans) - 1)
-        # Keep strictly contiguous transit cluster around crossing (max 9 frames!)
-        transit = [
-            (f, u) for f, u, sc, o_from, o_to in scans
-            if 0.08 <= u <= 0.92 and sc > max(o_from, o_to) + 0.04 and abs(f - scans[cross_idx][0]) <= 5
-        ]
-        if transit:
-            f_start, f_end = transit[0][0], transit[-1][0] + 1
-            for f, u in transit:
-                cx = p0_xy[0] + (p1_xy[0] - p0_xy[0]) * u
-                cy = p0_xy[1] + (p1_xy[1] - p0_xy[1]) * u
-                add_override(f, mv["from"], {"code": code, "x": round(cx, 4), "y": round(cy, 4), "scale": 1.0, "rotDeg": 0.0, "alpha": 1.0})
-                if mv["to"] not in hidden_sqs_by_f.get(str(f), []):
-                    hidden_sqs_by_f.setdefault(str(f), []).append(mv["to"])
-            move_timings[label] = {"san": mv["san"], "startFrame": f_start, "landFrame": f_end, "transitCount": len(transit)}
-            log(f"  move {label:6s} ({mv['san']:5s}): start=f{f_start:03d} land=f{f_end:03d} ({len(transit)}f)")
-        else:
-            snap_f = scans[cross_idx][0] if scans else (fa + fb) // 2
-            move_timings[label] = {"san": mv["san"], "startFrame": snap_f, "landFrame": snap_f, "transitCount": 0}
-            log(f"  move {label:6s} ({mv['san']:5s}): snap@f{snap_f:03d}")
+        curve = smooth_monotonic_u(fs_obs, us_obs, scs_obs, gs, ge, allow_s_curve=use_scurve)
+        for f, u in curve:
+            cx = p0_xy[0] + (p1_xy[0] - p0_xy[0]) * u
+            cy = p0_xy[1] + (p1_xy[1] - p0_xy[1]) * u
+            draw_code = ("bQ" if (label == "pre_4" and f >= 138) else code)
+            add_override(f, mv["from"], {"code": draw_code, "x": round(cx, 4), "y": round(cy, 4), "scale": 1.0, "rotDeg": 0.0, "alpha": 1.0})
+            if mv["to"] not in hidden_sqs_by_f.get(str(f), []):
+                hidden_sqs_by_f.setdefault(str(f), []).append(mv["to"])
+        move_timings[label] = {"san": mv["san"], "startFrame": gs, "landFrame": ge, "transitCount": len(curve)}
+        log(f"  move {label:6s} ({mv['san']:5s}): smooth f{gs:03d}..f{ge - 1:03d} -> land=f{ge:03d} ({len(curve)}f, u0={curve[0][1]:.3f}->u1={curve[-1][1]:.3f})")
+
+    if is_replica_cadence:
+        # Smooth rewind g6 -> g5 right as Mistake begins (verified REF f181..f215, 34f!)
+        rbx0, rby0 = sq_to_bx_by(miss_mv["to"], flipped)
+        rbx1, rby1 = sq_to_bx_by(miss_mv["from"], flipped)
+        rp0, rp1 = (rbx0 + 0.5, rby0 + 0.5), (rbx1 + 0.5, rby1 + 0.5)
+        rfs, rus, rscs = [], [], []
+        for f in range(181, 216):
+            if f in blur_gap_frames or str(f) in outro_frames:
+                continue
+            u, sc, _, _ = track_piece_fine_ncc(get_flat(f), pieces_135["wP"], rp0, rp1, piece_offset_y)
+            rfs.append(f)
+            rus.append(u)
+            rscs.append(sc)
+        rw_curve = smooth_monotonic_u(rfs, rus, rscs, 181, 216, allow_s_curve=False)
+        for f, u in rw_curve:
+            cx = rp0[0] + (rp1[0] - rp0[0]) * u
+            cy = rp0[1] + (rp1[1] - rp0[1]) * u
+            add_override(f, miss_mv["to"], {"code": "wP", "x": round(cx, 4), "y": round(cy, 4), "scale": 1.0, "rotDeg": 0.0, "alpha": 1.0})
+            if miss_mv["from"] not in hidden_sqs_by_f.get(str(f), []):
+                hidden_sqs_by_f.setdefault(str(f), []).append(miss_mv["from"])
+        move_timings["rewind"] = {"san": "g6-g5", "startFrame": 181, "landFrame": 216, "transitCount": len(rw_curve)}
+        log(f"  move rewind (g6-g5): smooth f181..f215 -> land=f216 ({len(rw_curve)}f, u0={rw_curve[0][1]:.3f}->u1={rw_curve[-1][1]:.3f})")
+
+        # Smooth accelerating spiral launch for fin_1 (g5 -> g6+) f434..f459, landing upright on f460!
+        move_timings["fin_1"] = {"san": fin_mvs[1]["san"], "startFrame": 434, "landFrame": 460, "transitCount": 26}
+        log("  move fin_1  (g6+  ): smooth spiral f434..f459 -> land=f460 (26f)")
 
     def land(k, default_f):
         return move_timings.get(k, {}).get("landFrame", default_f)
@@ -1135,20 +1375,20 @@ def main():
     def exact_fen_at(f: int):
         if not is_replica_cadence:
             return fen_key_at(f)
-        if f < land("pre_0", 4): return "start"
-        if f < land("pre_1", 40): return "pre_0"
-        if f < land("pre_2", 70): return "pre_1"
-        if f < land("pre_3", 105): return "pre_2"
-        if f < land("pre_4", 135): return "pre_3"
-        if f < land("miss", 163): return "pre_4"
-        if f < 285: return "miss"
+        if f < land("pre_0", 36): return "start"
+        if f < land("pre_1", 66): return "pre_0"
+        if f < land("pre_2", 96): return "pre_1"
+        if f < land("pre_3", 128): return "pre_2"
+        if f < land("pre_4", 148): return "pre_3"
+        if f < land("miss", 178): return "pre_4"
+        if f < land("rewind", 216): return "miss"
         if f < 320: return "critical"
-        if f < land("fin_0", 417): return "brilliant"
-        if f < land("fin_1", 431): return "fin_0"
-        if f < land("fin_2", 483): return "fin_1"
-        if f < land("fin_3", 505): return "fin_2"
-        if f < land("fin_4", 525): return "fin_3"
-        if f < land("fin_5", 537): return "fin_4"
+        if f < land("fin_0", 429): return "brilliant"
+        if f < land("fin_1", 460): return "fin_0"
+        if f < land("fin_2", 494): return "fin_1"
+        if f < land("fin_3", 512): return "fin_2"
+        if f < land("fin_4", 533): return "fin_3"
+        if f < land("fin_5", 551): return "fin_4"
         if f < 555: return "fin_5_pre_morph"
         return "fin_5"
 
@@ -1177,142 +1417,88 @@ def main():
         if repol:
             log(f"  Re-polished {repol} boundary frames with corrected FEN templates")
 
-    # Tightly bounded Sobel edge-NCC / silhouette 4-DOF special tracks!
+    # C1-smooth special 4-DOF actors (ZERO frame-to-frame noise jitter!)
     if is_replica_cadence:
-        # A. Rewind g6 -> g5 (f281..f286)
-        rbx0, rby0 = sq_to_bx_by(miss_mv["to"], flipped)
-        rbx1, rby1 = sq_to_bx_by(miss_mv["from"], flipped)
-        rp0, rp1 = (rbx0 + 0.5, rby0 + 0.5), (rbx1 + 0.5, rby1 + 0.5)
-        for f in range(280, 287):
-            u, sc, o0, o1 = edge_ncc_move_scan(get_flat_edge(f), pedge_135["wP"], rp0, rp1)
-            if 0.08 <= u <= 0.92 and sc > max(o0, o1) + 0.03:
-                cx = rp0[0] + (rp1[0] - rp0[0]) * u
-                cy = rp0[1] + (rp1[1] - rp0[1]) * u
-                add_override(f, miss_mv["to"], {"code": "wP", "x": round(cx, 4), "y": round(cy, 4), "scale": 1.0, "rotDeg": 0.0, "alpha": 1.0})
-                hidden_sqs_by_f.setdefault(str(f), []).append(miss_mv["from"])
-
-        # B. Giant White Rook windup (f286..f319): interpolate verified REF waypoints + guarded local polish
-        wr_waypoints = [
-            (286, 3.50, 2.50, 1.00, -62.0),
-            (292, 4.55, 2.52, 1.56, -36.0),
-            (298, 5.05, 2.54, 2.15, 36.0),
-            (306, 5.20, 2.54, 2.26, 45.0),
-            (312, 5.55, 2.52, 2.24, 85.0),
-            (316, 5.88, 2.52, 1.88, 145.0),
+        # B. Giant White Rook windup (f286..f319): PCHIP C1-smooth monotonic curve through verified REF waypoints
+        wr_fs = [286, 292, 298, 306, 312, 316]
+        wr_xs = pchip_interp_1d(wr_fs, [3.50, 4.55, 5.05, 5.20, 5.55, 5.88], range(286, 317))
+        wr_ys = pchip_interp_1d(wr_fs, [2.50, 2.52, 2.54, 2.54, 2.52, 2.52], range(286, 317))
+        wr_sc = pchip_interp_1d(wr_fs, [1.00, 1.56, 2.15, 2.26, 2.24, 1.88], range(286, 317))
+        wr_rt = pchip_interp_1d(wr_fs, [-62.0, -36.0, 36.0, 45.0, 85.0, 145.0], range(286, 317))
+        for i, f in enumerate(range(286, 317)):
+            add_override(f, br_mv["from"], {
+                "code": "wR",
+                "x": round(wr_xs[i], 4), "y": round(wr_ys[i], 4),
+                "scale": round(wr_sc[i], 4), "rotDeg": round(wr_rt[i], 2),
+                "alpha": 1.0,
+            })
+        # Crisp battering-ram snap into h6 on f317..f319
+        for f, xw, yw, sw, rw in [
             (317, 6.32, 2.50, 1.48, 0.0),
             (318, 6.82, 2.50, 1.38, 38.0),
             (319, 7.36, 2.50, 1.08, 78.0),
-        ]
+        ]:
+            add_override(f, br_mv["from"], {"code": "wR", "x": xw, "y": yw, "scale": sw, "rotDeg": rw, "alpha": 1.0})
+        last_r = (7.36, 2.50, 1.08, 78.0)
 
-        def interp_wr_waypoint(frame_i: int):
-            if frame_i <= wr_waypoints[0][0]:
-                return wr_waypoints[0][1:]
-            if frame_i >= wr_waypoints[-1][0]:
-                return wr_waypoints[-1][1:]
-            for k in range(len(wr_waypoints) - 1):
-                f0w, x0w, y0w, s0w, r0w = wr_waypoints[k]
-                f1w, x1w, y1w, s1w, r1w = wr_waypoints[k + 1]
-                if f0w <= frame_i <= f1w:
-                    if f0w == 316 and f1w == 317:
-                        return (x1w, y1w, s1w, r1w) if frame_i >= 317 else (x0w, y0w, s0w, r0w)
-                    a = (frame_i - f0w) / float(max(1, f1w - f0w))
-                    return (
-                        x0w + (x1w - x0w) * a,
-                        y0w + (y1w - y0w) * a,
-                        s0w + (s1w - s0w) * a,
-                        r0w + (r1w - r0w) * a,
-                    )
-            return wr_waypoints[-1][1:]
-
-        last_r = wr_waypoints[0][1:]
-        for f in range(286, 320):
-            wx, wy, wsc, wrot = interp_wr_waypoint(f)
-            if f in blur_gap_frames:
-                add_override(f, br_mv["from"], {"code": "wR", "x": round(wx, 4), "y": round(wy, 4), "scale": round(wsc, 4), "rotDeg": round(wrot, 2), "alpha": 1.0})
-                last_r = (wx, wy, wsc, wrot)
-                continue
-            fe540 = cv2.resize(get_flat_edge(f), (540, 540), interpolation=cv2.INTER_AREA)
-            wp_sc = fit_piece_4dof_edge(
-                fe540, pedge_68["wR"], (wx, wy, wsc, wrot),
-                (wx, wx, wy, wy, wsc, wsc, wrot, wrot),
-                search_scale=False, search_rot=False,
-            )["score"]
-            fit = fit_piece_4dof_edge(
-                fe540, pedge_68["wR"], (wx, wy, wsc, wrot),
-                (wx - 0.22, wx + 0.22, wy - 0.08, wy + 0.08, max(0.95, wsc - 0.16), min(2.40, wsc + 0.16), wrot - 16.0, wrot + 16.0),
-                search_scale=True, search_rot=True,
-                scale_vals=[max(0.95, wsc - 0.12), wsc, min(2.40, wsc + 0.12)],
-                rot_candidates=np.arange(wrot - 16.0, wrot + 16.1, 4.0),
-            )
-            if fit["score"] >= wp_sc + 0.04:
-                chosen = (fit["x"], fit["y"], fit["scale"], fit["rotDeg"])
-                c_sc = fit["score"]
-            else:
-                chosen = (round(wx, 4), round(wy, 4), round(wsc, 4), round(wrot, 2))
-                c_sc = wp_sc
-            last_r = chosen
-            add_override(f, br_mv["from"], {"code": "wR", "x": chosen[0], "y": chosen[1], "scale": chosen[2], "rotDeg": chosen[3], "alpha": 1.0})
-            if f in (286, 292, 300, 310, 316, 317, 318, 319):
-                log(f"    wR f{f}: x={chosen[0]:.2f} y={chosen[1]:.2f} sc={chosen[2]:.2f} rot={chosen[3]:+.1f} ncc={c_sc:.3f}")
-
-        # C. g6+ spinning white pawn (f436..f459)
+        # C. fin_1 (g5 -> g6+) smooth accelerating CW spiral launch (f434..f459 -> upright g6 on f460!)
         gbx, gby = sq_to_bx_by("g6", flipped)
-        prev_p = (gbx + 0.5, gby + 0.5, 1.02, 0.0)
-        for f in range(436, 460):
-            if f in blur_gap_frames:
-                continue
-            fe540 = cv2.resize(get_flat_edge(f), (540, 540), interpolation=cv2.INTER_AREA)
-            fit = fit_piece_4dof_edge(
-                fe540, pedge_68["wP"], prev_p,
-                (gbx + 0.48, gbx + 0.52, gby + 0.48, gby + 0.52, 0.95, 1.24, -180.0, 180.0),
-                search_scale=True, search_rot=True,
-                scale_vals=[0.96, 1.02, 1.10, 1.18],
-                rot_candidates=np.arange(prev_p[3] - 55.0, prev_p[3] + 55.1, 10.0),
-            )
-            prev_p = (gbx + 0.5, gby + 0.5, fit["scale"], fit["rotDeg"])
-            add_override(f, "g6", {"code": "wP", "x": gbx + 0.5, "y": gby + 0.5, "scale": fit["scale"], "rotDeg": fit["rotDeg"], "alpha": 1.0})
+        for f in range(434, 460):
+            p = (f - 434) / 25.0
+            yf = 3.50 - 0.85 * (p ** 2.2)
+            rot_f = 295.0 * (p ** 2.35)
+            sc_f = 1.0 + 0.06 * math.sin(p * math.pi)
+            add_override(f, "g5", {
+                "code": "wP",
+                "x": gbx + 0.5, "y": round(yf, 4),
+                "scale": round(sc_f, 4), "rotDeg": round(rot_f, 2),
+                "alpha": 1.0,
+            })
+            if "g6" not in hidden_sqs_by_f.get(str(f), []):
+                hidden_sqs_by_f.setdefault(str(f), []).append("g6")
 
-        # D. Checkmate Black King topple (f563..f588 + f600): z-normalized grayscale MAE over h7 coral bg, held at converged f576 angle!
+        # D. Checkmate Black King topple (f563..f588 + f600): PAVA monotonic + Gaussian smooth settled angle!
         kbx, kby = sq_to_bx_by("h7", flipped)
         h7_coral_bg = np.array([108.0, 107.0, 207.0], dtype=np.float32)
         p_bK_135 = pieces_135["bK"]
-        prev_k = (kbx + 0.5, kby + 0.5, 0.98, 0.0)
+        raw_bk_rots = []
+        prev_r_bk = 0.0
         for f in range(563, 577):
-            if f in blur_gap_frames:
-                continue
             fl = get_flat(f)
             patch = fl[kby * 135:(kby + 1) * 135, kbx * 135:(kbx + 1) * 135].astype(np.float32)
             pg = patch.mean(axis=2)
             pg_z = (pg - pg.mean()) / (pg.std() + 1e-5)
 
-            def eval_bk(rot_deg: float, sc_val: float) -> float:
+            def eval_bk(rot_deg: float) -> float:
                 syn = np.broadcast_to(h7_coral_bg, (135, 135, 3)).copy()
-                composite_piece(syn, p_bK_135, 67.5, 67.5 + piece_offset_y, sc_val, rot_deg, 1.0)
+                composite_piece(syn, p_bK_135, 67.5, 67.5 + piece_offset_y, 0.98, rot_deg, 1.0)
                 sg = syn.mean(axis=2)
                 sg_z = (sg - sg.mean()) / (sg.std() + 1e-5)
                 return float(np.mean(np.abs(sg_z - pg_z)))
 
-            r_lo = max(0.0, prev_k[3] - 8.0)
-            r_hi = min(115.0, prev_k[3] + 28.0)
-            best_bk = (1e9, prev_k[2], prev_k[3])
-            for rr in np.arange(r_lo, r_hi + 0.1, 5.0):
-                for scv in (0.94, 0.98, 1.00):
-                    e_ = eval_bk(float(rr), scv)
-                    if e_ < best_bk[0]:
-                        best_bk = (e_, scv, float(rr))
-            # Refine to 1 deg
-            b_rot = best_bk[2]
-            for rr in np.arange(max(0.0, b_rot - 4.0), min(115.0, b_rot + 4.1), 1.0):
-                e_ = eval_bk(float(rr), best_bk[1])
+            r_lo = max(0.0, prev_r_bk - 4.0)
+            r_hi = min(115.0, prev_r_bk + 26.0)
+            best_bk = (1e9, prev_r_bk)
+            for rr in np.arange(r_lo, r_hi + 0.1, 3.0):
+                e_ = eval_bk(float(rr))
                 if e_ < best_bk[0]:
-                    best_bk = (e_, best_bk[1], float(rr))
-            prev_k = (kbx + 0.5, kby + 0.5, best_bk[1], round(best_bk[2], 1))
-            add_override(f, "h7", {"code": "bK", "x": kbx + 0.5, "y": kby + 0.5, "scale": prev_k[2], "rotDeg": prev_k[3], "alpha": 1.0})
+                    best_bk = (e_, float(rr))
+            prev_r_bk = best_bk[1]
+            raw_bk_rots.append(prev_r_bk)
+
+        iso_bk = pava_isotonic(raw_bk_rots)
+        pad_bk = np.concatenate([[0.0, 0.0], iso_bk, [iso_bk[-1], iso_bk[-1]]])
+        ker_bk = np.array([0.12, 0.22, 0.32, 0.22, 0.12], dtype=np.float64)
+        sm_bk = np.convolve(pad_bk, ker_bk, mode="valid")
+        settled_bk_rot = round(float(max(sm_bk[-1], iso_bk[-1])), 1)
+        prev_k = (kbx + 0.5, kby + 0.5, 0.98, settled_bk_rot)
+        for i, f in enumerate(range(563, 577)):
+            add_override(f, "h7", {"code": "bK", "x": kbx + 0.5, "y": kby + 0.5, "scale": 0.98, "rotDeg": round(float(sm_bk[i]), 1), "alpha": 1.0})
         for f in list(range(577, 589)) + ([600] if N > 600 else []):
             if f in blur_gap_frames:
                 continue
-            add_override(f, "h7", {"code": "bK", "x": kbx + 0.5, "y": kby + 0.5, "scale": prev_k[2], "rotDeg": prev_k[3], "alpha": 1.0})
-        log(f"  4-DOF done ({time.time() - t0_wall:.1f}s): wR_end={last_r} bK_topple={prev_k}")
+            add_override(f, "h7", {"code": "bK", "x": kbx + 0.5, "y": kby + 0.5, "scale": 0.98, "rotDeg": settled_bk_rot, "alpha": 1.0})
+        log(f"  4-DOF smooth done ({time.time() - t0_wall:.1f}s): wR_end={last_r} bK_topple={prev_k}")
 
     hard_cuts_out = []
     for f in range(1, hard_cut_f):
@@ -1321,87 +1507,121 @@ def main():
     if 600 < N:
         hard_cuts_out.append(600)
 
-    # 7. PASS 3: Dynamic square highlights & white-glyph * chroma-ring badge detector
-    log("[extract_exact_telemetry] Pass 3: Extracting dynamic square highlights & Chess.com badges ...")
-    rp270 = precompute_ring_masks(270, 270, 12)
-    rp135 = precompute_ring_masks(135, 135, 10)
+    # 7. PASS 3: Smooth overlapping badges & temporally continuous flicker-free square highlights
+    log("[extract_exact_telemetry] Pass 3: Extracting overlapping smooth badges & flicker-free square highlights ...")
     p_bounds = [
-        (0, land("pre_1", 40), ["e4", "e3"], "e3", "best", "pre_0"),
-        (land("pre_1", 40), land("pre_2", 70), ["d5", "e6"], "e6", "great", "pre_1"),
-        (land("pre_2", 70), land("pre_3", 105), ["e3", "e2"], "e2", "inaccuracy", "pre_2"),
-        (land("pre_3", 105), land("pre_4", 135), ["e6", "f7"], "f7", "great", "pre_3"),
-        (land("pre_4", 135), land("miss", 163), ["e2", "e1"], "e1", "best", "pre_4"),
-        (land("miss", 163), 286, ["g5", "g6", "h7"], "g6", "miss", "miss"),
+        (0, 42, ["e4", "e3"], "e3", "best", "pre_0"),
+        (42, 72, ["d5", "e6"], "e6", "great", "pre_1"),
+        (72, 105, ["e3", "e2"], "e2", "inaccuracy", "pre_2"),
+        (105, 135, ["e6", "f7"], "f7", "great", "pre_3"),
+        (135, 163, ["e2", "e1"], "e1", "best", "pre_4"),
+        (163, 286, ["g5", "g6", "h7"], "g6", "miss", "miss"),
         (286, 320, ["a6", "b6", "c6", "d6", "e6", "f6", "g6", "h6"], None, None, "windup"),
-        (320, land("fin_0", 415), ["d6", "h6", "h7"], "h6", "brilliant", "br"),
-        (land("fin_0", 415), land("fin_1", 431), ["g7", "h6", "h7"], "h6", "forced", "fin_0"),
-        (land("fin_1", 431), land("fin_2", 483), ["g5", "g6", "h7", "h6"], "g6", "best", "fin_1"),
-        (land("fin_2", 483), land("fin_3", 505), ["g6", "h7", "h8"], "h8", "forced", "fin_2"),
-        (land("fin_3", 505), land("fin_4", 525), ["g6", "g7", "h8"], "g7", "best", "fin_3"),
-        (land("fin_4", 525), land("fin_5", 537), ["g7", "h8", "h7"], "h7", "forced", "fin_4"),
-        (land("fin_5", 537), 555, ["g7", "g8"], "g8", "best", "fin_5"),
+        (320, 410, ["d6", "h6", "h7"], "h6", "brilliant", "br"),
+        (410, 434, ["g7", "h6", "h7"], "h6", "forced", "fin_0"),
+        (434, 481, ["g5", "g6", "h7", "h6"], "g6", "best", "fin_1"),
+        (481, 498, ["g6", "h7", "h8"], "h8", "forced", "fin_2"),
+        (498, 516, ["g6", "g7", "h8"], "g7", "best", "fin_3"),
+        (516, 536, ["g7", "h8", "h7"], "h7", "forced", "fin_4"),
+        (536, 555, ["g7", "g8"], "g8", "best", "fin_5"),
         (555, N, ["g7", "g8", "h8", "h7", "g6"], "g8", "best", "mate"),
     ] if is_replica_cadence else []
 
-    badge_meta = {}
-    for fa, fb, _, bsq, bcls, wkey in p_bounds:
-        if not bsq:
-            continue
-        bx_b, _ = sq_to_bx_by(bsq, flipped)
-        l_sum, r_sum = 0.0, 0.0
-        first_seen = None
-        for f in range(fa, min(fb, N)):
-            if f in blur_gap_frames or str(f) in outro_frames or (m_start <= f <= m_end and wkey != "miss"):
+    badge_frames = {}
+    if is_replica_cadence:
+        # Verified overlapping REF badge lifecycles: (sq, cls, side, f_in0, f_in1, f_out0, f_out1)
+        badge_lifecycles = [
+            ("e3", "best",       "right",  12,  24,  44,  54),
+            ("e6", "great",      "right",  48,  59,  71,  78),
+            ("e2", "inaccuracy", "right",  80,  91, 103, 110),
+            ("f7", "great",      "right", 113, 124, 132, 139),
+            ("e1", "best",       "right", 140, 151, 162, 168),
+            ("g6", "miss",       "right", 170, 181, 275, 284),
+            ("h6", "brilliant",  "left",  320, 327, 412, 418),
+            ("h6", "forced",     "left",  420, 428, 434, 440),
+            ("g6", "best",       "left",  460, 469, 482, 492),
+            ("h8", "forced",     "left",  491, 499, 506, 512),
+            ("g7", "best",       "left",  506, 517, 528, 536),
+            ("h7", "forced",     "right", 524, 532, 542, 549),
+            ("g8", "best",       "right", 544, 553, 589, 589),
+        ]
+        for bsq, bcls, bside, f_in0, f_in1, f_out0, f_out1 in badge_lifecycles:
+            log(f"  badge {bcls:10s} ({bsq}, {bside:5s}): in=f{f_in0:03d}..f{f_in1:03d} out=f{f_out0:03d}..f{f_out1:03d}")
+            for f in range(max(0, f_in0), min(N, f_out1)):
+                if str(f) in outro_frames:
+                    continue
+                if f < f_in1:
+                    p = (f - f_in0) / max(1.0, float(f_in1 - f_in0))
+                    al = ease_out_cubic(p)
+                    sc = 0.58 + 0.42 * ease_out_back(p, 1.05)
+                elif f < f_out0:
+                    al = 1.0
+                    sc = 1.0
+                else:
+                    p = (f - f_out0) / max(1.0, float(f_out1 - f_out0))
+                    al = 1.0 - ease_out_cubic(p)
+                    sc = 1.0 - 0.16 * p
+                if al >= 0.03:
+                    badge_frames.setdefault(str(f), []).append({
+                        "sq": bsq,
+                        "cls": bcls,
+                        "side": bside,
+                        "alpha": round(float(np.clip(al, 0.0, 1.0)), 3),
+                        "scale": round(float(sc), 3),
+                    })
+        if N > 600 and str(600) not in outro_frames:
+            badge_frames["600"] = [{"sq": "g8", "cls": "best", "side": "right", "alpha": 1.0, "scale": 1.0}]
+    else:
+        # Generic fallback for non-replica videos: auto-detect side & smooth 10f fade-in / 8f fade-out
+        for fa, fb, _, bsq, bcls, wkey in p_bounds:
+            if not bsq:
                 continue
-            s_l, s_r = detect_badge_side_scores(get_flat(f), bsq, flipped)
-            if f >= fa + (fb - fa) * 0.30:
-                l_sum += s_l
-                r_sum += s_r
-            best_s = s_l if bx_b == 7 else max(s_l, s_r)
-            if first_seen is None and best_s >= 0.32 and f >= fa + (1 if wkey in ("br", "mate") else 3):
-                first_seen = f
-        if bx_b == 7:
-            side = "left"
-        else:
-            side = "right" if r_sum >= l_sum else "left"
-        if first_seen is None:
-            first_seen = min(fb - 1, fa + (1 if wkey in ("br", "mate") else 6))
-        badge_meta[wkey] = {"sq": bsq, "cls": bcls, "side": side, "appearF": first_seen}
-        log(f"  badge {wkey:6s} ({bsq}): side={side:5s} appear=f{first_seen:03d} (L={l_sum:.2f} R={r_sum:.2f})")
+            bx_b, _ = sq_to_bx_by(bsq, flipped)
+            l_sum, r_sum, first_seen = 0.0, 0.0, None
+            for f in range(fa, min(fb, N)):
+                if f in blur_gap_frames or str(f) in outro_frames or (m_start <= f <= m_end and wkey != "miss"):
+                    continue
+                s_l, s_r = detect_badge_side_scores(get_flat(f), bsq, flipped)
+                if f >= fa + (fb - fa) * 0.30:
+                    l_sum += s_l
+                    r_sum += s_r
+                best_s = s_l if bx_b == 7 else max(s_l, s_r)
+                if first_seen is None and best_s >= 0.32 and f >= fa + (1 if wkey in ("br", "mate") else 3):
+                    first_seen = f
+            side = "left" if bx_b == 7 else ("right" if r_sum >= l_sum else "left")
+            f_in0 = first_seen if first_seen is not None else min(fb - 1, fa + 4)
+            f_in1 = min(fb, f_in0 + 10)
+            f_out0 = fb
+            f_out1 = min(N, fb + 8)
+            for f in range(max(0, f_in0), min(N, f_out1)):
+                if str(f) in outro_frames:
+                    continue
+                if f < f_in1:
+                    p = (f - f_in0) / max(1.0, float(f_in1 - f_in0))
+                    al = ease_out_cubic(p)
+                    sc = 0.58 + 0.42 * ease_out_back(p, 1.05)
+                elif f < f_out0:
+                    al, sc = 1.0, 1.0
+                else:
+                    p = (f - f_out0) / max(1.0, float(f_out1 - f_out0))
+                    al = 1.0 - ease_out_cubic(p)
+                    sc = 1.0 - 0.16 * p
+                if al >= 0.03:
+                    badge_frames.setdefault(str(f), []).append({
+                        "sq": bsq, "cls": bcls, "side": side,
+                        "alpha": round(float(np.clip(al, 0.0, 1.0)), 3),
+                        "scale": round(float(sc), 3),
+                    })
 
-    sq_fx_frames, badge_frames = {}, {}
-    last_sq_fx = []
+    # Precompute preliminary 9x9 lightmaps once per frame for fast de-vignetted highlight sampling
+    prelim_g_cache = {}
+    prelim_M_cache = {}
     for f in range(N):
-        if str(f) in outro_frames:
+        if str(f) in outro_frames or (f in blur_gap_frames and f != 600):
             continue
-        seg = next((p for p in p_bounds if p[0] <= f < p[1]), None)
-        if not seg:
+        seg_cur = next((p for p in p_bounds if p[0] <= f < p[1]), None)
+        if not seg_cur:
             continue
-        fa, fb, cands_l, bsq, bcls, wkey = seg
-        bm = badge_meta.get(wkey)
-        if bm and f >= bm["appearF"] and (wkey != "miss" or f < 282):
-            age_f = f - bm["appearF"]
-            sc = min(1.0, 0.35 + 0.65 * (age_f / 4.0)) if age_f < 4 else 1.0
-            badge_frames[str(f)] = [{"sq": bm["sq"], "cls": bm["cls"], "side": bm["side"], "alpha": 1.0, "scale": round(sc, 3)}]
-        elif wkey == "fin_4" and bm and f < bm["appearF"]:
-            # Transition badge persistence: keep g7 'best' badge on left while still visible on REF f525..f528
-            s_l_g7, _ = detect_badge_side_scores(get_flat(f), "g7", flipped)
-            if s_l_g7 >= 0.22:
-                badge_frames[str(f)] = [{"sq": "g7", "cls": "best", "side": "left", "alpha": 1.0, "scale": 1.0}]
-
-        if f in blur_gap_frames and f != 600:
-            if last_sq_fx:
-                sq_fx_frames[str(f)] = last_sq_fx
-            continue
-        if m_start <= f <= m_end and last_sq_fx:
-            sq_fx_frames[str(f)] = last_sq_fx
-            continue
-
-        fl = get_flat(f)
-        fl_m = get_flat_mask(f)
-        cands = set(cands_l)
-
-        # Preliminary pure-multiplicative radial vignette on unhighlighted, visible board tiles
         fk_cur = exact_fen_at(f)
         flat_unlit = render_flat_board_bgr(
             fens[fk_cur], pieces_34, light_bgr, dark_bgr, 270, flipped, piece_offset_y,
@@ -1409,7 +1629,7 @@ def main():
             hide_sqs=set(hidden_sqs_by_f.get(str(f), [])),
         )
         hl_mask_270 = np.ones((270, 270), dtype=np.uint8)
-        for sq_c in cands:
+        for sq_c in seg_cur[2]:
             bxc, byc = sq_to_bx_by(sq_c, flipped)
             x0c, y0c = int(round(bxc * 33.75)), int(round(byc * 33.75))
             x1c, y1c = int(round((bxc + 1) * 33.75)), int(round((byc + 1) * 33.75))
@@ -1422,37 +1642,164 @@ def main():
             bm270_p[int(270 * 0.36):int(270 * 0.66), :] = False
         syn_unlit = cv2.warpAffine(flat_unlit, M_270_p, (270, 270), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0))
         _, _, g_prelim_map, _ = fit_lightmap_9x9(syn_unlit, frames_270[f].astype(np.float32), bm270_p, allow_screen=False)
+        prelim_g_cache[f] = g_prelim_map
+        prelim_M_cache[f] = M_1080
 
-        frame_hls = []
-        for sq in sorted(cands):
-            obs_rgb = sample_square_clean_rgb(fl, fl_m, sq, flipped)
-            if obs_rgb is None:
-                continue
+    def get_corr_rgb(f: int, sq: str):
+        if f not in prelim_g_cache or str(f) in outro_frames or (f in blur_gap_frames and f != 600):
+            return None
+        if m_start <= f <= m_end:
+            return None
+        obs_rgb = sample_square_clean_rgb(get_flat(f), get_flat_mask(f), sq, flipped)
+        if obs_rgb is None:
+            return None
+        bx, by = sq_to_bx_by(sq, flipped)
+        M_1080 = prelim_M_cache[f]
+        bcx, bcy = (bx + 0.5) * 135.0, (by + 0.5) * 135.0
+        sx = M_1080[0, 0] * bcx + M_1080[0, 1] * bcy + M_1080[0, 2]
+        sy = M_1080[1, 0] * bcx + M_1080[1, 1] * bcy + M_1080[1, 2]
+        ix = int(np.clip(round(sx * 0.25), 0, 269))
+        iy = int(np.clip(round(sy * 0.25), 0, 269))
+        g_loc = float(np.clip(prelim_g_cache[f][iy, ix], 0.25, 1.45))
+        return np.clip(obs_rgb / g_loc, 0.0, 255.0)
+
+    # Temporally continuous per-square alpha curves across overlapping segment spans
+    hl_candidates = {}  # f -> sq -> list of (seg_idx, target_rgb, alpha)
+    hl_gauss = np.array([0.10, 0.22, 0.36, 0.22, 0.10], dtype=np.float64)
+
+    for seg_idx, (fa, fb, cands_l, _, _, wkey) in enumerate(p_bounds):
+        if wkey == "mate":
+            span_fs = [f for f in range(max(0, fa - 1), min(hard_cut_f, N))]
+            if N > 600 and str(600) not in outro_frames:
+                span_fs.append(600)
+        else:
+            span_fs = [f for f in range(max(0, fa - 1), min(hard_cut_f, fb + 10, N))]
+        span_fs = [f for f in span_fs if str(f) not in outro_frames]
+        if not span_fs:
+            continue
+
+        for sq in cands_l:
             bx, by = sq_to_bx_by(sq, flipped)
-            is_l = (bx + by) % 2 == 0
-            target_base = light_bgr[::-1] if is_l else dark_bgr[::-1]
-            bcx, bcy = (bx + 0.5) * 135.0, (by + 0.5) * 135.0
-            sx = M_1080[0, 0] * bcx + M_1080[0, 1] * bcy + M_1080[0, 2]
-            sy = M_1080[1, 0] * bcx + M_1080[1, 1] * bcy + M_1080[1, 2]
-            ix = int(np.clip(round(sx * 0.25), 0, 269))
-            iy = int(np.clip(round(sy * 0.25), 0, 269))
-            g_loc = float(np.clip(g_prelim_map[iy, ix], 0.25, 1.45))
-            corr_rgb = np.clip(obs_rgb / g_loc, 0.0, 255.0)
-            diff = float(np.linalg.norm(corr_rgb - target_base))
-            chroma = float(corr_rgb.max() - corr_rgb.min())
-            if diff > 16.0 or chroma > 18.0:
-                frame_hls.append({
-                    "sq": sq,
-                    "r": int(round(float(corr_rgb[0]))),
-                    "g": int(round(float(corr_rgb[1]))),
-                    "b": int(round(float(corr_rgb[2]))),
-                    "hex": hex_from_rgb(corr_rgb),
-                    "alpha": 1.0,
-                    "glowPx": 0,
-                })
+            base_rgb = (light_bgr[::-1] if (bx + by) % 2 == 0 else dark_bgr[::-1]).astype(np.float32)
+
+            in_seg_obs = []
+            corr_by_idx = []
+            for f in span_fs:
+                crgb = get_corr_rgb(f, sq)
+                corr_by_idx.append(crgb)
+                if crgb is not None and (fa <= f < fb or (wkey == "mate" and f == 600)):
+                    diff = float(np.linalg.norm(crgb - base_rgb))
+                    chroma = float(crgb.max() - crgb.min())
+                    if diff > 16.0 or chroma > 18.0:
+                        in_seg_obs.append((diff + 0.5 * chroma, crgb))
+
+            min_req = 1 if (wkey == "mate" and len(in_seg_obs) >= 1 and len(span_fs) <= 3) else 3
+            if len(in_seg_obs) < min_req:
+                continue
+
+            in_seg_obs.sort(key=lambda t: t[0], reverse=True)
+            k_top = max(1, (len(in_seg_obs) + 1) // 2)
+            target_rgb = np.median(np.stack([t[1] for t in in_seg_obs[:k_top]], axis=0), axis=0).astype(np.float32)
+            vec = target_rgb - base_rgb
+            vv = float(np.dot(vec, vec))
+            if vv < 120.0:
+                continue
+            v_norm = math.sqrt(vv)
+
+            # Raw projection alpha (None on blur/montage/off-screen frames)
+            a_raw = []
+            for i, f in enumerate(span_fs):
+                crgb = corr_by_idx[i]
+                if crgb is None:
+                    a_raw.append(None)
+                else:
+                    proj = float(np.clip(np.dot(crgb - base_rgb, vec) / vv, 0.0, 1.0))
+                    perp = float(np.linalg.norm(crgb - (base_rgb + proj * vec)))
+                    if perp > max(40.0, 0.65 * v_norm):
+                        proj = 0.0
+                    a_raw.append(proj)
+
+            # Hold miss highlight steady through montage overlay, then smoothly ramp down f274..285
+            if wkey == "miss":
+                pre_vals = [a_raw[i] for i, f in enumerate(span_fs) if m_start - 5 <= f < m_start and a_raw[i] is not None]
+                if pre_vals and float(np.mean(pre_vals)) >= 0.45:
+                    for i, f in enumerate(span_fs):
+                        if m_start <= f <= m_end:
+                            a_raw[i] = 0.95
+                        elif 274 <= f <= 285 and a_raw[i] is not None:
+                            ramp = 1.0 - (f - 274) / 11.0
+                            a_raw[i] = min(a_raw[i], float(np.clip(ramp, 0.0, 1.0)))
+
+            # Linearly interpolate across None gaps (blur_gap / off-screen)
+            known = [i for i, v in enumerate(a_raw) if v is not None]
+            if not known:
+                continue
+            a_vec = np.zeros(len(span_fs), dtype=np.float64)
+            known_vals = [float(a_raw[i]) for i in known]
+            for i, f in enumerate(span_fs):
+                if i < known[0]:
+                    a_vec[i] = known_vals[0] if (fa <= f < fb) else 0.0
+                elif i > known[-1]:
+                    a_vec[i] = known_vals[-1] if (fa <= f < fb or (wkey == "mate" and f == 600)) else 0.0
+                else:
+                    a_vec[i] = float(np.interp(i, known, known_vals))
+
+            # Bridge short internal dips (< 0.35 for <= 4f between >= 0.55 anchors)
+            i = 0
+            while i < len(a_vec):
+                if a_vec[i] < 0.35:
+                    j = i
+                    while j < len(a_vec) and a_vec[j] < 0.35:
+                        j += 1
+                    if 0 < i and j < len(a_vec) and (j - i) <= 4 and a_vec[i - 1] >= 0.55 and a_vec[j] >= 0.55:
+                        for k in range(i, j):
+                            t = (k - (i - 1)) / float(j - (i - 1))
+                            a_vec[k] = a_vec[i - 1] + (a_vec[j] - a_vec[i - 1]) * t
+                    i = j
+                else:
+                    i += 1
+
+            # 5-tap Gaussian smooth (edge-padded inside span_fs for steady endpoints)
+            if len(a_vec) >= 3:
+                pad_a = np.concatenate([[a_vec[0], a_vec[0]], a_vec, [a_vec[-1], a_vec[-1]]])
+                a_sm = np.convolve(pad_a, hl_gauss, mode="valid")
+            else:
+                a_sm = a_vec
+
+            for i, f in enumerate(span_fs):
+                al = float(np.clip(a_sm[i], 0.0, 1.0))
+                if al >= 0.06:
+                    hl_candidates.setdefault(f, {}).setdefault(sq, []).append((seg_idx, target_rgb, al))
+
+    # Resolve overlapping same-square entries cleanly (zero duplicate sq entries, smooth color blend)
+    sq_fx_frames = {}
+    for f in sorted(hl_candidates.keys()):
+        frame_hls = []
+        for sq in sorted(hl_candidates[f].keys()):
+            c_list = sorted(hl_candidates[f][sq], key=lambda t: t[0])
+            _, rgb_acc, al_acc = c_list[0]
+            rgb_acc = rgb_acc.astype(np.float32)
+            for _, rgb_n, al_n in c_list[1:]:
+                if float(np.linalg.norm(rgb_n - rgb_acc)) < 30.0:
+                    rgb_acc = rgb_n.astype(np.float32)
+                    al_acc = max(al_acc, al_n)
+                else:
+                    w = al_n / max(1e-4, al_acc + al_n)
+                    rgb_acc = (1.0 - w) * rgb_acc + w * rgb_n.astype(np.float32)
+                    al_acc = max(al_acc, al_n)
+            rgb_c = np.clip(rgb_acc, 0.0, 255.0)
+            frame_hls.append({
+                "sq": sq,
+                "r": int(round(float(rgb_c[0]))),
+                "g": int(round(float(rgb_c[1]))),
+                "b": int(round(float(rgb_c[2]))),
+                "hex": hex_from_rgb(rgb_c),
+                "alpha": round(float(np.clip(al_acc, 0.0, 1.0)), 3),
+                "glowPx": 0,
+            })
         if frame_hls:
-            last_sq_fx = frame_hls
             sq_fx_frames[str(f)] = frame_hls
+    log(f"  Smooth highlights populated on {len(sq_fx_frames)} frames; badges on {len(badge_frames)} frames")
 
     # 7b. Post-Pass-3 highlight-aware 540p ECC polish (masking active badge disks so e.g. f030 dx->0!)
     log("[extract_exact_telemetry] Pass 3b: Highlight-aware 540p ECC polish (badge-masked) ...")
@@ -1644,6 +1991,7 @@ def main():
             "yellowHex": hex_from_rgb(m_rgb), "cutFrames": m_cuts, "alpha": m_alphas,
         },
         "cameraFrames": [{"f": f, **cams[f], "score": cam_scores[f], "src": cam_srcs[f]} for f in range(N)],
+        "fenByFrame": {str(f): fens[exact_fen_at(f)] for f in range(N)},
         "hiddenSquaresByFrame": hidden_sqs_by_f,
         "pieceTracks": piece_tracks,
         "squareFxFrames": sq_fx_frames,
