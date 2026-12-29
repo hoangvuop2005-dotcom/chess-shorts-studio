@@ -165,7 +165,7 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   const dropT = dropEv?.t ?? anc.dropTime ?? (anc.dropFrame != null ? fToT(anc.dropFrame) : 10.6666);
   const greenSlamT = anc.greenSlamFrame != null
     ? fToT(anc.greenSlamFrame)
-    : (anc.greenSlamTime ?? finishMoves[1]?.t ?? dropT + 4.0);
+    : (anc.greenSlamTime ?? (finishMoves.length <= 2 ? 9999 : (finishMoves[1]?.t ?? dropT + 4.0)));
   const mateMorphT = mateEv?.promoMorphTime
     ?? (mateEv ? Number((mateEv.t + (mateEv.tMoveDur || 0)).toFixed(4)) : (anc.mateTime ?? Math.max(0, dur - 2.0)));
   const toppleT = toppleEv?.tStart ?? (mateMorphT + 0.25);
@@ -280,51 +280,47 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     });
   }
 
-  // MAIN DROP (Rh6+!!): crisp cyan bolts, sleek short shatter/starburst so Rook shines by f326
+  // MAIN DROP (Rh6+!!): crisp restrained cyan bolts, sleek small shatter & subtle starburst so Rook stays razor-sharp
   if (dropEv) {
-    beatJolts.push({ f: Math.round(dropT * fps), durF: 7, intensity: 1.15, color: '#00F5FF', dirSign: 1 });
-    anamorphicFlares.push({ t: dropT, dur: 0.26, sq: dropEv.to, color: '#00F5FF', strength: 1.0 });
-    speedLineWindows.push({ tStart: dropT, tEnd: Number((dropT + 0.28).toFixed(4)), mode: 'outward', color: '#00F5FF', intensity: 1.0 });
+    beatJolts.push({ f: Math.round(dropT * fps), durF: 5, intensity: 0.96, color: '#00F5FF', dirSign: 1 });
+    anamorphicFlares.push({ t: dropT, dur: 0.20, sq: dropEv.to, color: '#00F5FF', strength: 0.72 });
+    speedLineWindows.push({ tStart: dropT, tEnd: Number((dropT + 0.24).toFixed(4)), mode: 'outward', color: '#00F5FF', intensity: 0.85 });
     lightnings.push({
-      t: dropT, dur: 0.28, fromSq: dropEv.from, toSq: dropEv.to,
-      color: '#00F5FF', width: 11, branches: 3, jitter: 50, seed: nextSeed(),
-    });
-    lightnings.push({
-      t: dropT, dur: 0.32, fromSky: true, toSq: dropEv.to,
-      color: '#00F5FF', width: 12, branches: 3, jitter: 58, seed: nextSeed(),
+      t: dropT, dur: 0.24, fromSq: dropEv.from, toSq: dropEv.to,
+      color: '#00F5FF', width: 8, branches: 2, jitter: 42, seed: nextSeed(),
     });
     if (dropEv.kingInCheckSq) {
       lightnings.push({
-        t: dropT, dur: 0.32, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq,
-        color: '#6BFFFF', width: 9, branches: 2, jitter: 36, seed: nextSeed(),
+        t: dropT, dur: 0.24, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq,
+        color: '#6BFFFF', width: 8, branches: 2, jitter: 30, seed: nextSeed(),
       });
     }
     shatters.push({
-      t: dropT, dur: 0.30, sq: dropEv.to, rays: 12, rings: 3, shards: 18, color: '#00F5FF', seed: nextSeed(),
+      t: dropT, dur: 0.24, sq: dropEv.to, rays: 10, rings: 2, shards: 12, color: '#00F5FF', seed: nextSeed(),
     });
     starbursts.push({
-      t: dropT, dur: 0.28, sq: dropEv.to, maxR: 280, rays: 16, alpha: 0.65,
-      colorA: 'rgba(255,255,255,0.88)', colorB: 'rgba(0,245,255,0.52)', seed: nextSeed(),
+      t: dropT, dur: 0.18, sq: dropEv.to, maxR: 185, rays: 12, alpha: 0.26,
+      colorA: 'rgba(255,255,255,0.72)', colorB: 'rgba(0,245,255,0.40)', seed: nextSeed(),
     });
-    rgbSplits.push({ t: dropT, dur: 0.22, amp: 24, alpha: 0.35 });
-    sparkBursts.push({ t: dropT, dur: 0.42, sq: dropEv.to, count: 28, color: '#00F5FF', seed: nextSeed() });
+    rgbSplits.push({ t: dropT, dur: 0.16, amp: 14, alpha: 0.22 });
+    sparkBursts.push({ t: dropT, dur: 0.34, sq: dropEv.to, count: 18, color: '#00F5FF', seed: nextSeed() });
 
-    // Beat-locked drop re-strikes
+    // Beat-locked drop re-strikes (mild crisp pulses, zero Rook obscuring!)
     (dropEv.pulseBeats || []).forEach((bt, idx) => {
       beatJolts.push({
         f: Math.round(bt * fps),
-        durF: 7,
-        intensity: idx === 3 ? 1.02 : 0.96,
+        durF: 5,
+        intensity: idx === 3 ? 0.90 : 0.86,
         color: '#00F5FF',
         dirSign: idx % 2 === 0 ? -1 : 1,
       });
-      anamorphicFlares.push({ t: bt, dur: 0.24, sq: dropEv.to, color: '#00F5FF', strength: 0.85 });
-      pulseFisheyes.push({ t: bt, dur: 0.20, sq: dropEv.to, strength: 0.12, radiusScale: 0.64, color: '#00F5FF' });
+      anamorphicFlares.push({ t: bt, dur: 0.18, sq: dropEv.to, color: '#00F5FF', strength: 0.62 });
+      pulseFisheyes.push({ t: bt, dur: 0.16, sq: dropEv.to, strength: 0.06, radiusScale: 0.56, color: '#00F5FF' });
       lightnings.push(dropEv.kingInCheckSq
-        ? { t: bt, dur: 0.24, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq, color: '#00F5FF', width: 9, branches: 2, jitter: 36, seed: nextSeed() }
-        : { t: bt, dur: 0.24, fromSky: true, toSq: dropEv.to, color: '#00F5FF', width: 9, branches: 2, jitter: 44, seed: nextSeed() });
-      rgbSplits.push({ t: bt, dur: 0.18, amp: 18, alpha: 0.30 });
-      sparkBursts.push({ t: bt, dur: 0.32, sq: dropEv.to, count: 16, color: '#00F5FF', seed: nextSeed() });
+        ? { t: bt, dur: 0.18, fromSq: dropEv.to, toSq: dropEv.kingInCheckSq, color: '#00F5FF', width: 7, branches: 2, jitter: 28, seed: nextSeed() }
+        : { t: bt, dur: 0.18, fromSky: true, toSq: dropEv.to, color: '#00F5FF', width: 7, branches: 2, jitter: 34, seed: nextSeed() });
+      rgbSplits.push({ t: bt, dur: 0.14, amp: 12, alpha: 0.20 });
+      sparkBursts.push({ t: bt, dur: 0.26, sq: dropEv.to, count: 12, color: '#00F5FF', seed: nextSeed() });
     });
   }
 
@@ -334,8 +330,8 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     const cT = firstCap.impactOnBeat
       ? (firstCap.t + (firstCap.tMoveDur || 0.5714))
       : (firstCap.t + (firstCap.tMoveDur ? firstCap.tMoveDur * 0.85 : fToT(4)));
-    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.24, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 14, lenScale: 1.18 });
-    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.34, sq: firstCap.to, count: 16, color: '#00F5FF', seed: nextSeed() });
+    slashes.push({ t: Number(cT.toFixed(4)), dur: 0.22, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 12, lenScale: 1.15 });
+    sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.30, sq: firstCap.to, count: 14, color: '#00F5FF', seed: nextSeed() });
   }
 
   // Green slam (g6+) — skip on short <= 2-move finishes where mate arrives immediately
@@ -343,23 +339,23 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     ? (finishMoves[1] || finishMoves[0])
     : null;
   if (greenEv) {
-    speedLineWindows.push({ tStart: Number((greenSlamT - 0.55).toFixed(4)), tEnd: greenSlamT, mode: 'inward', color: '#2DFF64', intensity: 0.65 });
-    speedLineWindows.push({ tStart: greenSlamT, tEnd: Number((greenSlamT + 0.28).toFixed(4)), mode: 'outward', color: '#2DFF64', intensity: 0.95 });
-    anamorphicFlares.push({ t: greenSlamT, dur: 0.26, sq: greenEv.to, color: '#2DFF64', strength: 0.95 });
-    beatJolts.push({ f: Math.round(greenSlamT * fps), durF: 7, intensity: 1.12, color: '#2DFF64', dirSign: -1 });
+    speedLineWindows.push({ tStart: Number((greenSlamT - 0.50).toFixed(4)), tEnd: greenSlamT, mode: 'inward', color: '#2DFF64', intensity: 0.55 });
+    speedLineWindows.push({ tStart: greenSlamT, tEnd: Number((greenSlamT + 0.24).toFixed(4)), mode: 'outward', color: '#2DFF64', intensity: 0.80 });
+    anamorphicFlares.push({ t: greenSlamT, dur: 0.20, sq: greenEv.to, color: '#2DFF64', strength: 0.72 });
+    beatJolts.push({ f: Math.round(greenSlamT * fps), durF: 5, intensity: 0.94, color: '#2DFF64', dirSign: -1 });
     lightnings.push(greenEv.kingInCheckSq
-      ? { t: greenSlamT, dur: 0.34, fromSq: greenEv.to, toSq: greenEv.kingInCheckSq, color: '#2DFF64', width: 11, branches: 3, jitter: 40, seed: nextSeed() }
-      : { t: greenSlamT, dur: 0.34, fromSky: true, toSq: greenEv.to, color: '#2DFF64', width: 11, branches: 3, jitter: 48, seed: nextSeed() });
-    slashes.push({ t: greenSlamT, dur: 0.30, sq: greenEv.to, color: '#2DFF64', angleDeg: 32, width: 18, lenScale: 2.05 });
+      ? { t: greenSlamT, dur: 0.24, fromSq: greenEv.to, toSq: greenEv.kingInCheckSq, color: '#2DFF64', width: 8, branches: 2, jitter: 32, seed: nextSeed() }
+      : { t: greenSlamT, dur: 0.24, fromSky: true, toSq: greenEv.to, color: '#2DFF64', width: 8, branches: 2, jitter: 38, seed: nextSeed() });
+    slashes.push({ t: greenSlamT, dur: 0.22, sq: greenEv.to, color: '#2DFF64', angleDeg: 32, width: 12, lenScale: 1.45 });
     starbursts.push({
-      t: greenSlamT, dur: 0.34, sq: greenEv.to, maxR: 280, rays: 16, alpha: 0.68,
-      colorA: 'rgba(255,255,255,0.88)', colorB: 'rgba(45,255,100,0.50)', seed: nextSeed(),
+      t: greenSlamT, dur: 0.18, sq: greenEv.to, maxR: 185, rays: 12, alpha: 0.24,
+      colorA: 'rgba(255,255,255,0.70)', colorB: 'rgba(45,255,100,0.36)', seed: nextSeed(),
     });
-    rgbSplits.push({ t: greenSlamT, dur: 0.22, amp: 22, alpha: 0.34 });
-    sparkBursts.push({ t: greenSlamT, dur: 0.40, sq: greenEv.to, count: 24, color: '#2DFF64', seed: nextSeed() });
+    rgbSplits.push({ t: greenSlamT, dur: 0.16, amp: 14, alpha: 0.22 });
+    sparkBursts.push({ t: greenSlamT, dur: 0.34, sq: greenEv.to, count: 16, color: '#2DFF64', seed: nextSeed() });
   }
 
-  // Checkmate morph supernova (g8=Q#) + charged Royal Gold promotion ascension
+  // Checkmate morph supernova (g8=Q#) + clean Royal Gold promotion ascension
   if (mateEv) {
     if (mateEv.isPromotion) {
       promotions.push({
@@ -368,42 +364,44 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
         color: '#FFD700',
         accent: '#4DFF88',
         tChargeStart: mateEv.impactOnBeat
-          ? Number((mateEv.t + (mateEv.tMoveDur || 0.5714)).toFixed(4))
+          ? Number((mateEv.t + (mateEv.tMoveDur || 0.5029)).toFixed(4))
           : Number((mateEv.t + fToT(10)).toFixed(4)),
         tMorph: mateMorphT,
-        tEnd: Number((mateMorphT + 0.55).toFixed(4)),
+        tEnd: Number((mateMorphT + 0.45).toFixed(4)),
       });
     }
-    speedLineWindows.push({ tStart: mateMorphT, tEnd: Number((mateMorphT + 0.30).toFixed(4)), mode: 'outward', color: '#FFD700', intensity: 1.0 });
-    anamorphicFlares.push({ t: mateMorphT, dur: 0.26, sq: mateEv.to, color: '#FFD700', strength: 1.05 });
-    beatJolts.push({ f: Math.round(mateMorphT * fps), durF: 7, intensity: 1.18, color: '#FFD700', dirSign: 1 });
+    speedLineWindows.push({ tStart: mateMorphT, tEnd: Number((mateMorphT + 0.26).toFixed(4)), mode: 'outward', color: '#FFD700', intensity: 0.85 });
+    anamorphicFlares.push({ t: mateMorphT, dur: 0.22, sq: mateEv.to, color: '#FFD700', strength: 0.78 });
+    beatJolts.push({ f: Math.round(mateMorphT * fps), durF: 5, intensity: 0.96, color: '#FFD700', dirSign: 1 });
     lightnings.push({
-      t: mateMorphT, dur: 0.36, fromSky: true, toSq: mateEv.to,
-      color: '#FFD700', width: 12, branches: 3, jitter: 54, seed: nextSeed(),
+      t: mateMorphT, dur: 0.26, fromSky: true, toSq: mateEv.to,
+      color: '#FFD700', width: 9, branches: 2, jitter: 42, seed: nextSeed(),
     });
     if (mateEv.kingInCheckSq) {
       lightnings.push({
-        t: mateMorphT, dur: 0.38, fromSq: mateEv.to, toSq: mateEv.kingInCheckSq,
-        color: '#FF2E54', width: 11, branches: 2, jitter: 36, seed: nextSeed(),
+        t: mateMorphT, dur: 0.26, fromSq: mateEv.to, toSq: mateEv.kingInCheckSq,
+        color: '#FF2E54', width: 8, branches: 2, jitter: 30, seed: nextSeed(),
       });
     }
     starbursts.push({
-      t: mateMorphT, dur: 0.36, sq: mateEv.to, maxR: 320, rays: 14, alpha: 0.72,
-      colorA: 'rgba(255,255,255,0.92)', colorB: 'rgba(255,215,0,0.55)', seed: nextSeed(),
+      t: mateMorphT, dur: 0.18, sq: mateEv.to, maxR: 200, rays: 12, alpha: 0.26,
+      colorA: 'rgba(255,255,255,0.74)', colorB: 'rgba(255,215,0,0.40)', seed: nextSeed(),
     });
-    slashes.push({ t: mateMorphT, dur: 0.32, sq: mateEv.to, color: '#FFD700', angleDeg: -42, width: 18, lenScale: 2.10 });
-    rgbSplits.push({ t: mateMorphT, dur: 0.24, amp: 24, alpha: 0.35 });
-    sparkBursts.push({ t: mateMorphT, dur: 0.48, sq: mateEv.to, count: 30, color: '#FFD700', seed: nextSeed() });
+    slashes.push({ t: mateMorphT, dur: 0.22, sq: mateEv.to, color: '#FFD700', angleDeg: -42, width: 12, lenScale: 1.55 });
+    rgbSplits.push({ t: mateMorphT, dur: 0.16, amp: 14, alpha: 0.22 });
+    sparkBursts.push({ t: mateMorphT, dur: 0.38, sq: mateEv.to, count: 20, color: '#FFD700', seed: nextSeed() });
 
     const winnerKingChar = mateEv.color === 'w' ? 'K' : 'k';
     const winnerSq = findPieceSqInFen(mateEv.fenAfter, winnerKingChar);
     if (winnerSq && mateEv.kingInCheckSq) {
+      const loserFile = FILES.indexOf((mateEv.kingInCheckSq || 'h7')[0]);
+      const loserOnRightEdge = puzzle.perspective === 'b' ? (loserFile === 0) : (loserFile === 7);
       endKingBadges = {
         tStart: Number((toppleT + 0.17).toFixed(4)),
         winnerSq,
         winnerSide: 'left',
         loserSq: mateEv.kingInCheckSq,
-        loserSide: 'right',
+        loserSide: loserOnRightEdge ? 'left' : 'right',
         loserCls: mateEv.color === 'w' ? 'checkmate_black' : 'checkmate_white',
       };
     }
@@ -493,8 +491,8 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
       sq: dropEv.to,
       fromX: 0.22,
       color: '#00F5FF',
-      alpha: 0.22,
-      widthScale: 1.55,
+      alpha: 0.14,
+      widthScale: 1.45,
     });
   }
   if (mateEv) {
@@ -505,8 +503,8 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
       sq: mateEv.kingInCheckSq || mateEv.to,
       fromX: 0.35,
       color: '#FFD700',
-      alpha: 0.26,
-      widthScale: 1.65,
+      alpha: 0.15,
+      widthScale: 1.55,
     });
   }
 
@@ -545,17 +543,17 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   let ghostRefutation = null;
   const rawRefSteps = resolveRefutationSteps(puzzle.missMove);
   if (missEv && rawRefSteps.length >= 1) {
-    // V11: launch Ghost Refutation immediately as "Mistake" appears (+0.08s), gliding smoothly for 1 full beat!
+    // V12: launch Ghost Refutation immediately as "Mistake" appears (+0.06s), gliding smoothly for 1 full beat!
     const gStart = montageEv
-      ? Number((montageEv.tStart + 0.08).toFixed(4))
+      ? Number((montageEv.tStart + 0.06).toFixed(4))
       : Number(((missImpact?.tLand ?? (missEv.t + 0.5714)) + 0.24).toFixed(4));
     const gEnd = refTrack
       ? (rewindEv ? rewindEv.tStart : fToT(272))
       : (rewindEv ? rewindEv.tStart : (anc.refutationEnd ?? Number((gStart + 2.75).toFixed(4))));
     const step0 = rawRefSteps[0];
     const ghostDur = anc.beatDur
-      ? clamp(anc.beatDur, 0.54, 0.64)
-      : clamp(calcSmoothMoveDur(step0.from, step0.to, Math.max(0.95, gEnd - gStart)), 0.64, 0.74);
+      ? clamp(anc.beatDur, 0.44, 0.50)
+      : clamp(calcSmoothMoveDur(step0.from, step0.to, Math.max(0.95, gEnd - gStart)), 0.50, 0.64);
     const steps = [{
       ...step0,
       tStart: gStart,
@@ -1137,7 +1135,8 @@ function buildAutoScript(args, puzzle, beats) {
 
   const isHyper = args.style === 'hyper_neon';
   const isImpactOnBeat = Boolean(isHyper && isBeatLocked && anc.impactOnBeat);
-  cameraKeys.push({ t: 0.0, zoom: isHyper ? 1.04 : 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0, ease: 'linear' });
+  let prevCamPose = { zoom: isHyper ? 1.00 : 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0 };
+  cameraKeys.push({ t: 0.0, ...prevCamPose, ease: 'linear' });
   puzzle.preludeMoves.forEach((mv, i) => {
     const t = anc.moveTimes[i];
     const tEnd = i + 1 < puzzle.preludeMoves.length ? anc.moveTimes[i + 1] : anc.missTime;
@@ -1146,14 +1145,14 @@ function buildAutoScript(args, puzzle, beats) {
     const isKing = mv.piece === 'k';
     const zoom = isHyper
       ? (height === width
-        ? (isKing ? 1.08 : mv.isPromotion ? 1.24 : 1.18)
-        : (isKing ? 1.18 : mv.isPromotion ? 1.34 : 1.28))
+        ? (isKing ? 1.60 : mv.isPromotion ? 1.88 : 2.12)
+        : (isKing ? 1.38 : mv.isPromotion ? 1.62 : 1.72))
       : (isKing ? 1.54 : mv.isPromotion ? 2.06 : 2.38);
     const pt = sqToBoardXY(mv.to, flipped);
     const tilt = isHyper
-      ? (isKing ? 1.2 : (i % 2 === 0 ? -1.0 : 1.0))
+      ? (isKing ? 2.8 : (mv.isPromotion ? 0.0 : (i === 2 ? -2.2 : 0.0)))
       : (isKing ? 2.8 : (i === 2 ? -2.2 : 0.0));
-    const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt, (isHyper && height === width) ? 0.35 : 0);
+    const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt, (isHyper && height === width) ? 0.0 : 0);
     const moveDur = isHyper
       ? (isImpactOnBeat
         ? Number(Math.max(0.28, tLand - t).toFixed(4))
@@ -1167,12 +1166,12 @@ function buildAutoScript(args, puzzle, beats) {
       ...(isImpactOnBeat ? {
         impactOnBeat: true,
         promoMorphTime: mv.isPromotion ? tLand : null,
-        tBadgeEnd: Number((nextLand + 0.18).toFixed(4)),
-        badgeSide: 'right',
+        tBadgeEnd: Number((nextLand - 0.02).toFixed(4)),
+        badgeSide: pt.x >= 6.5 ? 'left' : 'right',
         badgeDelaySec: 0.03,
-        badgeRevealSec: 0.44,
-        badgeFadeOutAt: Number((nextLand - 0.14).toFixed(4)),
-        badgeFadeOutSec: 0.24,
+        badgeRevealSec: 0.42,
+        badgeFadeOutAt: Number((nextLand - 0.22).toFixed(4)),
+        badgeFadeOutSec: 0.20,
       } : {
         tBadgeEnd: isHyper ? Number((tEnd + 0.28).toFixed(4)) : tEnd - 0.02,
         badgeSide: 'right', badgeDelaySec: isHyper ? (isBeatLocked ? Number((beatDur * 0.35).toFixed(4)) : 0.18) : 0.22,
@@ -1183,11 +1182,25 @@ function buildAutoScript(args, puzzle, beats) {
       kingInCheckSq: mv.kingInCheckSq, classification: mv.classification,
       fenBefore: mv.fenBefore, fenAfter: mv.fenAfter,
     });
-    cameraKeys.push({
-      t: isImpactOnBeat ? tLand : Number((t + (isHyper ? beatDur * 0.45 : 0.45)).toFixed(4)),
-      zoom, fx: fb.fx, fy: fb.fy, tiltDeg: tilt,
-      ease: isHyper ? 'cubicInOut' : 'cubicOut',
-    });
+    if (isImpactOnBeat) {
+      // Track piece from launch so Kf7, e1=Q, and every prelude move stays visible throughout its glide!
+      const launchT = Math.max(0.02, Number((t - 0.02).toFixed(4)));
+      if (launchT > cameraKeys[cameraKeys.length - 1].t + 0.04) {
+        cameraKeys.push({ t: launchT, ...prevCamPose, ease: 'linear' });
+      }
+      prevCamPose = { zoom, fx: fb.fx, fy: fb.fy, tiltDeg: tilt };
+      cameraKeys.push({
+        t: Number((tLand + 0.04).toFixed(4)),
+        ...prevCamPose,
+        ease: 'cubicInOut',
+      });
+    } else {
+      cameraKeys.push({
+        t: Number((t + (isHyper ? beatDur * 0.45 : 0.45)).toFixed(4)),
+        zoom, fx: fb.fx, fy: fb.fy, tiltDeg: tilt,
+        ease: isHyper ? 'cubicInOut' : 'cubicOut',
+      });
+    }
     if (!isHyper) shakes.push({ t, amp: mv.isPromotion ? 8 : 4, dur: 0.14 });
     beatAlignedCues.push({ t: tLand, label: `prelude_${mv.san}` });
   });
@@ -1204,7 +1217,7 @@ function buildAutoScript(args, puzzle, beats) {
         : Number(Math.min(0.64, calcSmoothMoveDur(miss.from, miss.to, 1.1)).toFixed(4))))
     : 0.20;
   const missLand = missLandAuto ?? Number((anc.missTime + missMoveDur * 0.98).toFixed(4));
-  // V11: Mistake flashes rapidly at 15 cards/sec (0.0667s = 2 frames @ 30fps); Ghost Refutation launches +0.08s later on top!
+  // V12: Mistake flashes rapidly at 15 cards/sec (0.0667s = 2 frames @ 30fps); Ghost Refutation launches +0.06s later on top!
   const mistakeStartAuto = isHyper
     ? ((isBeatLocked && anc.montageStart != null) ? anc.montageStart : Number((missLand + 0.16).toFixed(4)))
     : anc.montageStart;
@@ -1215,7 +1228,7 @@ function buildAutoScript(args, puzzle, beats) {
     type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: missMoveDur, tEnd: anc.rewindStart,
     ...(isImpactOnBeat ? { impactOnBeat: true, tBadgeEnd: anc.rewindStart } : {}),
     badgeSide: 'right', badgeDelaySec: isImpactOnBeat ? 0.03 : (isHyper ? 0.20 : 0.30),
-    ...(isHyper ? { badgeRevealSec: 0.50, badgeFadeOutAt: Number((mistakeStartAuto + 0.85).toFixed(4)), badgeFadeOutSec: 0.32 } : {}),
+    ...(isHyper ? { badgeRevealSec: 0.44, badgeFadeOutAt: Number((mistakeStartAuto + 0.90).toFixed(4)), badgeFadeOutSec: 0.28 } : {}),
     san: miss.san, from: miss.from, to: miss.to, piece: miss.piece, color: miss.color,
     captured: miss.captured, promotion: miss.promotion, inCheck: miss.inCheck,
     kingInCheckSq: miss.kingInCheckSq, classification: miss.classification || 'miss',
@@ -1224,8 +1237,12 @@ function buildAutoScript(args, puzzle, beats) {
   beatAlignedCues.push({ t: missLand, label: `miss_${miss.san}` });
   const missZoom = isHyper ? 1.00 : 1.24;
   const missFb = isHyper ? { fx: 4.0, fy: 4.0 } : { fx: 5.2, fy: 3.05 };
+  if (isImpactOnBeat) {
+    const missLaunchT = Math.max(cameraKeys[cameraKeys.length - 1].t + 0.04, Number((anc.missTime - 0.02).toFixed(4)));
+    cameraKeys.push({ t: missLaunchT, ...prevCamPose, ease: 'linear' });
+  }
   cameraKeys.push({
-    t: isImpactOnBeat ? missLand : Number((anc.missTime + (isHyper ? 0.22 : 0.15)).toFixed(4)),
+    t: isImpactOnBeat ? Number((missLand + 0.06).toFixed(4)) : Number((anc.missTime + (isHyper ? 0.22 : 0.15)).toFixed(4)),
     zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0,
     ease: isHyper ? 'cubicInOut' : 'cubicOut',
   });
@@ -1243,41 +1260,91 @@ function buildAutoScript(args, puzzle, beats) {
   const br = puzzle.brilliantMove;
   const brFromPt = sqToBoardXY(br.from, flipped);
   const brToPt = sqToBoardXY(br.to, flipped);
-  const corMid = safeFocus({ x: (brFromPt.x + brToPt.x) * 0.5, y: (brFromPt.y + brToPt.y) * 0.5 }, isHyper ? 1.32 : 1.85);
+  const windupSpan = Math.max(0.25, anc.dropTime - anc.windupStart);
+  const wKf = (wp, frac, scale, rotDeg, ease = 'cubicInOut') => ({
+    f: Math.round((anc.windupStart + wp * windupSpan) * 30),
+    x: Number((brFromPt.x + (brToPt.x - brFromPt.x) * frac).toFixed(3)),
+    y: Number((brFromPt.y + (brToPt.y - brFromPt.y) * frac).toFixed(3)),
+    scale,
+    rotDeg,
+    ease,
+  });
+  // Exact REF battering-ram windup silhouette: Rook swells massively (2.26x) and stays giant (1.72x) into impact!
+  const windupTrack = isHyper ? [
+    wKf(0.00, 0.00, 1.00, -62, 'linear'),
+    wKf(0.18, 0.26, 1.56, -36, 'cubicOut'),
+    wKf(0.36, 0.39, 2.15, 36, 'cubicInOut'),
+    wKf(0.60, 0.44, 2.26, 52, 'quadInOut'),
+    wKf(0.78, 0.55, 2.24, 85, 'quadInOut'),
+    wKf(0.90, 0.68, 2.05, 115, 'cubicInOut'),
+    wKf(0.96, 0.84, 1.88, 78, 'linear'),
+    wKf(1.00, 0.96, 1.72, 82, 'linear'),
+  ] : undefined;
+  const corMid = safeFocus({ x: (brFromPt.x + brToPt.x) * 0.5, y: (brFromPt.y + brToPt.y) * 0.5 }, isHyper ? 1.75 : 1.85);
   events.push({
     type: 'giantWindup', tStart: anc.windupStart, tEnd: anc.dropTime,
     from: br.from, to: br.to, piece: br.piece, color: br.color,
     corridorSquares: br.corridorSquares || [br.from, br.to], fen: br.fenBefore,
+    ...(windupTrack ? { windupTrack } : {}),
   });
-  cameraKeys.push({
-    t: Number((anc.windupStart + 0.18).toFixed(4)),
-    zoom: isHyper ? 1.32 : 1.65, fx: corMid.fx, fy: corMid.fy, tiltDeg: 0.0,
-    ease: isHyper ? 'cubicInOut' : 'cubicOut',
-  });
+  if (isHyper) {
+    cameraKeys.push({
+      t: Number((anc.windupStart + 0.04).toFixed(4)),
+      zoom: 1.04, fx: 4.0, fy: 4.0, tiltDeg: 0.0, ease: 'linear',
+    });
+    cameraKeys.push({
+      t: Number((anc.windupStart + 0.45).toFixed(4)),
+      zoom: 1.75, fx: corMid.fx, fy: corMid.fy, tiltDeg: -2.0, ease: 'cubicInOut',
+    });
+    cameraKeys.push({
+      t: Number((anc.dropTime - 0.06).toFixed(4)),
+      zoom: 2.16,
+      fx: Number(clamp(brToPt.x - 1.25, 2.0, 6.25).toFixed(3)),
+      fy: Number(clamp(brToPt.y, 2.2, 5.8).toFixed(3)),
+      tiltDeg: brToPt.x < 4.0 ? 5.2 : -5.2,
+      ease: 'cubicInOut',
+    });
+  } else {
+    cameraKeys.push({
+      t: Number((anc.windupStart + 0.18).toFixed(4)),
+      zoom: 1.65, fx: corMid.fx, fy: corMid.fy, tiltDeg: 0.0,
+      ease: 'cubicOut',
+    });
+  }
 
   const dropT = anc.dropTime;
   const firstFinT = anc.finishTimes[0];
   const brFocus = isHyper
-    ? safeFocus({ x: brToPt.x, y: brToPt.y }, 1.38)
+    ? {
+      fx: Number(clamp(brToPt.x >= 4.0 ? brToPt.x - 1.05 : brToPt.x + 1.05, 1.55, 6.45).toFixed(3)),
+      fy: Number(clamp(brToPt.y, 2.1, 5.9).toFixed(3)),
+    }
     : { fx: flipped ? 1.2 : 6.8, fy: flipped ? 5.5 : 2.5 };
   const brShiftX = brFocus.fx;
   const brShiftY = brFocus.fy;
   const brBadgeSide = isHyper ? (brToPt.x >= 4.0 ? 'left' : 'right') : (flipped ? 'right' : 'left');
   events.push({
     type: 'brilliantDrop', t: dropT, tEnd: firstFinT - 0.02, badgeSide: brBadgeSide,
-    ...(isHyper ? { badgeDelaySec: 0.10, tBadgeEnd: Number((firstFinT + 0.22).toFixed(4)), badgeRevealSec: 0.44, badgeFadeOutAt: Number((firstFinT - 0.06).toFixed(4)), badgeFadeOutSec: 0.26 } : {}),
+    ...(isHyper ? { badgeDelaySec: 0.08, tBadgeEnd: Number(((anc.finishLandTimes?.[0] ?? firstFinT) - 0.02).toFixed(4)), badgeRevealSec: 0.40, badgeFadeOutAt: Number((firstFinT - 0.04).toFixed(4)), badgeFadeOutSec: 0.22 } : {}),
     san: br.san, from: br.from, to: br.to, piece: br.piece, color: br.color, captured: br.captured,
     inCheck: br.inCheck, kingInCheckSq: br.kingInCheckSq, corridorSquares: br.corridorSquares || [br.from, br.to],
     fenBefore: br.fenBefore, fenAfter: br.fenAfter, pulseBeats: anc.dropPulseBeats || [],
   });
   beatAlignedCues.push({ t: dropT, label: `brilliant_${br.san}` });
   accentBarSpans.push({ tStart: dropT, tEnd: firstFinT - 0.15, color: isHyper ? '#00F5FF' : '#149c97', pulseBeats: [dropT, ...(anc.dropPulseBeats || [])] });
-  whipFlashes.push({ t: dropT, dur: 0.22, color: isHyper ? '#00F5FF' : '#149c97', strength: 1.0, whiteOut: true });
-  cameraKeys.push({ t: dropT, zoom: 1.38, fx: brShiftX, fy: brShiftY, tiltDeg: brToPt.x < 4.0 ? -6.8 : 6.8, ease: 'snap' });
+  if (!isHyper) whipFlashes.push({ t: dropT, dur: 0.22, color: '#149c97', strength: 1.0, whiteOut: true });
+  cameraKeys.push({
+    t: dropT, zoom: isHyper ? 1.92 : 1.38, fx: brShiftX, fy: brShiftY,
+    tiltDeg: brToPt.x < 4.0 ? -(isHyper ? 9.5 : 6.8) : (isHyper ? 9.5 : 6.8), ease: 'snap',
+  });
   (anc.dropPulseBeats || []).forEach((bt, idx) => {
-    const tilt = idx % 2 === 0 ? -6.8 : 6.8;
-    whipFlashes.push({ t: bt, dur: 0.20, color: isHyper ? '#00F5FF' : '#149c97', strength: 0.95, whiteOut: true });
-    cameraKeys.push({ t: bt, zoom: 1.36 + idx * 0.05, fx: brShiftX, fy: brShiftY, tiltDeg: tilt, ease: 'snap' });
+    const baseTilt = isHyper ? 9.5 : 6.8;
+    const tilt = idx % 2 === 0 ? -baseTilt : baseTilt;
+    if (!isHyper) whipFlashes.push({ t: bt, dur: 0.20, color: '#149c97', strength: 0.95, whiteOut: true });
+    cameraKeys.push({
+      t: bt, zoom: isHyper ? (1.96 + idx * 0.055) : (1.36 + idx * 0.05),
+      fx: brShiftX, fy: brShiftY, tiltDeg: tilt, ease: 'snap',
+    });
     beatAlignedCues.push({ t: bt, label: `drop_pulse_${idx + 1}` });
   });
 
@@ -1316,9 +1383,6 @@ function buildAutoScript(args, puzzle, beats) {
   const greenStart = anc.greenSlamTime || (puzzle.finishMoves.length > 2 ? anc.finishTimes[1] : null);
   const goldBarEnd = Number(((anc.hardCutTime || dur) - 0.12).toFixed(4));
   const goldPulses = [mateMorphAuto, toppleStartAuto];
-  if (isHyper && puzzle.finishMoves.length === 2 && mateMorphAuto < 18.0 && goldBarEnd > 18.8) {
-    goldPulses.push(18.6488);
-  }
   if (isHyper) {
     if (puzzle.finishMoves.length > 2 && greenStart && greenStart < mateMorphAuto - 0.15) {
       accentBarSpans.push({ tStart: greenStart, tEnd: Math.max(greenStart + 0.2, mateMorphAuto - 0.03), color: '#2DFF64', pulseBeats: [greenStart] });
@@ -1336,6 +1400,7 @@ function buildAutoScript(args, puzzle, beats) {
     const nextLand = (isImpactOnBeat && anc.finishLandTimes?.[i + 1] != null) ? anc.finishLandTimes[i + 1] : nextStart;
     const fPt = sqToBoardXY(fm.to, flipped);
     const isMate = fm.isCheckmate;
+    const isMutedCheck = Boolean(isHyper && puzzle.finishMoves.length > 2 && i === 3 && fm.inCheck && !isMate);
     const fmDur = finMoveDurs[i];
     const isGreenSpin = Boolean(
       isHyper && puzzle.finishMoves.length > 2 && i === 1 && anc.greenSlamTime
@@ -1345,11 +1410,11 @@ function buildAutoScript(args, puzzle, beats) {
       type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: fmDur,
       ...(isImpactOnBeat ? {
         impactOnBeat: true,
-        tBadgeEnd: isMate ? (anc.hardCutTime || dur) : Number((nextLand + 0.18).toFixed(4)),
+        tBadgeEnd: isMate ? (anc.hardCutTime || dur) : Number((nextLand - 0.02).toFixed(4)),
         badgeDelaySec: isGreenSpin ? Number((anc.greenSlamTime - ftLand).toFixed(4)) : 0.03,
-        badgeRevealSec: 0.44,
-        badgeFadeOutAt: isMate ? null : Number((nextLand - 0.12).toFixed(4)),
-        badgeFadeOutSec: isMate ? 0.0 : 0.24,
+        badgeRevealSec: 0.40,
+        badgeFadeOutAt: isMate ? null : Number((nextLand - 0.20).toFixed(4)),
+        badgeFadeOutSec: isMate ? 0.0 : 0.18,
       } : {
         tBadgeEnd: isHyper ? (isMate ? nextStart : Number((nextStart + 0.28).toFixed(4))) : nextStart,
         ...(isHyper ? {
@@ -1360,6 +1425,7 @@ function buildAutoScript(args, puzzle, beats) {
         } : {}),
       }),
       ...(isGreenSpin ? { checkRevealTime: anc.greenSlamTime } : {}),
+      mutedCheck: isMutedCheck,
       badgeSide: fPt.x >= 6.5 ? 'left' : 'right', san: fm.san, from: fm.from, to: fm.to,
       piece: fm.piece, color: fm.color, captured: fm.captured, promotion: fm.promotion,
       isPromotion: Boolean(fm.isPromotion), promoMorphTime: fm.isPromotion ? (anc.promoMorphTime || ft + 0.5) : null,
@@ -1368,7 +1434,7 @@ function buildAutoScript(args, puzzle, beats) {
       fenBefore: fm.fenBefore, fenAfter: fm.fenAfter,
     };
 
-    // Dynamic 360-deg accelerating clockwise emerald pawn spin into Green Slam (6-move finishes)
+    // Dynamic 360-deg accelerating clockwise emerald pawn spin into Green Slam (~21 frames, matching REF!)
     if (isGreenSpin) {
       const spinStartF = Math.round((isImpactOnBeat ? ftLand : (ft + fmDur)) * 30);
       const spinEndF = Math.round(anc.greenSlamTime * 30);
@@ -1396,9 +1462,25 @@ function buildAutoScript(args, puzzle, beats) {
 
     events.push(ev);
     beatAlignedCues.push({ t: isMate ? (anc.mateMorphTime || ftLand) : ftLand, label: isMate ? `mate_${fm.san}` : `finish_${fm.san}` });
-    const finZoom = isHyper ? (1.28 + Math.min(i, 3) * 0.06) : (1.55 + i * 0.08);
-    const pf = safeFocus(fPt, finZoom);
-    cameraKeys.push({ t: isImpactOnBeat ? ftLand : ft, zoom: finZoom, fx: pf.fx, fy: pf.fy, tiltDeg: 0.0, ease: isHyper ? 'cubicInOut' : 'cubicOut' });
+
+    if (isHyper && puzzle.finishMoves.length === 6) {
+      const macroTable = [
+        { t: ftLand, zoom: 1.88, fx: 6.20, fy: 2.35, tiltDeg: 0.0, ease: 'cubicInOut' },
+        { t: ftLand, zoom: 1.82, fx: 6.20, fy: 2.35, tiltDeg: 0.0, ease: 'cubicInOut' },
+        { t: ftLand, zoom: 2.26, fx: 6.42, fy: 1.68, tiltDeg: 0.0, ease: 'cubicInOut' },
+        { t: ftLand, zoom: 2.36, fx: 6.48, fy: 1.62, tiltDeg: 0.0, ease: 'cubicInOut' },
+        { t: ftLand, zoom: 2.36, fx: 6.48, fy: 1.66, tiltDeg: 0.0, ease: 'cubicInOut' },
+        { t: ftLand, zoom: 2.32, fx: 6.46, fy: 1.62, tiltDeg: 0.0, ease: 'cubicInOut' },
+      ];
+      cameraKeys.push(macroTable[i]);
+      if (isGreenSpin && anc.greenSlamTime) {
+        cameraKeys.push({ t: anc.greenSlamTime, zoom: 2.02, fx: 6.28, fy: 2.32, tiltDeg: 0.0, ease: 'snap' });
+      }
+    } else {
+      const finZoom = isHyper ? (1.28 + Math.min(i, 3) * 0.06) : (1.55 + i * 0.08);
+      const pf = safeFocus(fPt, finZoom);
+      cameraKeys.push({ t: isImpactOnBeat ? ftLand : ft, zoom: finZoom, fx: pf.fx, fy: pf.fy, tiltDeg: 0.0, ease: isHyper ? 'cubicInOut' : 'cubicOut' });
+    }
 
     // On 2-move finishes over the Discord audio, add a gentle mid-beat camera glide toward the mating square
     if (isHyper && puzzle.finishMoves.length === 2 && i === 0) {
@@ -1413,32 +1495,50 @@ function buildAutoScript(args, puzzle, beats) {
       const morphT = (isHyper && !fm.isPromotion)
         ? (anc.mateMorphTime || Number((ft + fmDur).toFixed(4)))
         : (anc.promoMorphTime || (ft + 0.6));
-      whipFlashes.push({ t: morphT, dur: 0.22, color: isHyper ? '#FFD700' : '#30d536', strength: 1.0, whiteOut: true });
+      if (!isHyper) whipFlashes.push({ t: morphT, dur: 0.22, color: '#30d536', strength: 1.0, whiteOut: true });
       if (isHyper && fm.kingInCheckSq) {
-        const kPt = sqToBoardXY(fm.kingInCheckSq, flipped);
-        const mateMid = safeFocus({ x: (fPt.x + kPt.x) * 0.5, y: (fPt.y + kPt.y) * 0.5 }, 1.36);
-        const startPullT = Number((morphT + 0.18).toFixed(4));
-        const finaleEndT = Number(((anc.hardCutTime || dur) - 0.12).toFixed(4));
-        const midFinaleT = Number(((startPullT + finaleEndT) * 0.5).toFixed(4));
-        const endSign = mateMid.fx < 4.0 ? -1 : 1;
-        cameraKeys.push({ t: startPullT, zoom: 1.36, fx: mateMid.fx, fy: mateMid.fy, tiltDeg: 0.0, ease: 'cubicInOut' });
-        cameraKeys.push({
-          t: midFinaleT, zoom: 1.12,
-          fx: clamp(mateMid.fx * 0.65 + 4.0 * 0.35, 2.8, 5.2),
-          fy: clamp(mateMid.fy * 0.65 + 4.0 * 0.35, 2.8, 5.2),
-          tiltDeg: endSign * 5.8, ease: 'cubicInOut',
-        });
-        cameraKeys.push({
-          t: finaleEndT, zoom: 0.96,
-          fx: clamp(mateMid.fx * 0.35 + 4.0 * 0.65, 3.2, 4.8),
-          fy: clamp(mateMid.fy * 0.35 + 4.0 * 0.65, 3.2, 4.8),
-          tiltDeg: endSign * 11.5, ease: 'cubicInOut',
-        });
+        const finaleEndT = Number(((anc.hardCutTime || dur) - 0.08).toFixed(4));
+        if (puzzle.finishMoves.length === 6) {
+          cameraKeys.push({ t: morphT, zoom: 1.56, fx: 5.85, fy: 2.15, tiltDeg: 0.0, ease: 'snap' });
+          cameraKeys.push({ t: Number((morphT + 0.72).toFixed(4)), zoom: 1.24, fx: 5.00, fy: 2.95, tiltDeg: 3.5, ease: 'cubicInOut' });
+          cameraKeys.push({ t: finaleEndT, zoom: 0.84, fx: 4.00, fy: 4.00, tiltDeg: 9.5, ease: 'cubicInOut' });
+        } else {
+          const kPt = sqToBoardXY(fm.kingInCheckSq, flipped);
+          const mateMid = safeFocus({ x: (fPt.x + kPt.x) * 0.5, y: (fPt.y + kPt.y) * 0.5 }, 1.36);
+          const startPullT = Number((morphT + 0.18).toFixed(4));
+          const midFinaleT = Number(((startPullT + finaleEndT) * 0.5).toFixed(4));
+          const endSign = mateMid.fx < 4.0 ? -1 : 1;
+          cameraKeys.push({ t: startPullT, zoom: 1.36, fx: mateMid.fx, fy: mateMid.fy, tiltDeg: 0.0, ease: 'cubicInOut' });
+          cameraKeys.push({
+            t: midFinaleT, zoom: 1.12,
+            fx: clamp(mateMid.fx * 0.65 + 4.0 * 0.35, 2.8, 5.2),
+            fy: clamp(mateMid.fy * 0.65 + 4.0 * 0.35, 2.8, 5.2),
+            tiltDeg: endSign * 5.8, ease: 'cubicInOut',
+          });
+          cameraKeys.push({
+            t: finaleEndT, zoom: 0.96,
+            fx: clamp(mateMid.fx * 0.35 + 4.0 * 0.65, 3.2, 4.8),
+            fy: clamp(mateMid.fy * 0.35 + 4.0 * 0.65, 3.2, 4.8),
+            tiltDeg: endSign * 11.5, ease: 'cubicInOut',
+          });
+        }
       } else {
         cameraKeys.push({ t: morphT + 0.2, zoom: 1.43, fx: flipped ? 2.46 : 5.54, fy: flipped ? 5.54 : 2.46, tiltDeg: 0.0, ease: 'cubicOut' });
         cameraKeys.push({ t: (anc.hardCutTime || dur) - 0.1, zoom: 0.98, fx: flipped ? 3.0 : 5.0, fy: flipped ? 5.0 : 3.0, tiltDeg: 14.9, ease: 'cubicInOut' });
       }
-      events.push({ type: 'kingTopple', tStart: toppleStartAuto, tEnd: dur, kingSq: fm.kingInCheckSq, kingColor: fm.color === 'w' ? 'b' : 'w' });
+      const tpF = Math.round(toppleStartAuto * 30);
+      const toppleTrack = isHyper ? [
+        { f: tpF, rotDeg: 0, scale: 1.00, ease: 'linear' },
+        { f: tpF + 3, rotDeg: 36, scale: 0.98, ease: 'cubicOut' },
+        { f: tpF + 6, rotDeg: 78, scale: 0.95, ease: 'cubicOut' },
+        { f: tpF + 10, rotDeg: 95, scale: 0.94, ease: 'cubicOut' },
+        { f: Math.round(dur * 30), rotDeg: 95, scale: 0.94, ease: 'linear' },
+      ] : undefined;
+      events.push({
+        type: 'kingTopple', tStart: toppleStartAuto, tEnd: dur,
+        kingSq: fm.kingInCheckSq, kingColor: fm.color === 'w' ? 'b' : 'w',
+        ...(toppleTrack ? { toppleTrack } : {}),
+      });
     }
   });
 
@@ -1449,7 +1549,7 @@ function buildAutoScript(args, puzzle, beats) {
   const previewTimes = isHyper
     ? (puzzle.finishMoves.length === 2
       ? [0.40, 1.55, 3.85, 4.98, 5.65, 6.20, 7.60, 9.05, 9.55, 14.12, 16.45, 19.60]
-      : [0.40, 1.55, 4.98, 6.12, 6.76, 7.35, 8.22, 9.05, 9.55, 14.12, 18.70, 21.60])
+      : [0.42, 1.58, 4.98, 6.12, 6.55, 7.05, 7.56, 8.55, 8.98, 13.55, 18.12, 20.15])
     : [0.05, 1.5, 3.0, 4.8, 7.0, 9.8, 10.7, 11.4, 14.0, 15.6, 17.8, 19.0];
 
   return {

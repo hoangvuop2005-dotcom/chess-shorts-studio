@@ -68,10 +68,10 @@ function buildRefAudioAnchors(puzzle) {
   const nFin = puzzle.finishMoves?.length || 2;
   const lastFin = puzzle.finishMoves?.[nFin - 1];
 
-  // Exact V11 sample-locked 105.000 BPM Discord (Remix) viral grid (cut starts at 18.050s:
-  // "I can't sit idly..." -> B16 @ 9.5060s = 27.556s "DIS-CORD! I'm howlin' at the moon...")
+  // Exact V12 sample-locked 105.000 BPM Discord (Remix) viral grid (cut starts cleanly at 18.650s:
+  // zero "brinks" tail -> "I can't sit idly..." -> B16 @ 8.9060s = 27.556s "DIS-CORD! I'm howlin' at the moon...")
   const B = 60.0 / 105.0; // 0.5714285714s
-  const t0 = 0.3631; // 18.4131 - 18.050 = Bar 9.1 Kick "can't"
+  const t0 = -0.2369; // 18.4131 - 18.6500 (bt(1) = Bar 9.2 = 0.3345s, bt(16) = Bar 13.1 = 8.9060s)
   const bt = (n) => Number((t0 + n * B).toFixed(4));
 
   let moveTimes;
@@ -81,18 +81,18 @@ function buildRefAudioAnchors(puzzle) {
   let montageStart;
   let montageEnd;
   if (nPre === 5) {
-    moveTimes = [0.0300, bt(1), bt(3), bt(5), bt(7)];
-    moveLandTimes = [bt(0), bt(2), bt(4), bt(6), bt(8)];
-    missTime = bt(9);
-    missLandTime = bt(10);
-    montageStart = bt(11);
+    moveTimes = [0.0000, bt(2.12), bt(4.12), bt(6.12), bt(8.12)];
+    moveLandTimes = [bt(1), bt(3), bt(5), bt(7), bt(9)];
+    missTime = bt(10.12);
+    missLandTime = bt(11);
+    montageStart = bt(11.35);
     montageEnd = bt(13.25);
   } else {
-    moveTimes = Array.from({ length: nPre }, (_, i) => (i === 0 ? 0.0300 : bt(i * 2 - 1)));
-    moveLandTimes = Array.from({ length: nPre }, (_, i) => bt(i * 2));
-    missTime = bt(7);
-    missLandTime = bt(8);
-    montageStart = bt(9);
+    moveTimes = Array.from({ length: nPre }, (_, i) => (i === 0 ? 0.0000 : bt(i * 2 + 0.12)));
+    moveLandTimes = Array.from({ length: nPre }, (_, i) => bt(i * 2 + 1));
+    missTime = bt(8.12);
+    missLandTime = bt(9);
+    montageStart = bt(9.35);
     montageEnd = bt(13.25);
   }
 
@@ -101,34 +101,34 @@ function buildRefAudioAnchors(puzzle) {
   let greenSlamTime = null;
   let mateMorphTime = bt(32);
   let promoMorphTime = null;
-  let hardCutTime = 24.0333;
-  let duration = 24.4000;
+  let hardCutTime = 20.7667;
+  let duration = 21.1333;
   if (nFin === 6) {
-    finishTimes = [bt(21), bt(22), bt(25), bt(27), bt(29), bt(30)];
-    finishLandTimes = [bt(22), bt(23), bt(26), bt(28), bt(30), bt(31)];
-    greenSlamTime = bt(24); // 14.0774s = Bar 15.1 "DIS-CORD!"
-    mateMorphTime = bt(32); // 18.6488s = Bar 17.1 "DIS-CORD!"
+    finishTimes = [bt(21.12), bt(22.05), bt(25.12), bt(27.12), bt(29.12), bt(30.12)];
+    finishLandTimes = [bt(22), bt(22.75), bt(26), bt(28), bt(30), bt(31)];
+    greenSlamTime = bt(24); // Bar 15.1 "DIS-CORD!"
+    mateMorphTime = bt(32); // Bar 17.1 "DIS-CORD!"
     promoMorphTime = lastFin?.isPromotion ? bt(32) : null;
-    hardCutTime = 24.0333;
-    duration = 24.4000;
+    hardCutTime = 20.7667; // generous ~2.72s checkmate hold
+    duration = 21.1333;    // 634 frames @ 30fps
   } else if (nFin === 2) {
-    finishTimes = [bt(23), bt(27)];
+    finishTimes = [bt(23.12), bt(27.12)];
     finishLandTimes = [bt(24), bt(28)];
     greenSlamTime = null;
-    mateMorphTime = bt(28); // 16.3631s = Bar 16.1 Kick "TAKE our world!"
+    mateMorphTime = bt(28);
     promoMorphTime = lastFin?.isPromotion ? bt(28) : null;
-    hardCutTime = 21.5000;
-    duration = 21.8667;
+    hardCutTime = 20.7667;
+    duration = 21.1333;
   } else {
     finishLandTimes = Array.from({ length: nFin }, (_, i) =>
       bt(22 + (nFin > 1 ? (i * 8) / (nFin - 1) : 0))
     );
-    finishTimes = finishLandTimes.map((lt) => Number((lt - B).toFixed(4)));
+    finishTimes = finishLandTimes.map((lt) => Number((lt - 0.5029).toFixed(4)));
     if (nFin > 2) greenSlamTime = bt(24);
     mateMorphTime = bt(32);
     promoMorphTime = lastFin?.isPromotion ? bt(32) : null;
-    hardCutTime = 24.0333;
-    duration = 24.4000;
+    hardCutTime = 20.7667;
+    duration = 21.1333;
   }
 
   return {
@@ -139,10 +139,10 @@ function buildRefAudioAnchors(puzzle) {
     missLandTime,
     montageStart,
     montageEnd,
-    rewindStart: bt(13.5),
-    rewindEnd: bt(14.25),
-    windupStart: bt(14.25),
-    dropTime: bt(16), // 9.5060s = Bar 13.1 "DIS-CORD! I'm howlin' at the moon..."
+    rewindStart: bt(13.375), // 7.4060s clean fast rewind during OHHHH dropout
+    rewindEnd: bt(13.95),    // 7.7345s right before Stomp #1 (7.75s)
+    windupStart: bt(13.95),  // 7.7345s launches ON Stomp #1 -> #2 -> #3 -> "DIS-"
+    dropTime: bt(16),        // 8.9060s = Bar 13.1 Kick "-CORD!"
     dropPulseBeats: [bt(17), bt(18), bt(19), bt(20)],
     finishTimes,
     finishLandTimes,
@@ -188,14 +188,11 @@ function main() {
   }
 
   const puzzleObj = JSON.parse(fs.readFileSync(puzzleJson, 'utf8'));
-  const nFin = puzzleObj.finishMoves?.length || 2;
 
-  // 2. Exact Discord (Remix) V11 Viral 0:18.05 105.000 BPM Audio (never falls back to cheap generic tracks)
-  const defaultV11Name = nFin === 2
-    ? 'out/kinetic_v11_discord_audio_2fin.wav'
-    : 'out/kinetic_v11_discord_audio_6fin.wav';
-  const defaultV11Dur = nFin === 2 ? '21.8667' : '24.4000';
-  const refAudioArg = args.refAudio || defaultV11Name;
+  // 2. Exact Discord (Remix) V12 Viral 0:18.650 105.000 BPM Audio (never falls back to cheap generic tracks)
+  const defaultV12Name = 'out/kinetic_v12_discord_audio.wav';
+  const defaultV12Dur = '21.1333';
+  const refAudioArg = args.refAudio || defaultV12Name;
   let resolvedRefAudio = path.isAbsolute(refAudioArg) ? refAudioArg : path.join(REPO_ROOT, refAudioArg);
   if (!args.refAudio && !fs.existsSync(resolvedRefAudio)) {
     const opusPath = path.join(REPO_ROOT, 'out/discord_remix_exact.opus');
@@ -204,9 +201,9 @@ function main() {
         'studio/kinetic_puzzle/prepare_discord_audio.py',
         '--in-audio', opusPath,
         '--out-wav', resolvedRefAudio,
-        '--start-sec', '18.050',
-        '--dur-sec', defaultV11Dur,
-        '--drop-sec', '9.5060',
+        '--start-sec', '18.650',
+        '--dur-sec', defaultV12Dur,
+        '--drop-sec', '8.9060',
       ]);
     }
   }
@@ -228,9 +225,9 @@ function main() {
         beatDur: Number((60.0 / 105.0).toFixed(7)),
         beatLocked: true,
       } : {}),
-      track: args.refAudio ? refAudioArg : defaultV11Name,
+      track: args.refAudio ? refAudioArg : defaultV12Name,
       duration: dur,
-      source: isReplica ? 'reference_audio_extracted' : 'discord_remix_v11_viral_105bpm',
+      source: isReplica ? 'reference_audio_extracted' : 'discord_remix_v12_viral_105bpm',
       anchors: anc,
     };
     fs.writeFileSync(beatsJson, JSON.stringify(beatObj, null, 2));

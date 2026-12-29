@@ -38,7 +38,7 @@ const PUBLICATION_CARDS = [
     paperHex: '#F6F5F0',
     topLines: ['Psychology of Decision Making', 'how confidence bends judgment'],
     pre: 'Show ',
-    post: 's such as',
+    post: ' that ruins',
     botLines: ['negatively impact evaluation', 'under acute time pressure', 'and ruin otherwise won lines'],
   },
   {
@@ -52,7 +52,7 @@ const PUBLICATION_CARDS = [
     divider: true,
     topLines: ['Why Good Players Miss Simple Wins'],
     pre: 'Common ',
-    post: 's in Science',
+    post: ' in Science',
     botLines: ['to Avoid Them in Practice', 'explores the frequent traps', 'that hide behind routine checks'],
   },
   {
@@ -78,7 +78,7 @@ const PUBLICATION_CARDS = [
     divider: true,
     topLines: ['Throughout history, players repeat'],
     pre: 'notable ',
-    post: 's that',
+    post: ' that changed',
     botLines: ['these patterns provide insight', 'into king safety and foresight', 'before irreversible misjudgments'],
   },
   {
@@ -116,7 +116,7 @@ const PUBLICATION_CARDS = [
     paperHex: '#F6F5F0',
     topLines: ['on hasty intuition and impulse', 'even among grandmasters'],
     pre: 'Common ',
-    post: 's in endgame',
+    post: ' in endgames',
     botLines: ['can lead to immediate reversal', 'and decisive rating loss', 'when every check looks forcing'],
   },
   {
@@ -192,7 +192,7 @@ const PUBLICATION_CARDS = [
     paperHex: '#F4F3EE',
     topLines: ['POST-MORTEM DISPATCH', 'Events / Round 9 / Analysis'],
     pre: 'Classic ',
-    post: 's in Chess',
+    post: ' in Chess',
     botLines: ['examines the exact position', 'where automatic checks lose', 'to an astonishing rook sacrifice'],
   },
   {
@@ -218,7 +218,7 @@ const PUBLICATION_CARDS = [
     paperHex: '#F5F4EE',
     topLines: ['TACTICAL PATTERNS COMPENDIUM', 'Section 12: Self-Block'],
     pre: 'Fatal ',
-    post: 's Under',
+    post: ' under pressure',
     botLines: ['clock pressure reveal why', 'sacrificing on the check square', 'forces total king entrapment'],
   },
   {
@@ -364,7 +364,7 @@ export function initKineticMistakeCache(W, H, keyword = 'Mistake') {
   const mCtx = maskCv.getContext('2d');
 
   const cx = W * 0.516;
-  const cy = H * 0.493;
+  const cy = H * 0.575;
   const targetKwW = Math.min(W, H) * 0.365;
   const cards = [];
 
@@ -428,7 +428,7 @@ export function initKineticMistakeCache(W, H, keyword = 'Mistake') {
       const isKicker = card.layout === 'news' && li === 0;
       const lSz = Math.round(fontSize * (isKicker ? 0.56 : 0.80));
       const lWt = isKicker ? '800' : (li === topCount - 1 ? card.weight : '600');
-      const lAlpha = isKicker ? 0.58 : (li === topCount - 1 ? 0.68 : 0.56);
+      const lAlpha = isKicker ? 0.42 : (li === topCount - 1 ? 0.52 : 0.40);
       sCtx.font = `${lWt} ${lSz}px ${card.fontFam}`;
       sCtx.fillStyle = `rgba(34, 33, 30, ${lAlpha})`;
       sCtx.fillText(txt, (rnd() - 0.5) * 18, ly);
@@ -438,7 +438,7 @@ export function initKineticMistakeCache(W, H, keyword = 'Mistake') {
       const txt = card.botLines[li];
       const ly = (li + 1) * lineH;
       const lSz = Math.round(fontSize * (li === 0 ? 0.82 : (li === 1 ? 0.76 : 0.72)));
-      const lAlpha = li === 0 ? 0.66 : (li === 1 ? 0.58 : 0.52);
+      const lAlpha = li === 0 ? 0.50 : (li === 1 ? 0.42 : 0.36);
       sCtx.font = `${li === 0 ? card.weight : '600'} ${lSz}px ${card.fontFam}`;
       sCtx.fillStyle = `rgba(34, 33, 30, ${lAlpha})`;
       sCtx.fillText(txt, (rnd() - 0.5) * 26, ly);
@@ -448,7 +448,7 @@ export function initKineticMistakeCache(W, H, keyword = 'Mistake') {
     sCtx.font = focalFont;
     const kwW = sCtx.measureText(keyword).width;
     const padL = 12 + rnd() * 5;
-    const padR = card.post.startsWith('s') ? 4 : (12 + rnd() * 4);
+    const padR = 12 + rnd() * 4;
     const hlX0 = -kwW * 0.5 - padL;
     const hlX1 = kwW * 0.5 + padR;
     const hlY0 = -fontSize * 0.48;
@@ -570,7 +570,7 @@ export function drawKineticMistake(ctx, W, H, t, fFloat, montageEv) {
   const cardSnap = 1 + ((cutIdx % 3) - 1) * 0.014;
   const card = deck.cards[cutIdx % deck.cards.length];
   const cx = W * 0.516;
-  const cy = H * 0.493;
+  const cy = H * 0.575;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -586,18 +586,22 @@ export function drawKineticMistake(ctx, W, H, t, fFloat, montageEv) {
   ctx.restore();
 }
 
+let _heroTextCv = null;
+let _heroTextCtx = null;
+
 /**
  * Clean luxury Hero SAN Slams (Rh6+!!, g6+, g8=Q#):
  *   - Phase A: Kinetic Scale-Track Reveal (1.24->1.00, baseline glide +16->0, tracking +14->0)
  *              ZERO torn split-slice halves! 100% readable from frame 0.
- *   - Phase B: 2 soft hollow neon echoes on beat pulses + metallic specular sweep
+ *   - Phase B: 2 soft hollow neon echoes on beat pulses + metallic specular sweep isolated on
+ *              a transparent offscreen canvas so source-atop never paints over the chessboard.
  *   - Phase C: Graceful 44-particle dissolve exit in final 0.24s
  * Exact chess algebraic casing preserved!
  */
 export function drawHeroSanSlams(ctx, W, H, t, hn) {
   if (!hn || !Array.isArray(hn.heroTitles)) return;
   const isVert = H > W;
-  const anchorY = isVert ? Math.round(H * 0.77) : Math.round(H * 0.855);
+  const anchorY = isVert ? Math.round(H * 0.77) : Math.round(H * 0.885);
 
   for (const ht of hn.heroTitles) {
     if (t < ht.tStart || t > ht.tEnd) continue;
@@ -608,8 +612,8 @@ export function drawHeroSanSlams(ctx, W, H, t, hn) {
     const san = ht.san || ''; // Exact algebraic casing!
     const sub = (ht.subtitle || '').toUpperCase();
 
-    const sanSize = Math.round(Math.min(W, H) * (isVert ? 0.110 : 0.102));
-    const subSize = Math.round(Math.min(W, H) * 0.031);
+    const sanSize = Math.round(Math.min(W, H) * (isVert ? 0.104 : 0.088));
+    const subSize = Math.round(Math.min(W, H) * 0.028);
 
     // Phase C: Graceful 44-particle dissolve exit (final 0.24s)
     if (rem <= 0.24) {
@@ -683,10 +687,10 @@ export function drawHeroSanSlams(ctx, W, H, t, hn) {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(-totalW * 0.8 - 80, -sanSize * 0.78, totalW * 1.6 + 160, sanSize * 1.72);
 
-    const drawTrackedText = (fn) => {
+    const drawTrackedText = (targetCtx, fn) => {
       let x = -totalW * 0.5;
       for (let i = 0; i < chars.length; i++) {
-        fn(chars[i], x);
+        fn(targetCtx, chars[i], x);
         x += charWidths[i] + trackPx;
       }
     };
@@ -699,44 +703,63 @@ export function drawHeroSanSlams(ctx, W, H, t, hn) {
       ctx.strokeStyle = e === 2 ? color2 : color;
       ctx.lineWidth = e === 1 ? 2.8 : 1.8;
       ctx.lineJoin = 'round';
-      drawTrackedText((ch, x) => ctx.strokeText(ch, x + e * echoSpread * 0.36, e * echoSpread * 0.14));
+      drawTrackedText(ctx, (tc, ch, x) => tc.strokeText(ch, x + e * echoSpread * 0.36, e * echoSpread * 0.14));
       ctx.restore();
     }
 
-    // Crisp dark border + white-to-neon core gradient fill
-    ctx.save();
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = 'rgba(6, 10, 22, 0.90)';
-    ctx.lineJoin = 'round';
-    drawTrackedText((ch, x) => ctx.strokeText(ch, x, 0));
+    // Isolate primary stroke + gradient fill + diagonal sheen sweep on transparent cached offscreen canvas
+    const cvH = Math.ceil(sanSize * 2.2) + 84;
+    if (!_heroTextCv || _heroTextCv.width !== W || _heroTextCv.height !== cvH) {
+      _heroTextCv = document.createElement('canvas');
+      _heroTextCv.width = W;
+      _heroTextCv.height = cvH;
+      _heroTextCtx = _heroTextCv.getContext('2d');
+    }
+    const hc = _heroTextCtx;
+    hc.save();
+    hc.setTransform(1, 0, 0, 1, 0, 0);
+    hc.globalCompositeOperation = 'source-over';
+    hc.clearRect(0, 0, W, cvH);
+    hc.translate(W * 0.5, cvH * 0.5);
+    hc.font = `400 ${sanSize}px "LocalAnton", "LocalOswald", sans-serif`;
+    hc.textBaseline = 'middle';
+    hc.textAlign = 'left';
 
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18 + pulse * 8;
-    const fillG = ctx.createLinearGradient(0, -sanSize * 0.45, 0, sanSize * 0.48);
+    hc.lineWidth = 10;
+    hc.strokeStyle = 'rgba(6, 10, 22, 0.90)';
+    hc.lineJoin = 'round';
+    drawTrackedText(hc, (tc, ch, x) => tc.strokeText(ch, x, 0));
+
+    hc.shadowColor = color;
+    hc.shadowBlur = 18 + pulse * 8;
+    const fillG = hc.createLinearGradient(0, -sanSize * 0.45, 0, sanSize * 0.48);
     fillG.addColorStop(0, '#FFFFFF');
     fillG.addColorStop(0.64, '#FFFFFF');
     fillG.addColorStop(1, color);
-    ctx.fillStyle = fillG;
-    drawTrackedText((ch, x) => ctx.fillText(ch, x, 0));
-    ctx.shadowBlur = 0;
+    hc.fillStyle = fillG;
+    drawTrackedText(hc, (tc, ch, x) => tc.fillText(ch, x, 0));
+    hc.shadowBlur = 0;
 
-    // Sweeping metallic specular sheen bar (gentle diagonal glint)
+    // Sweeping metallic specular sheen strictly clipped to letter silhouettes via source-atop!
     if (age >= 0.18) {
       const sheenCycle = ((age - 0.18) % 1.15) / 1.15;
       const sx = lerp(-totalW * 0.72, totalW * 0.72, sheenCycle);
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-atop';
-      ctx.translate(sx, 0);
-      ctx.rotate(-0.30);
-      const sg = ctx.createLinearGradient(-20, 0, 20, 0);
+      hc.save();
+      hc.globalCompositeOperation = 'source-atop';
+      hc.translate(sx, 0);
+      hc.rotate(-0.30);
+      const sg = hc.createLinearGradient(-20, 0, 20, 0);
       sg.addColorStop(0, 'rgba(255,255,255,0)');
       sg.addColorStop(0.5, 'rgba(255,255,255,0.62)');
       sg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(-24, -sanSize * 0.7, 48, sanSize * 1.4);
-      ctx.restore();
+      hc.fillStyle = sg;
+      hc.fillRect(-24, -sanSize * 0.7, 48, sanSize * 1.4);
+      hc.restore();
     }
-    ctx.restore();
+    hc.globalCompositeOperation = 'source-over';
+    hc.restore();
+
+    ctx.drawImage(_heroTextCv, -W * 0.5, -cvH * 0.5);
 
     // Wide-tracked uppercase subtitle underneath exact-case SAN
     if (sub) {

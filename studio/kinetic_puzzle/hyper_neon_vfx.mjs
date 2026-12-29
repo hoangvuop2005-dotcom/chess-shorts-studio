@@ -115,9 +115,9 @@ export function getHyperPhase(t, hn) {
     nebula = '#2A0D16';
   }
 
-  // Medium-deep cool steel-navy Cyber Obsidian tiles preserve crisp contrast for Black Neo pieces!
-  const lightTile = lerpHex('#DCE3EE', '#3D4B68', darkBlend);
-  const darkTile = lerpHex('#7E8CA6', '#232D44', darkBlend);
+  // Bright slate prelude + lifted cool steel-navy obsidian tiles keep Black Neo pieces unmistakable!
+  const lightTile = lerpHex('#EEF1F6', '#52627E', darkBlend);
+  const darkTile = lerpHex('#99A4B6', '#323F58', darkBlend);
   const borderGlow = lerpHex('#4CC9F0', accent, Math.max(0.35, darkBlend));
 
   return {
@@ -291,27 +291,19 @@ export function drawCyberBoardEnhancements(ctx, BOARD_SIZE, TILE, t, phase, corr
     ctx.shadowBlur = 20;
     ctx.strokeRect(minX + 2, minY + 2, maxX - minX - 4, maxY - minY - 4);
 
-    // Clip to corridor box and draw racing chevrons pointing from->to
+    // Clip to corridor box and sweep a clean longitudinal cyan energy pulse (no cheesy >>> chevrons)
     ctx.beginPath();
     ctx.rect(minX, minY, maxX - minX, maxY - minY);
     ctx.clip();
     ctx.translate(s0.cx, s0.cy);
     ctx.rotate(angle);
-    const spacing = TILE * 0.58;
-    const travel = ((t * (220 + p * 460)) % spacing);
-    ctx.strokeStyle = '#E0FFFF';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (let x = -spacing + travel; x < totalLen + spacing; x += spacing) {
-      const a = 0.28 + 0.62 * clamp(x / totalLen, 0, 1);
-      ctx.globalAlpha = a;
-      ctx.beginPath();
-      ctx.moveTo(x - 18, -TILE * 0.28);
-      ctx.lineTo(x + 14, 0);
-      ctx.lineTo(x - 18, TILE * 0.28);
-      ctx.stroke();
-    }
+    const waveX = lerp(-TILE * 0.6, totalLen + TILE * 0.6, (t * (1.2 + p * 1.4)) % 1);
+    const wg = ctx.createLinearGradient(waveX - TILE * 1.4, 0, waveX + TILE * 0.8, 0);
+    wg.addColorStop(0, 'rgba(0, 245, 255, 0)');
+    wg.addColorStop(0.55, `rgba(220, 255, 255, ${(0.22 + 0.18 * p).toFixed(3)})`);
+    wg.addColorStop(1, 'rgba(0, 245, 255, 0)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(-TILE * 1.5, -TILE * 0.55, totalLen + TILE * 3.0, TILE * 1.1);
     ctx.restore();
   }
 }
@@ -500,7 +492,7 @@ export function drawUnderPieceVfx(ctx, state) {
     ctx.restore();
   } else if (checkSq) {
     const p = sqToBoardXY(checkSq);
-    const col = checkMuted ? '#FF9F43' : (phase.act === 'emerald' ? '#2DFF64' : '#FF2E54');
+    const col = checkMuted ? '#B87A56' : '#FF2E54';
     const pulse = 0.58 + 0.42 * Math.sin(t * 16);
     ctx.save();
     ctx.strokeStyle = col;
@@ -570,13 +562,8 @@ export function drawOverPieceVfx(ctx, state) {
       drawElectricAura(ctx, p.cx, p.cy, TILE * 0.48, t, '#FFD700');
       if (ev.kingInCheckSq) {
         const pk = sqToBoardXY(ev.kingInCheckSq);
-        drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#FF2E54', { width: 6.5, alpha: 0.72, mx: pk.cx, my: pk.cy });
+        drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#FF2E54', { width: 3.6, alpha: 0.42, mx: pk.cx, my: pk.cy });
       }
-    }
-    if (ev.type === 'move' && ev.mutedCheck && ev.inCheck && ev.kingInCheckSq && checkSq === ev.kingInCheckSq && t >= ev.t + 0.08 && t <= (ev.tBadgeEnd ?? ev.t + 0.7)) {
-      const p = sqToBoardXY(ev.to);
-      const pk = sqToBoardXY(ev.kingInCheckSq);
-      drawPinLaser(ctx, p.cx, p.cy, pk.cx, pk.cy, t, '#FF7A00', { width: 4.5, alpha: 0.52 });
     }
   }
 
@@ -1312,56 +1299,35 @@ export function drawPromotionAscensionFx(ctx, state) {
       }
       ctx.restore();
     } else if (pr.kind === 'charged') {
-      // Phase A: Charge-up (f545..f554)
+      // Phase A: Clean golden anticipation aura + subtle rising embers (no cartoon crown or dashed rune rings)
       if (t >= pr.tChargeStart && t < pr.tMorph) {
         const cp = clamp((t - pr.tChargeStart) / Math.max(0.05, pr.tMorph - pr.tChargeStart), 0, 1);
 
         ctx.save();
-        // Converging concentric golden rune rings
-        ctx.strokeStyle = col;
-        ctx.shadowColor = col;
-        ctx.shadowBlur = 16;
-        for (let r = 0; r < 2; r++) {
-          const cyc = (cp * 2.2 + r * 0.5) % 1;
-          const rr = TILE * lerp(1.18, 0.34, cyc);
-          ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.42 + 0.45 * cp);
-          ctx.lineWidth = 2.6 + cp * 1.4;
-          ctx.setLineDash(r === 0 ? [10, 6] : [5, 5]);
-          ctx.beginPath();
-          ctx.arc(sq.cx, sq.cy, rr, t * (r === 0 ? 3.5 : -4.2), t * (r === 0 ? 3.5 : -4.2) + Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-
         // Soft warm aura glow right on the waiting pawn
-        const g = ctx.createRadialGradient(sq.cx, sq.cy, 6, sq.cx, sq.cy, TILE * (0.65 + 0.35 * cp));
-        g.addColorStop(0, hexToRgba('#FFFFFF', 0.25 + 0.35 * cp));
-        g.addColorStop(0.5, hexToRgba(col, 0.22 + 0.32 * cp));
+        const g = ctx.createRadialGradient(sq.cx, sq.cy, 6, sq.cx, sq.cy, TILE * (0.58 + 0.28 * cp));
+        g.addColorStop(0, hexToRgba('#FFFFFF', 0.16 + 0.24 * cp));
+        g.addColorStop(0.5, hexToRgba(col, 0.14 + 0.22 * cp));
         g.addColorStop(1, 'rgba(255,215,0,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(sq.cx, sq.cy, TILE * (0.65 + 0.35 * cp), 0, Math.PI * 2);
+        ctx.arc(sq.cx, sq.cy, TILE * (0.58 + 0.28 * cp), 0, Math.PI * 2);
         ctx.fill();
 
-        // 10 swirling rising golden plasma motes
-        for (let i = 0; i < 10; i++) {
+        // 8 fine rising golden embers
+        for (let i = 0; i < 8; i++) {
           const cyc = (hash1(i * 11.7) + cp * 1.9) % 1;
-          const ang = (i / 10) * Math.PI * 2 + cp * 5.2;
-          const rad = TILE * lerp(0.58, 0.14, cyc);
+          const ang = (i / 8) * Math.PI * 2 + cp * 4.4;
+          const rad = TILE * lerp(0.50, 0.16, cyc);
           const mx = sq.cx + Math.cos(ang) * rad;
-          const my = sq.cy + TILE * 0.25 - cyc * TILE * 1.05;
+          const my = sq.cy + TILE * 0.22 - cyc * TILE * 0.90;
           ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : col;
-          ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.55 + 0.4 * cp);
+          ctx.globalAlpha = Math.sin(cyc * Math.PI) * (0.42 + 0.34 * cp);
           ctx.beginPath();
-          ctx.arc(mx, my, 3.0 + (i % 2) * 1.6, 0, Math.PI * 2);
+          ctx.arc(mx, my, 2.4 + (i % 2) * 1.2, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
-
-        // Shimmering holographic golden Queen crown levitating above g8 pawn
-        const crownY = sq.cy - TILE * lerp(0.46, 0.62, Math.sin(cp * Math.PI * 0.5)) + Math.sin(t * 16) * 3.5;
-        const crownSz = TILE * lerp(0.18, 0.25, cp);
-        drawHoloCrown(ctx, sq.cx, crownY, crownSz, col, lerp(0.28, 0.90, cp));
       }
 
       // Phase B: Orbital Royal Gold Pillar blast (f555..f571)
@@ -1370,15 +1336,15 @@ export function drawPromotionAscensionFx(ctx, state) {
         const env = Math.pow(1 - p, 1.45);
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const pW = TILE * lerp(1.38, 0.18, p);
+        const pW = TILE * lerp(1.15, 0.16, p);
         const pGrad = ctx.createLinearGradient(sq.cx - pW * 0.5, 0, sq.cx + pW * 0.5, 0);
         pGrad.addColorStop(0, 'rgba(255,215,0,0)');
-        pGrad.addColorStop(0.32, hexToRgba(col, 0.62 * env));
-        pGrad.addColorStop(0.5, hexToRgba('#FFFFFF', 0.92 * env));
-        pGrad.addColorStop(0.68, hexToRgba(col, 0.62 * env));
+        pGrad.addColorStop(0.32, hexToRgba(col, 0.44 * env));
+        pGrad.addColorStop(0.5, hexToRgba('#FFFFFF', 0.68 * env));
+        pGrad.addColorStop(0.68, hexToRgba(col, 0.44 * env));
         pGrad.addColorStop(1, 'rgba(255,215,0,0)');
         ctx.fillStyle = pGrad;
-        ctx.fillRect(sq.cx - pW * 0.5, sq.cy - TILE * 3.5, pW, TILE * 4.5);
+        ctx.fillRect(sq.cx - pW * 0.5, sq.cy - TILE * 3.2, pW, TILE * 4.2);
 
         // Double expanding golden shockwave rings
         for (let k = 0; k < 2; k++) {
@@ -1386,11 +1352,11 @@ export function drawPromotionAscensionFx(ctx, state) {
           if (rp <= 0) continue;
           ctx.strokeStyle = k === 0 ? '#FFFFFF' : col;
           ctx.shadowColor = col;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = (1 - rp) * 0.88;
-          ctx.lineWidth = (1 - rp) * 6.0 + 1.5;
+          ctx.shadowBlur = 14;
+          ctx.globalAlpha = (1 - rp) * 0.72;
+          ctx.lineWidth = (1 - rp) * 5.0 + 1.2;
           ctx.beginPath();
-          ctx.arc(sq.cx, sq.cy, TILE * lerp(0.32, 1.95, rp), 0, Math.PI * 2);
+          ctx.arc(sq.cx, sq.cy, TILE * lerp(0.32, 1.75, rp), 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.restore();
@@ -1400,29 +1366,30 @@ export function drawPromotionAscensionFx(ctx, state) {
 }
 
 /**
- * Hyper-Neon V6 rotating tactical target lock-on reticle around any checked/mated King.
+ * Hyper-Neon rotating tactical target lock-on reticle around active non-mate, non-muted checked King.
  */
 export function drawCheckTensionReticle(ctx, state) {
   const { t, TILE, sqToBoardXY, checkSq, mateEscape, checkMuted } = state;
-  const targetSq = (mateEscape && mateEscape.length > 0) ? mateEscape[0] : checkSq;
+  const isMate = Boolean(mateEscape && mateEscape.length > 0);
+  if (isMate || checkMuted) return;
+  const targetSq = checkSq;
   if (!targetSq) return;
 
-  const isMate = Boolean(mateEscape && mateEscape.length > 0);
-  const col = isMate ? '#FFD700' : (checkMuted ? '#FF9F43' : '#FF2E54');
+  const col = '#FF2E54';
   const sq = sqToBoardXY(targetSq);
-  const r = TILE * (isMate ? 0.58 : 0.54) * (1.0 + 0.04 * Math.sin(t * 14));
+  const r = TILE * 0.54 * (1.0 + 0.04 * Math.sin(t * 14));
 
   ctx.save();
   ctx.translate(sq.cx, sq.cy);
   ctx.strokeStyle = col;
   ctx.shadowColor = col;
-  ctx.shadowBlur = 16;
-  ctx.globalAlpha = isMate ? 0.86 : 0.72;
+  ctx.shadowBlur = 14;
+  ctx.globalAlpha = 0.64;
 
   // Rotating dashed reticle ring
   ctx.save();
-  ctx.rotate(t * (isMate ? 2.6 : 1.9));
-  ctx.lineWidth = isMate ? 3.2 : 2.6;
+  ctx.rotate(t * 1.9);
+  ctx.lineWidth = 2.4;
   ctx.setLineDash([12, 9]);
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -1431,11 +1398,11 @@ export function drawCheckTensionReticle(ctx, state) {
   ctx.restore();
 
   // 4 stationary outer crosshair ticks
-  ctx.lineWidth = 3.0;
+  ctx.lineWidth = 2.6;
   for (let i = 0; i < 4; i++) {
     const a = i * (Math.PI / 2) + Math.PI / 4;
     const r0 = r + 3;
-    const r1 = r + 13;
+    const r1 = r + 12;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
     ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
@@ -2131,171 +2098,33 @@ export function drawTimeRewindBoardFx(ctx, state) {
 }
 
 /**
- * Screen-space V7 HUD overlays:
- *   - Live Mini Eval Crash Bar (+M4 cyan -> crashes to -14.9 crimson -> rewinds to +M4 cyan)
- *   - VHS / Cyber Tape-Rewind scanline overlay + pulsing neon ⏪ REWIND HUD chip
+ * Screen-space rewind atmosphere (subtle VHS tracking scanlines during timeRewind;
+ * zero clunky corner BLUNDER/REWIND HUD boxes — board-space Ghost pill & Chrono Ring carry the story).
  */
 export function drawBlunderRewindScreenFx(ctx, W, H, t, _xform, _sqToBoardXY, _TILE, hn, _phase) {
-  const mi = hn?.missImpact;
   const tr = hn?.timeRewind;
-  const isVert = H > W;
+  if (!tr || t < tr.tStart || t > tr.tEnd) return;
 
-  // 1. Live Mini Eval Crash Bar
-  if (mi && t >= mi.tLand && t <= (tr ? tr.tEnd + 0.14 : mi.tEnd + 0.12)) {
-    const crashP = clamp((t - mi.tLand) / 0.45, 0, 1);
-    const inRewind = Boolean(tr && t >= tr.tStart && t <= tr.tEnd);
-    const afterRewind = Boolean(tr && t > tr.tEnd);
-    const fadeIn = clamp((t - mi.tLand) / 0.14, 0, 1);
-    const fadeOut = tr ? clamp(((tr.tEnd + 0.14) - t) / 0.14, 0, 1) : 1.0;
+  const p = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
+  const env = Math.sin(p * Math.PI);
+  const fi = Math.floor(t * 30);
 
-    let fill = lerp(0.86, 0.12, easeOutCubicV7(crashP));
-    let barColor = crashP < 0.35 ? '#00F5FF' : '#FF2E54';
-    let label = crashP < 0.32 ? (mi.evalBeforeLabel || '+M4') : (mi.evalAfterLabel || '-14.9');
-    let subTag = crashP < 0.32 ? 'WINNING' : 'BLUNDER';
-
-    if (inRewind) {
-      const rp = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
-      fill = lerp(0.12, 0.88, easeOutCubicV7(rp));
-      barColor = rp > 0.45 ? '#00F5FF' : '#C84BFF';
-      label = rp > 0.48 ? (mi.evalBeforeLabel || '+M4') : (mi.evalAfterLabel || '-14.9');
-      subTag = 'REWINDING';
-    } else if (afterRewind) {
-      fill = 0.88;
-      barColor = '#00F5FF';
-      label = mi.evalBeforeLabel || '+M4';
-      subTag = 'RESET';
-    }
-
-    const bx = isVert ? 38 : 28;
-    const by = isVert ? 248 : 28;
-    const bw = isVert ? 360 : 292;
-    const bh = isVert ? 68 : 62;
-    const jx = (crashP > 0.10 && crashP < 0.55) ? Math.sin(t * 78) * 3.5 * (1 - crashP) : 0;
-
-    ctx.save();
-    ctx.globalAlpha = fadeIn * fadeOut;
-    ctx.translate(bx + jx, by);
-    ctx.fillStyle = 'rgba(8, 11, 22, 0.90)';
-    ctx.strokeStyle = barColor;
-    ctx.lineWidth = 2.6;
-    ctx.shadowColor = barColor;
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, bw, bh, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    // Header row: subTag + exact eval number
-    ctx.font = `800 ${isVert ? 17 : 15}px "LocalInter", sans-serif`;
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(subTag, 14, 10);
-
-    ctx.font = `900 ${isVert ? 28 : 25}px "LocalOswald", "LocalInter", sans-serif`;
-    ctx.fillStyle = barColor;
-    ctx.textAlign = 'right';
-    ctx.fillText(label, bw - 14, 4);
-
-    // Eval progress bar track
-    const trackX = 14;
-    const trackY = bh - 18;
-    const trackW = bw - 28;
-    const trackH = isVert ? 10 : 9;
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.beginPath();
-    ctx.roundRect(trackX, trackY, trackW, trackH, 4);
-    ctx.fill();
-
-    ctx.fillStyle = barColor;
-    ctx.shadowColor = barColor;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.roundRect(trackX, trackY, Math.max(8, trackW * fill), trackH, 4);
-    ctx.fill();
-
-    // Crimson spark tick at fracture point during crash
-    if (crashP > 0.12 && crashP < 0.72 && !inRewind && !afterRewind) {
-      const fx = trackX + trackW * fill;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(fx, trackY - 5);
-      ctx.lineTo(fx, trackY + trackH + 5);
-      ctx.stroke();
-    }
-    ctx.restore();
+  // Subtle horizontal VHS tracking scanlines
+  ctx.save();
+  ctx.globalAlpha = 0.16 * (0.45 + 0.55 * env);
+  ctx.fillStyle = '#FFFFFF';
+  for (let y = (fi * 3) % 10; y < H; y += 10) {
+    ctx.fillRect(0, y, W, 1.5);
   }
-
-  // 2. VHS / Cyber Tape-Rewind screen scanlines + tracking jitter bars + ⏪ REWIND chip
-  if (tr && t >= tr.tStart && t <= tr.tEnd) {
-    const p = clamp((t - tr.tStart) / Math.max(0.05, tr.tEnd - tr.tStart), 0, 1);
-    const env = Math.sin(p * Math.PI);
-    const fi = Math.floor(t * 30);
-
-    // Subtle horizontal VHS tracking scanlines
-    ctx.save();
-    ctx.globalAlpha = 0.22 * (0.45 + 0.55 * env);
-    ctx.fillStyle = '#FFFFFF';
-    for (let y = (fi * 3) % 10; y < H; y += 10) {
-      ctx.fillRect(0, y, W, 1.5);
-    }
-    // 3 thin cyan/magenta VHS tracking glitch bars
-    for (let k = 0; k < 3; k++) {
-      const gy = Math.floor(hash1(fi * 7.3 + k * 19.1) * H);
-      const gh = 3 + Math.floor(hash1(fi * 3.1 + k * 11.7) * 5);
-      ctx.globalAlpha = 0.18 * (0.5 + 0.5 * env);
-      ctx.fillStyle = k % 2 === 0 ? '#00F5FF' : '#FF2E7A';
-      ctx.fillRect(0, gy, W, gh);
-    }
-    ctx.restore();
-
-    // Sleek neon ⏪ REWIND HUD chip
-    const cw = isVert ? 224 : 200;
-    const ch = isVert ? 68 : 62;
-    const cx = isVert ? (W - cw - 38) : (W - cw - 28);
-    const cy = isVert ? 248 : 28;
-    const pulse = 0.78 + 0.22 * Math.sin(t * 34);
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.globalAlpha = clamp(0.45 + 0.55 * env, 0, 1) * pulse;
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.92)';
-    ctx.strokeStyle = '#00F5FF';
-    ctx.lineWidth = 2.8;
-    ctx.shadowColor = '#00F5FF';
-    ctx.shadowBlur = 16;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, cw, ch, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    // Vector double-left rewind triangles (crisp across all Linux fonts, no missing emoji!)
-    const tx = 30;
-    const ty = ch * 0.5;
-    ctx.fillStyle = '#00F5FF';
-    ctx.beginPath();
-    ctx.moveTo(tx - 11, ty);
-    ctx.lineTo(tx + 3, ty - 10);
-    ctx.lineTo(tx + 3, ty + 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(tx + 4, ty);
-    ctx.lineTo(tx + 18, ty - 10);
-    ctx.lineTo(tx + 18, ty + 10);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.font = `900 ${isVert ? 26 : 24}px "LocalOswald", "LocalInter", sans-serif`;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('REWIND', 58, ty + 1);
-    ctx.restore();
+  // 3 thin cyan/magenta VHS tracking glitch bars
+  for (let k = 0; k < 3; k++) {
+    const gy = Math.floor(hash1(fi * 7.3 + k * 19.1) * H);
+    const gh = 3 + Math.floor(hash1(fi * 3.1 + k * 11.7) * 5);
+    ctx.globalAlpha = 0.14 * (0.5 + 0.5 * env);
+    ctx.fillStyle = k % 2 === 0 ? '#00F5FF' : '#FF2E7A';
+    ctx.fillRect(0, gy, W, gh);
   }
+  ctx.restore();
 }
 
 

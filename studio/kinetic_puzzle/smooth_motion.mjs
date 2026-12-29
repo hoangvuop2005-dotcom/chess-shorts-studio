@@ -254,14 +254,14 @@ export function evalSmoothBadge(adjAge, fadeOutAge = null, opts = {}) {
  * Zero Math.random() calls.
  */
 const JOLT_KEYS = [
-  { dZoom: 0.30,  sx:  58, sy: -28, dRotDeg: -11.0, blurAngleDeg:   0, blurStrength: 0.92, flashAlpha: 0.48, neonFlashAlpha: 0.30, tearAmp: 64 },
-  { dZoom: 0.22,  sx: -82, sy:  46, dRotDeg:  16.5, blurAngleDeg: -38, blurStrength: 0.85, flashAlpha: 0.22, neonFlashAlpha: 0.26, tearAmp: 54 },
-  { dZoom: 0.10,  sx:  68, sy: -38, dRotDeg: -13.0, blurAngleDeg:  10, blurStrength: 0.68, flashAlpha: 0.10, neonFlashAlpha: 0.18, tearAmp: 42 },
-  { dZoom: 0.14,  sx: -46, sy:  34, dRotDeg:  10.5, blurAngleDeg:  34, blurStrength: 0.52, flashAlpha: 0.04, neonFlashAlpha: 0.12, tearAmp: 32 },
-  { dZoom: 0.06,  sx:  28, sy: -20, dRotDeg:  -6.5, blurAngleDeg: -18, blurStrength: 0.38, flashAlpha: 0.00, neonFlashAlpha: 0.06, tearAmp: 22 },
-  { dZoom: 0.02,  sx: -14, sy:  10, dRotDeg:   3.2, blurAngleDeg:   6, blurStrength: 0.22, flashAlpha: 0.00, neonFlashAlpha: 0.03, tearAmp: 12 },
-  { dZoom: 0.005, sx:   5, sy:  -4, dRotDeg:  -1.2, blurAngleDeg:   0, blurStrength: 0.10, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp:  6 },
-  { dZoom: 0.00,  sx:   0, sy:   0, dRotDeg:   0.0, blurAngleDeg:   0, blurStrength: 0.00, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp:  0 },
+  { dZoom: 0.22,  sx:  38, sy: -18, dRotDeg:  -8.5, blurAngleDeg:   0, blurStrength: 0.62, flashAlpha: 0.34, neonFlashAlpha: 0.16, tearAmp: 0 },
+  { dZoom: 0.15,  sx: -46, sy:  24, dRotDeg:  11.0, blurAngleDeg: -24, blurStrength: 0.44, flashAlpha: 0.14, neonFlashAlpha: 0.11, tearAmp: 0 },
+  { dZoom: 0.08,  sx:  32, sy: -16, dRotDeg:  -7.5, blurAngleDeg:  12, blurStrength: 0.26, flashAlpha: 0.04, neonFlashAlpha: 0.05, tearAmp: 0 },
+  { dZoom: 0.04,  sx: -18, sy:  10, dRotDeg:   4.2, blurAngleDeg:   0, blurStrength: 0.12, flashAlpha: 0.00, neonFlashAlpha: 0.02, tearAmp: 0 },
+  { dZoom: 0.01,  sx:   6, sy:  -4, dRotDeg:  -1.5, blurAngleDeg:   0, blurStrength: 0.04, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp: 0 },
+  { dZoom: 0.00,  sx:   0, sy:   0, dRotDeg:   0.0, blurAngleDeg:   0, blurStrength: 0.00, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp: 0 },
+  { dZoom: 0.00,  sx:   0, sy:   0, dRotDeg:   0.0, blurAngleDeg:   0, blurStrength: 0.00, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp: 0 },
+  { dZoom: 0.00,  sx:   0, sy:   0, dRotDeg:   0.0, blurAngleDeg:   0, blurStrength: 0.00, flashAlpha: 0.00, neonFlashAlpha: 0.00, tearAmp: 0 },
 ];
 
 export function evalBeatJolt(fFloat, beatJolts, W = 1080) {

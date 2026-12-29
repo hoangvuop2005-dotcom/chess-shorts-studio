@@ -850,11 +850,11 @@ import {
             activeMove = ev;
             activeMoveP = clamp(dt / ev.tMoveDur, 0, 1);
             if (ev.captured) {
-              if (!iob || activeMoveP >= 0.72) {
+              if (!iob || activeMoveP >= 0.42) {
                 capturedFade = {
                   sq: ev.to,
                   code: activePieces[ev.to],
-                  p: iob ? clamp((activeMoveP - 0.72) / 0.28, 0, 1) : activeMoveP,
+                  p: iob ? clamp((activeMoveP - 0.42) / 0.58, 0, 1) : activeMoveP,
                 };
                 delete activePieces[ev.to];
               }
@@ -1200,7 +1200,7 @@ import {
           sc = tk.scale;
         } else {
           const td = clamp((t - toppleEv.tStart) / 0.36, 0, 1);
-          angDeg = -108 * EASES.cubicOut(td);
+          angDeg = 95 * EASES.cubicOut(td);
         }
         bCtx.translate(p.cx, p.cy);
         bCtx.rotate(angDeg * Math.PI / 180);
@@ -1617,7 +1617,7 @@ import {
     // 7. Whole-frame Turbulent Displace horizontal scanlines ONLY on slam/blur/high-pulse hits
     const pBoost = barSpan ? Math.max(barSpan.pulse, wf ? wf.env : 0, jolt.active ? jolt.blurStrength : 0) : 0;
     const isStrongBlur = Boolean(wf && (wf.blurPx >= 24));
-    const doHyperTear = IS_HYPER && ((jolt.active && jolt.tearAmp >= 6) || (barSpan && (isStrongBlur || barSpan.pulse > 0.42)));
+    const doHyperTear = false;
     const doReplicaTear = !IS_HYPER && barSpan && (isStrongBlur || barSpan.pulse > 0.42);
     if (doHyperTear || doReplicaTear) {
       edgeCtx.clearRect(0, 0, W, H);
