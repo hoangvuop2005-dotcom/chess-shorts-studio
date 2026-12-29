@@ -1,0 +1,253 @@
+{
+  "id": "auto_backrank_b1_a5_501",
+  "family": "backrank_deflection_sac",
+  "title": "Back-Rank Queen Deflection Mate",
+  "depth": 20,
+  "verifiedBy": "Stockfish 19 depth 20 MultiPV 2",
+  "perspective": "w",
+  "startFen": "3r2k1/5ppp/8/ppq5/8/4Q3/5PPP/1R4K1 w - - 0 1",
+  "criticalFen": "3r2k1/5ppp/8/pp2Q3/8/8/3q1PPP/4R1K1 w - - 4 3",
+  "finalFen": "4R1k1/5ppp/8/pp6/8/8/3q1PPP/6K1 b - - 0 4",
+  "keyword": "Mistake",
+  "preludeMoves": [
+    {
+      "san": "Re1",
+      "from": "b1",
+      "to": "e1",
+      "piece": "r",
+      "color": "w",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "3r2k1/5ppp/8/ppq5/8/4Q3/5PPP/1R4K1 w - - 0 1",
+      "fenAfter": "3r2k1/5ppp/8/ppq5/8/4Q3/5PPP/4R1K1 b - - 1 1",
+      "classification": "inaccuracy",
+      "sfBest": "e3c5",
+      "evalBefore": {
+        "moverType": "cp",
+        "moverVal": 994,
+        "whiteType": "cp",
+        "whiteVal": 994
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    },
+    {
+      "san": "Qd4",
+      "from": "c5",
+      "to": "d4",
+      "piece": "q",
+      "color": "b",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "3r2k1/5ppp/8/ppq5/8/4Q3/5PPP/4R1K1 b - - 1 1",
+      "fenAfter": "3r2k1/5ppp/8/pp6/3q4/4Q3/5PPP/4R1K1 w - - 2 2",
+      "classification": "inaccuracy",
+      "sfBest": "c5e3",
+      "evalBefore": {
+        "moverType": "cp",
+        "moverVal": 1042,
+        "whiteType": "cp",
+        "whiteVal": -1042
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    },
+    {
+      "san": "Qe5",
+      "from": "e3",
+      "to": "e5",
+      "piece": "q",
+      "color": "w",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "3r2k1/5ppp/8/pp6/3q4/4Q3/5PPP/4R1K1 w - - 2 2",
+      "fenAfter": "3r2k1/5ppp/8/pp2Q3/3q4/8/5PPP/4R1K1 b - - 3 2",
+      "classification": "inaccuracy",
+      "sfBest": "e3e8",
+      "evalBefore": {
+        "moverType": "mate",
+        "moverVal": 2,
+        "whiteType": "mate",
+        "whiteVal": 2
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    },
+    {
+      "san": "Qd2",
+      "from": "d4",
+      "to": "d2",
+      "piece": "q",
+      "color": "b",
+      "captured": null,
+      "promotion": null,
+      "inCheck": false,
+      "fenBefore": "3r2k1/5ppp/8/pp2Q3/3q4/8/5PPP/4R1K1 b - - 3 2",
+      "fenAfter": "3r2k1/5ppp/8/pp2Q3/8/8/3q1PPP/4R1K1 w - - 4 3",
+      "classification": "inaccuracy",
+      "sfBest": "d4e5",
+      "evalBefore": {
+        "moverType": "cp",
+        "moverVal": 1407,
+        "whiteType": "cp",
+        "whiteVal": -1407
+      },
+      "isPromotion": false,
+      "kingInCheckSq": null
+    }
+  ],
+  "missMove": {
+    "san": "Qxb5",
+    "from": "e5",
+    "to": "b5",
+    "piece": "q",
+    "color": "w",
+    "captured": "p",
+    "promotion": null,
+    "inCheck": false,
+    "fenBefore": "3r2k1/5ppp/8/pp2Q3/8/8/3q1PPP/4R1K1 w - - 4 3",
+    "fenAfter": "3r2k1/5ppp/8/pQ6/8/8/3q1PPP/4R1K1 b - - 0 3",
+    "classification": "miss",
+    "keyword": "Mistake",
+    "refutationSan": "Qxe1+",
+    "refutationLine": [
+      {
+        "san": "Qxe1+",
+        "from": "d2",
+        "to": "e1",
+        "piece": "q",
+        "color": "b",
+        "captured": "r",
+        "promotion": null,
+        "inCheck": true,
+        "kingInCheckSq": "g1",
+        "fenBefore": "3r2k1/5ppp/8/pQ6/8/8/3q1PPP/4R1K1 b - - 0 3",
+        "fenAfter": "3r2k1/5ppp/8/pQ6/8/8/5PPP/4q1K1 w - - 0 4"
+      },
+      {
+        "san": "Qf1",
+        "from": "b5",
+        "to": "f1",
+        "piece": "q",
+        "color": "w",
+        "captured": null,
+        "promotion": null,
+        "inCheck": false,
+        "kingInCheckSq": null,
+        "fenBefore": "3r2k1/5ppp/8/pQ6/8/8/5PPP/4q1K1 w - - 0 4",
+        "fenAfter": "3r2k1/5ppp/8/p7/8/8/5PPP/4qQK1 b - - 1 4"
+      },
+      {
+        "san": "Rd1",
+        "from": "d8",
+        "to": "d1",
+        "piece": "r",
+        "color": "b",
+        "captured": null,
+        "promotion": null,
+        "inCheck": false,
+        "kingInCheckSq": null,
+        "fenBefore": "3r2k1/5ppp/8/p7/8/8/5PPP/4qQK1 b - - 1 4",
+        "fenAfter": "6k1/5ppp/8/p7/8/8/5PPP/3rqQK1 w - - 2 5"
+      }
+    ],
+    "evalBeforeMover": {
+      "moverType": "mate",
+      "moverVal": 2
+    },
+    "evalAfterMover": {
+      "moverType": "mate",
+      "moverVal": -7
+    },
+    "kingInCheckSq": null
+  },
+  "brilliantMove": {
+    "san": "Qe8+",
+    "from": "e5",
+    "to": "e8",
+    "piece": "q",
+    "color": "w",
+    "captured": null,
+    "promotion": null,
+    "inCheck": true,
+    "fenBefore": "3r2k1/5ppp/8/pp2Q3/8/8/3q1PPP/4R1K1 w - - 4 3",
+    "fenAfter": "3rQ1k1/5ppp/8/pp6/8/8/3q1PPP/4R1K1 b - - 5 3",
+    "classification": "brilliant",
+    "corridorSquares": [
+      "e1",
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6",
+      "e7",
+      "e8"
+    ],
+    "mateIn": 2,
+    "sfMultiPv1": {
+      "type": "mate",
+      "val": 2,
+      "uci": "e5e8"
+    },
+    "sfMultiPv2": {
+      "type": "cp",
+      "val": -425,
+      "uci": "h2h4"
+    },
+    "altEvalApproxCp": -425,
+    "kingInCheckSq": "g8"
+  },
+  "finishMoves": [
+    {
+      "san": "Rxe8",
+      "from": "d8",
+      "to": "e8",
+      "piece": "r",
+      "color": "b",
+      "captured": "q",
+      "promotion": null,
+      "inCheck": false,
+      "isCheckmate": false,
+      "isPromotion": false,
+      "fenBefore": "3rQ1k1/5ppp/8/pp6/8/8/3q1PPP/4R1K1 b - - 5 3",
+      "fenAfter": "4r1k1/5ppp/8/pp6/8/8/3q1PPP/4R1K1 w - - 0 4",
+      "classification": "forced",
+      "legalCount": 1,
+      "kingInCheckSq": null,
+      "escapeSquares": []
+    },
+    {
+      "san": "Rxe8#",
+      "from": "e1",
+      "to": "e8",
+      "piece": "r",
+      "color": "w",
+      "captured": "r",
+      "promotion": null,
+      "inCheck": true,
+      "isCheckmate": true,
+      "isPromotion": false,
+      "fenBefore": "4r1k1/5ppp/8/pp6/8/8/3q1PPP/4R1K1 w - - 0 4",
+      "fenAfter": "4R1k1/5ppp/8/pp6/8/8/3q1PPP/6K1 b - - 0 4",
+      "classification": "best",
+      "legalCount": 20,
+      "kingInCheckSq": "g8",
+      "escapeSquares": [
+        "g8",
+        "f8",
+        "h8"
+      ]
+    }
+  ],
+  "finalMate": {
+    "matedKingSq": "g8",
+    "escapeSquares": [
+      "g8",
+      "f8",
+      "h8"
+    ]
+  }
+}

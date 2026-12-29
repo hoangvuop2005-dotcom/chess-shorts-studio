@@ -68,32 +68,41 @@ def measure_ebur128(wav_path: str):
     return lufs, tp
 
 
-def build_gain_envelope(n_samples: int, sr: int) -> np.ndarray:
+def build_gain_envelope(n_samples: int, sr: int, drop_sec: float = 9.5060) -> np.ndarray:
     """
-    Smooth dynamic drop automation relative to clip start (36.650s):
-      0.00s .. 6.20s  : 0.82 (-1.7 dB) prelude + miss
-      6.20s .. 6.26s  : 60ms smooth ramp 0.82 -> 0.69
-      6.26s .. 8.55s  : 0.69 (-3.2 dB) Mistake + Ghost tension
-      8.55s .. 8.61s  : 60ms smooth ramp 0.69 -> 0.65
-      8.61s .. 9.16s  : 0.65 (-3.7 dB) bass cutout + windup anticipation
-      9.16s .. 9.192s : 32ms snap ramp 0.65 -> 1.00 right into B16 Drop #1
-      9.192s .. end   : 1.00 (0.0 dB) full drop & finale energy
+    Smooth dynamic drop automation relative to clip start (default 18.050s, Drop @ 9.5060s):
+      0.00s .. drop-3.35s     : 0.80 prelude + miss
+      drop-3.35 .. drop-3.29  : 60ms smooth ramp 0.80 -> 0.67
+      drop-3.29 .. drop-1.72  : 0.67 Mistake + Ghost tension
+      drop-1.72 .. drop-1.66  : 60ms smooth ramp 0.67 -> 0.62
+      drop-1.66 .. drop-0.035 : 0.62 bass cutout + Rewind + 3-stomp Windup anticipation
+      drop-0.035 .. drop      : 35ms razor-sharp snap ramp 0.62 -> 1.00 right into B16 Drop #1
+      drop .. end             : 1.00 full drop & finale energy
     """
     t = np.arange(n_samples, dtype=np.float64) / sr
-    points_t = [0.00, 6.20, 6.26, 8.55, 8.61, 9.16, 9.192, max(9.20, n_samples / sr)]
-    points_g = [0.82, 0.82, 0.69, 0.69, 0.65, 0.65, 1.00, 1.00]
+    points_t = [
+        0.00,
+        max(0.10, drop_sec - 3.35),
+        max(0.16, drop_sec - 3.29),
+        max(0.22, drop_sec - 1.72),
+        max(0.28, drop_sec - 1.66),
+        max(0.34, drop_sec - 0.035),
+        drop_sec,
+        max(drop_sec + 0.01, n_samples / sr),
+    ]
+    points_g = [0.80, 0.80, 0.67, 0.67, 0.62, 0.62, 1.00, 1.00]
     return np.interp(t, points_t, points_g)[:, None]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in-audio", default="out/discord_remix_exact.opus")
-    ap.add_argument("--out-wav", default="out/kinetic_v10_discord_audio.wav")
-    ap.add_argument("--start-sec", type=float, default=36.650)
-    ap.add_argument("--dur-sec", type=float, default=23.4333)
+    ap.add_argument("--out-wav", default="out/kinetic_v11_discord_audio_6fin.wav")
+    ap.add_argument("--start-sec", type=float, default=18.050)
+    ap.add_argument("--dur-sec", type=float, default=24.4000)
     ap.add_argument("--target-lufs", type=float, default=-14.0)
     ap.add_argument("--max-true-peak-db", type=float, default=-1.5)
-    ap.add_argument("--drop-sec", type=float, default=9.1920)
+    ap.add_argument("--drop-sec", type=float, default=9.5060)
     args = ap.parse_args()
 
     y, sr = decode_to_f64_stereo(args.in_audio, sr=48000)
@@ -106,7 +115,7 @@ def main():
     clip = y[i0:i1].copy()
 
     # Musical dynamic drop automation
-    env = build_gain_envelope(len(clip), sr)
+    env = build_gain_envelope(len(clip), sr, args.drop_sec)
     clip *= env
 
     # 15ms linear fade-in + 550ms cosine fade-out

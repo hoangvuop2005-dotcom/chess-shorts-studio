@@ -102,10 +102,10 @@ function calcSmoothMoveDur(from, to, maxGap = 1.2) {
   return Number(Math.min(raw, cap).toFixed(4));
 }
 
-function clampFullBleedFocus(fx, fy, zoom, tiltDeg = 0) {
+function clampFullBleedFocus(fx, fy, zoom, tiltDeg = 0, extraPad = 0) {
   const rad = Math.abs(tiltDeg) * Math.PI / 180;
   const effHalf = (4.0 / Math.max(1.0, zoom)) * (Math.cos(rad) + Math.sin(rad) * 0.45);
-  const pad = clamp(effHalf, 1.5, 4.0);
+  const pad = clamp(effHalf + extraPad, 1.5, 4.0);
   return {
     fx: Number(clamp(fx, pad, 8 - pad).toFixed(3)),
     fy: Number(clamp(fy, pad, 8 - pad).toFixed(3)),
@@ -212,11 +212,13 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     return null;
   };
 
-  // Prelude promotion (e1=Q): crisp emerald-gold ascension sparks right at f137..f138 (when Pawn snaps to Queen)
+  // Prelude promotion (e1=Q): crisp emerald-gold ascension sparks right at landing beat when impactOnBeat
   preludeMoves.forEach((mv) => {
     const isPromo = Boolean(mv.promotion || mv.isPromotion);
     if (isPromo) {
-      const promoT = Number((mv.t + (mv.tMoveDur || 0.30) * 0.44).toFixed(4));
+      const promoT = mv.impactOnBeat
+        ? Number((mv.t + (mv.tMoveDur || 0.5714)).toFixed(4))
+        : Number((mv.t + (mv.tMoveDur || 0.30) * 0.44).toFixed(4));
       sparkBursts.push({
         t: promoT,
         dur: 0.38,
@@ -245,9 +247,11 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
     }
   });
 
-  // Miss branch crimson arc + RGB split (synced to exact slow-glide arrival on Snare beat)
+  // Miss branch crimson arc + RGB split (synced to exact slow-glide arrival on Kick/Snare beat)
   if (missEv) {
-    const mLand = missEv.t + (missEv.tMoveDur || 0.5714) * 0.98;
+    const mLand = missEv.impactOnBeat
+      ? (missEv.t + (missEv.tMoveDur || 0.5714))
+      : (missEv.t + (missEv.tMoveDur || 0.5714) * 0.98);
     if (missEv.kingInCheckSq) {
       lightnings.push({
         t: Number(mLand.toFixed(4)),
@@ -327,7 +331,9 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   // First finish capture (e.g. gxh6) -> tighter Katana slash centered on capture arrival
   const firstCap = finishMoves.find((m) => m.captured);
   if (firstCap) {
-    const cT = firstCap.t + (firstCap.tMoveDur ? firstCap.tMoveDur * 0.85 : fToT(4));
+    const cT = firstCap.impactOnBeat
+      ? (firstCap.t + (firstCap.tMoveDur || 0.5714))
+      : (firstCap.t + (firstCap.tMoveDur ? firstCap.tMoveDur * 0.85 : fToT(4)));
     slashes.push({ t: Number(cT.toFixed(4)), dur: 0.24, sq: firstCap.to, color: '#00F5FF', angleDeg: -35, width: 14, lenScale: 1.18 });
     sparkBursts.push({ t: Number(cT.toFixed(4)), dur: 0.34, sq: firstCap.to, count: 16, color: '#00F5FF', seed: nextSeed() });
   }
@@ -361,7 +367,9 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
         sq: mateEv.to,
         color: '#FFD700',
         accent: '#4DFF88',
-        tChargeStart: Number((mateEv.t + fToT(10)).toFixed(4)),
+        tChargeStart: mateEv.impactOnBeat
+          ? Number((mateEv.t + (mateEv.tMoveDur || 0.5714)).toFixed(4))
+          : Number((mateEv.t + fToT(10)).toFixed(4)),
         tMorph: mateMorphT,
         tEnd: Number((mateMorphT + 0.55).toFixed(4)),
       });
@@ -442,6 +450,10 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   }
   if (mateEv) {
     const hardCutT = anc.hardCutTime ?? (anc.hardCutFrame != null ? fToT(anc.hardCutFrame) : dur);
+    const matePulses = [mateMorphT, toppleT];
+    if (finishMoves.length === 2 && mateMorphT < 18.0 && hardCutT > 18.8) {
+      matePulses.push(18.6488);
+    }
     heroTitles.push({
       tStart: mateMorphT,
       tEnd: Number(Math.max(mateMorphT + 0.70, hardCutT - 0.04).toFixed(4)),
@@ -449,7 +461,7 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
       subtitle: 'CHECKMATE',
       color: '#FFD700',
       color2: '#FF2E54',
-      pulseBeats: [mateMorphT, toppleT],
+      pulseBeats: matePulses,
       seed: nextSeed(),
     });
   }
@@ -509,7 +521,11 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
 
   let missImpact = null;
   if (missEv) {
-    const tLand = Number((missEv.t + (missEv.tMoveDur || 0.5714) * 0.98).toFixed(4));
+    const tLand = Number((
+      missEv.impactOnBeat
+        ? (missEv.t + (missEv.tMoveDur || 0.5714))
+        : (missEv.t + (missEv.tMoveDur || 0.5714) * 0.98)
+    ).toFixed(4));
     const tEnd = Number((rewindEv ? rewindEv.tEnd : missEv.tEnd).toFixed(4));
     missImpact = {
       sq: missEv.to,
@@ -529,9 +545,9 @@ function buildHyperNeonConfig(puzzle, events, anc, fps, refTrack, dur) {
   let ghostRefutation = null;
   const rawRefSteps = resolveRefutationSteps(puzzle.missMove);
   if (missEv && rawRefSteps.length >= 1) {
-    // V10: launch Ghost Refutation right as "Mistake" appears (+0.1429s = 1/4 beat @ 105 BPM), gliding smoothly for 1 full beat!
+    // V11: launch Ghost Refutation immediately as "Mistake" appears (+0.08s), gliding smoothly for 1 full beat!
     const gStart = montageEv
-      ? Number((montageEv.tStart + 0.1429).toFixed(4))
+      ? Number((montageEv.tStart + 0.08).toFixed(4))
       : Number(((missImpact?.tLand ?? (missEv.t + 0.5714)) + 0.24).toFixed(4));
     const gEnd = refTrack
       ? (rewindEv ? rewindEv.tStart : fToT(272))
@@ -1120,74 +1136,96 @@ function buildAutoScript(args, puzzle, beats) {
   const beatAlignedCues = [];
 
   const isHyper = args.style === 'hyper_neon';
+  const isImpactOnBeat = Boolean(isHyper && isBeatLocked && anc.impactOnBeat);
   cameraKeys.push({ t: 0.0, zoom: isHyper ? 1.04 : 0.94, fx: 4.0, fy: 4.0, tiltDeg: 0.0, ease: 'linear' });
   puzzle.preludeMoves.forEach((mv, i) => {
     const t = anc.moveTimes[i];
     const tEnd = i + 1 < puzzle.preludeMoves.length ? anc.moveTimes[i + 1] : anc.missTime;
+    const tLand = (isImpactOnBeat && anc.moveLandTimes?.[i] != null) ? anc.moveLandTimes[i] : t;
+    const nextLand = isImpactOnBeat ? (anc.moveLandTimes?.[i + 1] ?? anc.missLandTime ?? tEnd) : tEnd;
     const isKing = mv.piece === 'k';
     const zoom = isHyper
       ? (height === width
-        ? (isKing ? 1.14 : mv.isPromotion ? 1.32 : 1.24)
+        ? (isKing ? 1.08 : mv.isPromotion ? 1.24 : 1.18)
         : (isKing ? 1.18 : mv.isPromotion ? 1.34 : 1.28))
       : (isKing ? 1.54 : mv.isPromotion ? 2.06 : 2.38);
     const pt = sqToBoardXY(mv.to, flipped);
     const tilt = isHyper
       ? (isKing ? 1.2 : (i % 2 === 0 ? -1.0 : 1.0))
       : (isKing ? 2.8 : (i === 2 ? -2.2 : 0.0));
-    const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt);
+    const fb = clampFullBleedFocus(pt.x, pt.y, zoom, tilt, (isHyper && height === width) ? 0.35 : 0);
     const moveDur = isHyper
-      ? (isBeatLocked
-        ? Number(Math.min(beatDur, Math.max(0.46, (tEnd - t) - 0.0333)).toFixed(4))
-        : calcSmoothMoveDur(mv.from, mv.to, tEnd - t))
+      ? (isImpactOnBeat
+        ? Number(Math.max(0.28, tLand - t).toFixed(4))
+        : (isBeatLocked
+          ? Number(Math.min(beatDur, Math.max(0.46, (tEnd - t) - 0.0333)).toFixed(4))
+          : calcSmoothMoveDur(mv.from, mv.to, tEnd - t)))
       : 0.20;
 
     events.push({
       type: 'move', phase: 'prelude', t, tMoveDur: moveDur,
-      tBadgeEnd: isHyper ? Number((tEnd + 0.28).toFixed(4)) : tEnd - 0.02,
-      badgeSide: 'right', badgeDelaySec: isHyper ? (isBeatLocked ? Number((beatDur * 0.35).toFixed(4)) : 0.18) : 0.22,
-      ...(isHyper ? { badgeRevealSec: 0.50, badgeFadeOutAt: tEnd, badgeFadeOutSec: 0.28 } : {}),
+      ...(isImpactOnBeat ? {
+        impactOnBeat: true,
+        promoMorphTime: mv.isPromotion ? tLand : null,
+        tBadgeEnd: Number((nextLand + 0.18).toFixed(4)),
+        badgeSide: 'right',
+        badgeDelaySec: 0.03,
+        badgeRevealSec: 0.44,
+        badgeFadeOutAt: Number((nextLand - 0.14).toFixed(4)),
+        badgeFadeOutSec: 0.24,
+      } : {
+        tBadgeEnd: isHyper ? Number((tEnd + 0.28).toFixed(4)) : tEnd - 0.02,
+        badgeSide: 'right', badgeDelaySec: isHyper ? (isBeatLocked ? Number((beatDur * 0.35).toFixed(4)) : 0.18) : 0.22,
+        ...(isHyper ? { badgeRevealSec: 0.50, badgeFadeOutAt: tEnd, badgeFadeOutSec: 0.28 } : {}),
+      }),
       san: mv.san, from: mv.from, to: mv.to, piece: mv.piece, color: mv.color,
       captured: mv.captured, promotion: mv.promotion, inCheck: mv.inCheck,
       kingInCheckSq: mv.kingInCheckSq, classification: mv.classification,
       fenBefore: mv.fenBefore, fenAfter: mv.fenAfter,
     });
     cameraKeys.push({
-      t: Number((t + (isHyper ? beatDur * 0.45 : 0.45)).toFixed(4)),
+      t: isImpactOnBeat ? tLand : Number((t + (isHyper ? beatDur * 0.45 : 0.45)).toFixed(4)),
       zoom, fx: fb.fx, fy: fb.fy, tiltDeg: tilt,
       ease: isHyper ? 'cubicInOut' : 'cubicOut',
     });
     if (!isHyper) shakes.push({ t, amp: mv.isPromotion ? 8 : 4, dur: 0.14 });
-    beatAlignedCues.push({ t, label: `prelude_${mv.san}` });
+    beatAlignedCues.push({ t: tLand, label: `prelude_${mv.san}` });
   });
 
   const miss = puzzle.missMove;
+  const missLandAuto = (isImpactOnBeat && anc.missLandTime != null)
+    ? anc.missLandTime
+    : null;
   const missMoveDur = isHyper
-    ? (isBeatLocked
-      ? Number(beatDur.toFixed(4))
-      : Number(Math.min(0.64, calcSmoothMoveDur(miss.from, miss.to, 1.1)).toFixed(4)))
+    ? (isImpactOnBeat && missLandAuto != null
+      ? Number(Math.max(0.32, missLandAuto - anc.missTime).toFixed(4))
+      : (isBeatLocked
+        ? Number(beatDur.toFixed(4))
+        : Number(Math.min(0.64, calcSmoothMoveDur(miss.from, miss.to, 1.1)).toFixed(4))))
     : 0.20;
-  const missLandAuto = Number((anc.missTime + missMoveDur * 0.98).toFixed(4));
-  // V10: Mistake flashes rapidly at 14 cards/sec (0.0714s = 1/8 beat @ 105 BPM); Ghost Refutation launches +0.1429s later on top!
+  const missLand = missLandAuto ?? Number((anc.missTime + missMoveDur * 0.98).toFixed(4));
+  // V11: Mistake flashes rapidly at 15 cards/sec (0.0667s = 2 frames @ 30fps); Ghost Refutation launches +0.08s later on top!
   const mistakeStartAuto = isHyper
-    ? ((isBeatLocked && anc.montageStart != null) ? anc.montageStart : Number((missLandAuto + 0.16).toFixed(4)))
+    ? ((isBeatLocked && anc.montageStart != null) ? anc.montageStart : Number((missLand + 0.16).toFixed(4)))
     : anc.montageStart;
   const mistakeEndAuto = isHyper
     ? ((isBeatLocked && anc.montageEnd != null) ? anc.montageEnd : Number((anc.rewindStart - 0.34).toFixed(4)))
     : anc.montageEnd;
   events.push({
     type: 'miss', phase: 'miss', t: anc.missTime, tMoveDur: missMoveDur, tEnd: anc.rewindStart,
-    badgeSide: 'right', badgeDelaySec: isHyper ? 0.20 : 0.30,
-    ...(isHyper ? { badgeRevealSec: 0.50, badgeFadeOutAt: Number((mistakeStartAuto + 0.95).toFixed(4)), badgeFadeOutSec: 0.32 } : {}),
+    ...(isImpactOnBeat ? { impactOnBeat: true, tBadgeEnd: anc.rewindStart } : {}),
+    badgeSide: 'right', badgeDelaySec: isImpactOnBeat ? 0.03 : (isHyper ? 0.20 : 0.30),
+    ...(isHyper ? { badgeRevealSec: 0.50, badgeFadeOutAt: Number((mistakeStartAuto + 0.85).toFixed(4)), badgeFadeOutSec: 0.32 } : {}),
     san: miss.san, from: miss.from, to: miss.to, piece: miss.piece, color: miss.color,
     captured: miss.captured, promotion: miss.promotion, inCheck: miss.inCheck,
     kingInCheckSq: miss.kingInCheckSq, classification: miss.classification || 'miss',
     fenBefore: miss.fenBefore, fenAfter: miss.fenAfter,
   });
-  beatAlignedCues.push({ t: anc.missTime, label: `miss_${miss.san}` });
+  beatAlignedCues.push({ t: missLand, label: `miss_${miss.san}` });
   const missZoom = isHyper ? 1.00 : 1.24;
   const missFb = isHyper ? { fx: 4.0, fy: 4.0 } : { fx: 5.2, fy: 3.05 };
   cameraKeys.push({
-    t: Number((anc.missTime + (isHyper ? 0.22 : 0.15)).toFixed(4)),
+    t: isImpactOnBeat ? missLand : Number((anc.missTime + (isHyper ? 0.22 : 0.15)).toFixed(4)),
     zoom: missZoom, fx: missFb.fx, fy: missFb.fy, tiltDeg: 0.0,
     ease: isHyper ? 'cubicInOut' : 'cubicOut',
   });
@@ -1197,8 +1235,8 @@ function buildAutoScript(args, puzzle, beats) {
     tStart: mistakeStartAuto,
     tEnd: mistakeEndAuto,
     keyword: puzzle.keyword || 'Mistake',
-    cutDur: isHyper ? 0.0714 : 0.17,
-    ...(isHyper ? { fadeInSec: 0.07, fadeOutSec: 0.09 } : {}),
+    cutDur: isHyper ? 0.0667 : 0.17,
+    ...(isHyper ? { fadeInSec: 0.06, fadeOutSec: 0.08 } : {}),
   });
   events.push({ type: 'rewind', tStart: anc.rewindStart, tEnd: anc.rewindEnd, from: miss.to, to: miss.from, piece: miss.piece, color: miss.color, fenBeforeMiss: miss.fenBefore });
 
@@ -1243,11 +1281,15 @@ function buildAutoScript(args, puzzle, beats) {
     beatAlignedCues.push({ t: bt, label: `drop_pulse_${idx + 1}` });
   });
 
-  // Precompute silky finish move durations locked precisely to the 105.000 BPM beat grid
+  // Precompute silky finish move durations locked precisely to the 105.000 BPM Impact-On-Beat grid
   const finMoveDurs = puzzle.finishMoves.map((fm, i) => {
     const ft = anc.finishTimes[i];
-    const nextT = i + 1 < puzzle.finishMoves.length ? anc.finishTimes[i + 1] : (anc.hardCutTime || dur);
+    const nextStart = i + 1 < puzzle.finishMoves.length ? anc.finishTimes[i + 1] : (anc.hardCutTime || dur);
     if (!isHyper) return 0.22;
+    if (isImpactOnBeat) {
+      const ftLand = anc.finishLandTimes?.[i] ?? (ft + beatDur);
+      return Number(Math.max(0.32, Math.min(ftLand - ft, (nextStart - ft) - 0.005)).toFixed(4));
+    }
     if (isBeatLocked) {
       if (fm.isCheckmate && !fm.isPromotion) {
         return Number(Math.max(beatDur, (anc.mateMorphTime || (ft + 1.5 * beatDur)) - ft).toFixed(4));
@@ -1255,12 +1297,12 @@ function buildAutoScript(args, puzzle, beats) {
       if (fm.isCheckmate && fm.isPromotion && anc.promoMorphTime) {
         return Number(Math.min(beatDur, Math.max(0.46, (anc.promoMorphTime - ft) - 0.0333)).toFixed(4));
       }
-      return Number(Math.min(beatDur, Math.max(0.46, (nextT - ft) - 0.0333)).toFixed(4));
+      return Number(Math.min(beatDur, Math.max(0.46, (nextStart - ft) - 0.0333)).toFixed(4));
     }
     if (fm.isCheckmate && fm.isPromotion && anc.promoMorphTime) {
       return calcSmoothMoveDur(fm.from, fm.to, Math.max(0.45, anc.promoMorphTime - ft));
     }
-    return calcSmoothMoveDur(fm.from, fm.to, nextT - ft);
+    return calcSmoothMoveDur(fm.from, fm.to, nextStart - ft);
   });
 
   const lastFinIdx = puzzle.finishMoves.length - 1;
@@ -1268,34 +1310,55 @@ function buildAutoScript(args, puzzle, beats) {
   const mateMorphAuto = (lastFin && !lastFin.isPromotion && isHyper)
     ? (anc.mateMorphTime || Number((anc.finishTimes[lastFinIdx] + finMoveDurs[lastFinIdx]).toFixed(4)))
     : (anc.promoMorphTime || (anc.finishTimes[lastFinIdx] + 0.6));
+  const toppleStartAuto = isBeatLocked
+    ? Number((mateMorphAuto + beatDur * 0.5).toFixed(4))
+    : Number((mateMorphAuto + 0.22).toFixed(4));
   const greenStart = anc.greenSlamTime || (puzzle.finishMoves.length > 2 ? anc.finishTimes[1] : null);
   const goldBarEnd = Number(((anc.hardCutTime || dur) - 0.12).toFixed(4));
+  const goldPulses = [mateMorphAuto, toppleStartAuto];
+  if (isHyper && puzzle.finishMoves.length === 2 && mateMorphAuto < 18.0 && goldBarEnd > 18.8) {
+    goldPulses.push(18.6488);
+  }
   if (isHyper) {
     if (puzzle.finishMoves.length > 2 && greenStart && greenStart < mateMorphAuto - 0.15) {
       accentBarSpans.push({ tStart: greenStart, tEnd: Math.max(greenStart + 0.2, mateMorphAuto - 0.03), color: '#2DFF64', pulseBeats: [greenStart] });
       beatAlignedCues.push({ t: greenStart, label: 'green_slam' });
     }
-    accentBarSpans.push({ tStart: mateMorphAuto, tEnd: goldBarEnd, color: '#FFD700', pulseBeats: [mateMorphAuto, Number((mateMorphAuto + 0.22).toFixed(4))] });
+    accentBarSpans.push({ tStart: mateMorphAuto, tEnd: goldBarEnd, color: '#FFD700', pulseBeats: goldPulses });
   } else {
     accentBarSpans.push({ tStart: greenStart || dropT + 4.0, tEnd: dur - 0.35, color: '#30d536', pulseBeats: [greenStart, anc.promoMorphTime].filter(Boolean) });
   }
 
   puzzle.finishMoves.forEach((fm, i) => {
     const ft = anc.finishTimes[i];
-    const nextT = i + 1 < puzzle.finishMoves.length ? anc.finishTimes[i + 1] : (anc.hardCutTime || dur);
+    const ftLand = (isImpactOnBeat && anc.finishLandTimes?.[i] != null) ? anc.finishLandTimes[i] : ft;
+    const nextStart = i + 1 < puzzle.finishMoves.length ? anc.finishTimes[i + 1] : (anc.hardCutTime || dur);
+    const nextLand = (isImpactOnBeat && anc.finishLandTimes?.[i + 1] != null) ? anc.finishLandTimes[i + 1] : nextStart;
     const fPt = sqToBoardXY(fm.to, flipped);
     const isMate = fm.isCheckmate;
-    const isGreenSpin = Boolean(isHyper && puzzle.finishMoves.length > 2 && i === 1 && anc.greenSlamTime && (anc.greenSlamTime - ft) > 0.85);
     const fmDur = finMoveDurs[i];
+    const isGreenSpin = Boolean(
+      isHyper && puzzle.finishMoves.length > 2 && i === 1 && anc.greenSlamTime
+      && (isImpactOnBeat ? (anc.greenSlamTime - ftLand) > 0.45 : (anc.greenSlamTime - ft) > 0.85)
+    );
     const ev = {
       type: 'move', phase: isMate ? 'mate' : 'finish', t: ft, tMoveDur: fmDur,
-      tBadgeEnd: isHyper ? (isMate ? nextT : Number((nextT + 0.28).toFixed(4))) : nextT,
-      ...(isHyper ? {
-        badgeDelaySec: isGreenSpin ? Number((anc.greenSlamTime - ft).toFixed(4)) : 0.16,
-        badgeRevealSec: 0.46,
-        badgeFadeOutAt: isMate ? null : nextT,
-        badgeFadeOutSec: isMate ? 0.0 : 0.28,
-      } : {}),
+      ...(isImpactOnBeat ? {
+        impactOnBeat: true,
+        tBadgeEnd: isMate ? (anc.hardCutTime || dur) : Number((nextLand + 0.18).toFixed(4)),
+        badgeDelaySec: isGreenSpin ? Number((anc.greenSlamTime - ftLand).toFixed(4)) : 0.03,
+        badgeRevealSec: 0.44,
+        badgeFadeOutAt: isMate ? null : Number((nextLand - 0.12).toFixed(4)),
+        badgeFadeOutSec: isMate ? 0.0 : 0.24,
+      } : {
+        tBadgeEnd: isHyper ? (isMate ? nextStart : Number((nextStart + 0.28).toFixed(4))) : nextStart,
+        ...(isHyper ? {
+          badgeDelaySec: isGreenSpin ? Number((anc.greenSlamTime - ft).toFixed(4)) : 0.16,
+          badgeRevealSec: 0.46,
+          badgeFadeOutAt: isMate ? null : nextStart,
+          badgeFadeOutSec: isMate ? 0.0 : 0.28,
+        } : {}),
+      }),
       ...(isGreenSpin ? { checkRevealTime: anc.greenSlamTime } : {}),
       badgeSide: fPt.x >= 6.5 ? 'left' : 'right', san: fm.san, from: fm.from, to: fm.to,
       piece: fm.piece, color: fm.color, captured: fm.captured, promotion: fm.promotion,
@@ -1305,9 +1368,9 @@ function buildAutoScript(args, puzzle, beats) {
       fenBefore: fm.fenBefore, fenAfter: fm.fenAfter,
     };
 
-    // Dynamic 360-deg accelerating clockwise emerald pawn spin into B26 Green Slam (6-move finishes)
+    // Dynamic 360-deg accelerating clockwise emerald pawn spin into Green Slam (6-move finishes)
     if (isGreenSpin) {
-      const spinStartF = Math.round((ft + fmDur) * 30);
+      const spinStartF = Math.round((isImpactOnBeat ? ftLand : (ft + fmDur)) * 30);
       const spinEndF = Math.round(anc.greenSlamTime * 30);
       const spanF = Math.max(8, spinEndF - spinStartF);
       const kf = (frac, rotDeg, scale) => ({
@@ -1332,17 +1395,17 @@ function buildAutoScript(args, puzzle, beats) {
     }
 
     events.push(ev);
-    beatAlignedCues.push({ t: ft, label: isMate ? `mate_${fm.san}` : `finish_${fm.san}` });
+    beatAlignedCues.push({ t: isMate ? (anc.mateMorphTime || ftLand) : ftLand, label: isMate ? `mate_${fm.san}` : `finish_${fm.san}` });
     const finZoom = isHyper ? (1.28 + Math.min(i, 3) * 0.06) : (1.55 + i * 0.08);
     const pf = safeFocus(fPt, finZoom);
-    cameraKeys.push({ t: ft, zoom: finZoom, fx: pf.fx, fy: pf.fy, tiltDeg: 0.0, ease: isHyper ? 'cubicInOut' : 'cubicOut' });
+    cameraKeys.push({ t: isImpactOnBeat ? ftLand : ft, zoom: finZoom, fx: pf.fx, fy: pf.fy, tiltDeg: 0.0, ease: isHyper ? 'cubicInOut' : 'cubicOut' });
 
     // On 2-move finishes over the Discord audio, add a gentle mid-beat camera glide toward the mating square
     if (isHyper && puzzle.finishMoves.length === 2 && i === 0) {
       const nextFm = puzzle.finishMoves[1];
       const mPt = sqToBoardXY(nextFm.to, flipped);
       const midPt = safeFocus({ x: (fPt.x + mPt.x) * 0.5, y: (fPt.y + mPt.y) * 0.5 }, 1.34);
-      const midT = Number(((ft + nextT) * 0.5).toFixed(4));
+      const midT = Number((((isImpactOnBeat ? ftLand : ft) + nextStart) * 0.5).toFixed(4));
       cameraKeys.push({ t: midT, zoom: 1.34, fx: midPt.fx, fy: midPt.fy, tiltDeg: mPt.x < 4.0 ? -2.2 : 2.2, ease: 'cubicInOut' });
     }
 
@@ -1375,10 +1438,7 @@ function buildAutoScript(args, puzzle, beats) {
         cameraKeys.push({ t: morphT + 0.2, zoom: 1.43, fx: flipped ? 2.46 : 5.54, fy: flipped ? 5.54 : 2.46, tiltDeg: 0.0, ease: 'cubicOut' });
         cameraKeys.push({ t: (anc.hardCutTime || dur) - 0.1, zoom: 0.98, fx: flipped ? 3.0 : 5.0, fy: flipped ? 5.0 : 3.0, tiltDeg: 14.9, ease: 'cubicInOut' });
       }
-      const toppleStart = isBeatLocked
-        ? Number((morphT + beatDur * 0.5).toFixed(4))
-        : Number((morphT + 0.22).toFixed(4));
-      events.push({ type: 'kingTopple', tStart: toppleStart, tEnd: dur, kingSq: fm.kingInCheckSq, kingColor: fm.color === 'w' ? 'b' : 'w' });
+      events.push({ type: 'kingTopple', tStart: toppleStartAuto, tEnd: dur, kingSq: fm.kingInCheckSq, kingColor: fm.color === 'w' ? 'b' : 'w' });
     }
   });
 
@@ -1387,9 +1447,9 @@ function buildAutoScript(args, puzzle, beats) {
   const effAnc = (isHyper && isBeatLocked) ? { ...anc, beatDur } : anc;
   const hyperNeon = isHyper ? buildHyperNeonConfig(puzzle, events, effAnc, 30, null, dur) : null;
   const previewTimes = isHyper
-    ? (puzzle.preludeMoves.length >= 5
-      ? [0.34, 1.48, 4.91, 6.05, 6.56, 6.95, 7.55, 8.26, 9.21, 14.92, 18.38, 21.20]
-      : [0.34, 1.48, 2.62, 4.91, 5.56, 5.95, 7.10, 8.26, 9.21, 10.35, 17.90, 21.20])
+    ? (puzzle.finishMoves.length === 2
+      ? [0.40, 1.55, 3.85, 4.98, 5.65, 6.20, 7.60, 9.05, 9.55, 14.12, 16.45, 19.60]
+      : [0.40, 1.55, 4.98, 6.12, 6.76, 7.35, 8.22, 9.05, 9.55, 14.12, 18.70, 21.60])
     : [0.05, 1.5, 3.0, 4.8, 7.0, 9.8, 10.7, 11.4, 14.0, 15.6, 17.8, 19.0];
 
   return {

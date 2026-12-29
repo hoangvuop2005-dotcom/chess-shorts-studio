@@ -1,0 +1,61 @@
+{
+  "bpm": 105,
+  "beatDur": 0.5714286,
+  "beatLocked": true,
+  "track": "out/kinetic_v11_discord_audio_6fin.wav",
+  "duration": 24.4,
+  "source": "discord_remix_v11_viral_105bpm",
+  "anchors": {
+    "impactOnBeat": true,
+    "moveTimes": [
+      0.03,
+      0.9345,
+      2.0774,
+      3.2202,
+      4.3631
+    ],
+    "moveLandTimes": [
+      0.3631,
+      1.506,
+      2.6488,
+      3.7917,
+      4.9345
+    ],
+    "missTime": 5.506,
+    "missLandTime": 6.0774,
+    "montageStart": 6.6488,
+    "montageEnd": 7.9345,
+    "rewindStart": 8.0774,
+    "rewindEnd": 8.506,
+    "windupStart": 8.506,
+    "dropTime": 9.506,
+    "dropPulseBeats": [
+      10.0774,
+      10.6488,
+      11.2202,
+      11.7917
+    ],
+    "finishTimes": [
+      12.3631,
+      12.9345,
+      14.6488,
+      15.7917,
+      16.9345,
+      17.506
+    ],
+    "finishLandTimes": [
+      12.9345,
+      13.506,
+      15.2202,
+      16.3631,
+      17.506,
+      18.0774
+    ],
+    "greenSlamTime": 14.0774,
+    "mateTime": 18.0774,
+    "mateMorphTime": 18.6488,
+    "promoMorphTime": 18.6488,
+    "hardCutTime": 24.0333,
+    "duration": 24.4
+  }
+}

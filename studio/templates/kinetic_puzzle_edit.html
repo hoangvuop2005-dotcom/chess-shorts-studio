@@ -814,8 +814,8 @@ import {
     let pulseBoost = 0;
     let leapEv = null;
 
-    const pushHyperBadge = (ev, bCls, dt, endT) => {
-      if (!IS_HYPER || t < ev.t || t > endT) return;
+    const pushHyperBadge = (ev, bCls, dt, endT, minT = ev.t) => {
+      if (!IS_HYPER || t < minT || t > endT) return;
       const fadeOutSec = ev.badgeFadeOutSec ?? 0.30;
       const fadeOutAge = (ev.badgeFadeOutAt != null && t >= ev.badgeFadeOutAt) ? (t - ev.badgeFadeOutAt) : null;
       const fadeIn = clamp(dt / 0.12, 0.15, 1.0);
@@ -843,13 +843,21 @@ import {
         }
         if (t >= ev.t) {
           const dt = t - ev.t;
+          const landT = ev.t + (ev.tMoveDur || 0);
+          const iob = Boolean(IS_HYPER && ev.impactOnBeat);
           if (dt < ev.tMoveDur) {
             activePieces = parseFenMap(ev.fenBefore);
             activeMove = ev;
             activeMoveP = clamp(dt / ev.tMoveDur, 0, 1);
             if (ev.captured) {
-              capturedFade = { sq: ev.to, code: activePieces[ev.to], p: activeMoveP };
-              delete activePieces[ev.to];
+              if (!iob || activeMoveP >= 0.72) {
+                capturedFade = {
+                  sq: ev.to,
+                  code: activePieces[ev.to],
+                  p: iob ? clamp((activeMoveP - 0.72) / 0.28, 0, 1) : activeMoveP,
+                };
+                delete activePieces[ev.to];
+              }
             }
           } else {
             activePieces = parseFenMap(ev.fenAfter);
@@ -862,25 +870,28 @@ import {
             }
           }
           const badgeEndT = ev.tBadgeEnd ?? 999;
-          if (t <= badgeEndT) {
+          const badgeStartT = iob ? landT : ev.t;
+          const badgeAge = iob ? (t - landT) : dt;
+          if (t >= badgeStartT && t <= badgeEndT) {
             let bCls = ev.classification;
             if (ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime) bCls = 'best_green';
             activeBadge = {
-              sq: ev.to, cls: bCls, age: dt, from: ev.from, to: ev.to,
+              sq: ev.to, cls: bCls, age: badgeAge, from: ev.from, to: ev.to,
               side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
               highlightFadeInSec: ev.highlightFadeInSec || 0,
               suppressFromGlow: Boolean(ev.isCheckmate && ev.promoMorphTime && t >= ev.promoMorphTime),
               fadeOriginAfter: ev.fadeOriginAfter ?? 0.55,
             };
-            pushHyperBadge(ev, bCls, dt, badgeEndT);
+            pushHyperBadge(ev, bCls, badgeAge, badgeEndT, badgeStartT);
           }
           if (ev.leapTrack && t >= ev.t + (ev.leapStartOffset || 0) && t <= ev.t + (ev.leapEndOffset || 0.95)) {
             leapEv = ev;
           }
           if (ev.inCheck && !ev.isCheckmate) {
-            if (!ev.checkRevealTime || t >= ev.checkRevealTime) {
+            const checkStartT = ev.checkRevealTime ?? (iob ? landT : ev.t);
+            if (t >= checkStartT) {
               checkSq = ev.kingInCheckSq;
-              checkAge = ev.checkRevealTime ? Math.max(0, t - ev.checkRevealTime) : dt;
+              checkAge = Math.max(0, t - checkStartT);
               checkMuted = Boolean(ev.mutedCheck);
             } else {
               checkSq = null;
@@ -904,6 +915,8 @@ import {
       } else if (ev.type === 'miss') {
         if (t >= ev.t && t < ev.tEnd) {
           const dt = t - ev.t;
+          const landT = ev.t + (ev.tMoveDur || 0);
+          const iob = Boolean(IS_HYPER && ev.impactOnBeat);
           if (dt < ev.tMoveDur) {
             activePieces = parseFenMap(ev.fenBefore);
             activeMove = ev;
@@ -911,13 +924,16 @@ import {
           } else {
             activePieces = parseFenMap(ev.fenAfter);
           }
-          activeBadge = {
-            sq: ev.to, cls: ev.classification, age: dt, from: ev.from, to: ev.to,
-            side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
-            fadeOriginAfter: ev.fadeOriginAfter ?? 2.5,
-          };
-          pushHyperBadge(ev, ev.classification, dt, ev.tBadgeEnd ?? ev.tEnd);
-          if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = dt; checkMuted = false; }
+          if (!iob || t >= landT) {
+            const mAge = iob ? (t - landT) : dt;
+            activeBadge = {
+              sq: ev.to, cls: ev.classification, age: mAge, from: ev.from, to: ev.to,
+              side: ev.badgeSide, delaySec: ev.badgeDelaySec || 0,
+              fadeOriginAfter: ev.fadeOriginAfter ?? 2.5,
+            };
+            pushHyperBadge(ev, ev.classification, mAge, ev.tBadgeEnd ?? ev.tEnd, iob ? landT : ev.t);
+            if (ev.inCheck) { checkSq = ev.kingInCheckSq; checkAge = mAge; checkMuted = false; }
+          }
           if (IS_HYPER && SCRIPT.hyperNeon?.ghostRefutation) {
             const gr = SCRIPT.hyperNeon.ghostRefutation;
             if (t >= gr.tStart + 0.08 && t < gr.tEnd && gr.checkSqBroken && checkSq === gr.checkSqBroken) {
