@@ -80,6 +80,12 @@ import {
   drawHeroSanSlams,
   drawMomentumMicroSan,
 } from '/studio/kinetic_puzzle/kinetic_typography.mjs';
+import {
+  drawFxVoidBackdrop,
+  drawFxBoardUnderPieces,
+  drawFxBoardOverPieces,
+  drawFxScreenPost,
+} from '/studio/kinetic_puzzle/clone_pipeline/exact_fx_pack.mjs';
 
 (() => {
   'use strict';
@@ -1463,6 +1469,8 @@ import {
       return;
     }
 
+    const fx = ec.fxPack;
+    const hasFx = Boolean(fx && fx.preset === 'electric_cinema');
     const pal = getPal();
     const vc = lightSpec?.voidCenter || pal.voidCenter;
     const ve = lightSpec?.voidEdge || pal.voidEdge;
@@ -1471,6 +1479,7 @@ import {
     bgGrad.addColorStop(1, ve);
     bCtx.fillStyle = bgGrad;
     bCtx.fillRect(0, 0, W, H);
+    if (hasFx) drawFxVoidBackdrop(bCtx, W, H, fi, t, fx);
 
     // 2. Exact sub-pixel CV-tracked camera transform
     const cam = SCRIPT.cameraFrames?.[fi] || { zoom: 1, fx: 4, fy: 4, tiltDeg: 0 };
@@ -1507,6 +1516,7 @@ import {
       bCtx.fillRect(p.bx * TILE, p.by * TILE, TILE + 0.5, TILE + 0.5);
       bCtx.restore();
     }
+    if (hasFx) drawFxBoardUnderPieces(bCtx, TILE, fi, t, fx, sqToBoardXY);
 
     // 4. Stationary Neo pieces (exact measured pieceOffsetY) + per-frame 4-DOF overrides
     const fen = ec.fenByFrame?.[fKey] || SCRIPT.puzzle.startFen;
@@ -1537,6 +1547,7 @@ import {
       bCtx.drawImage(img, pOff, pOff, pSz, pSz);
       bCtx.restore();
     }
+    if (hasFx) drawFxBoardOverPieces(bCtx, TILE, fi, t, fx, sqToBoardXY, PIECE_IMGS, PIECE_DRAW_SCALE, offY);
 
     // 5. Official Chess.com SVG badges with exact vertex side & rings
     const badges = ec.badgeFrames?.[fKey] || [];
@@ -1636,6 +1647,7 @@ import {
 
     // 9. Exact 6-parameter breathing radial vignette, move flash & center bloom field
     applyRadialLightingField(targetCtx, lightSpec);
+    if (hasFx) drawFxScreenPost(targetCtx, W, H, fi, t, fx, cam, BOARD_SIZE, TILE, sqToBoardXY, edgeCv, edgeCtx);
 
     // 10. Exact top & bottom accent bars (zero third-party watermark!)
     const bar = ec.barFrames?.[fKey];

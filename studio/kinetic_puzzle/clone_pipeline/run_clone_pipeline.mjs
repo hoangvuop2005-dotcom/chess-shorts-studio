@@ -27,6 +27,7 @@ function parseArgs(argv) {
     seedCamera: null,
     mode: 'exact',
     aspect: '1:1',
+    fxPack: 'none',
     noSfx: false,
     skipRender: false,
     workers: 4,
@@ -42,6 +43,7 @@ function parseArgs(argv) {
     else if (a === '--seed-camera') args.seedCamera = argv[++i];
     else if (a === '--mode') args.mode = argv[++i];
     else if (a === '--aspect') args.aspect = argv[++i];
+    else if (a === '--fx-pack') args.fxPack = argv[++i];
     else if (a === '--no-sfx') args.noSfx = true;
     else if (a === '--skip-render') args.skipRender = true;
     else if (a === '--workers') args.workers = parseInt(argv[++i], 10);
@@ -98,7 +100,7 @@ function main() {
   }
 
   // Stage 3: Build procedural script JSON
-  run('node', [
+  const buildArgs = [
     'studio/kinetic_puzzle/clone_pipeline/build_clone_script.mjs',
     '--puzzle', args.puzzle,
     '--telemetry', telemetryJson,
@@ -106,7 +108,11 @@ function main() {
     '--mode', args.mode,
     '--aspect', args.aspect,
     '--out', scriptJson,
-  ]);
+  ];
+  if (args.fxPack && args.fxPack !== 'none') {
+    buildArgs.push('--fx-pack', args.fxPack);
+  }
+  run('node', buildArgs);
 
   // Stage 1b: Re-master audio with studio chess SFX placed at exact event timestamps
   if (!args.noSfx) {

@@ -171,6 +171,8 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
             clip[i0:i0 + n] += y[:n] * lin
             events_placed.append({"sfx": name, "t": round(float(t_sec), 4), "gain_db": gain_db, "label": label})
 
+    drop_t = None
+    mate_t = None
     for ev in script.get("events", []):
         etype = ev.get("type")
         if etype == "move":
@@ -185,6 +187,8 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
             if ev.get("isPromotion"):
                 pm = float(ev.get("promoMorphTime") or t_land)
                 add_sfx("promotion_chime.wav", pm, -11.5, f"promo_{ev.get('san', '')}")
+            if ev.get("isCheckmate"):
+                mate_t = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0))
         elif etype == "miss":
             t_land = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0)) * 0.85
             add_sfx("wood_move.wav", t_land, -12.0, f"miss_{ev.get('san', '')}")
@@ -194,9 +198,20 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
             t0 = float(ev.get("tStart", 0.0))
             add_sfx("whip_whoosh.wav", max(0.0, t0 + 0.15), -15.5, "windup_whoosh")
         elif etype == "brilliantDrop":
-            add_sfx("wood_capture.wav", float(ev.get("t", 0.0)), -11.5, f"drop_{ev.get('san', '')}")
+            drop_t = float(ev.get("t", 0.0))
+            add_sfx("wood_capture.wav", drop_t, -11.5, f"drop_{ev.get('san', '')}")
         elif etype == "kingTopple":
             add_sfx("king_topple.wav", float(ev.get("tStart", 0.0)), -13.5, "king_topple")
+
+    fx_preset = ((script.get("exactClone") or {}).get("fxPack") or {}).get("preset")
+    if fx_preset == "electric_cinema":
+        if drop_t is not None:
+            add_sfx("riser_850ms.wav", max(0.0, drop_t - 0.85), -16.0, "fx_drop_riser")
+            add_sfx("lightning_strike.wav", drop_t, -12.5, "fx_drop_lightning")
+        if mate_t is not None:
+            add_sfx("katana_slash.wav", max(0.0, mate_t - 0.45), -14.5, "fx_mate_slash")
+            add_sfx("glass_shatter.wav", mate_t, -13.0, "fx_mate_shatter")
+            add_sfx("lightning_strike.wav", mate_t, -14.0, "fx_mate_lightning")
 
     return events_placed
 
