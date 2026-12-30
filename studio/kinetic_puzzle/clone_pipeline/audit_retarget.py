@@ -72,36 +72,92 @@ def compute_music_anchors(audio_meta: dict, script: dict, fps: float):
     return sorted(anchors)
 
 
-def audit_camera(cams, fps):
+def audit_camera(cams, fps, pump_windows=None, blur_frames=None):
     errors = []
-    max_dz = 0.0
-    max_dt = 0.0
-    max_pan = 0.0
+    pump_windows = pump_windows or []
+    blur_frames = blur_frames or {}
+    norm_max_dz = 0.0
+    norm_max_dt = 0.0
+    norm_max_pan = 0.0
+    pump_max_dz = 0.0
+    pump_max_dt = 0.0
+    pump_max_pan = 0.0
     worst = {}
+
+    def find_win(f):
+        for w in pump_windows:
+            if int(w["fStart"]) <= f <= int(w["fEnd"]):
+                return w
+        return None
+
+    win_stats = {
+        w.get("label", f"{w['fStart']}-{w['fEnd']}"): {"w": w, "max_dz": 0.0, "max_dt": 0.0, "blur_cnt": 0}
+        for w in pump_windows
+    }
+
     for f in range(1, len(cams)):
         c0, c1 = cams[f - 1], cams[f]
         dz = abs(c1["zoom"] - c0["zoom"])
         dt = abs(c1["tiltDeg"] - c0["tiltDeg"])
         pan_px = math.hypot(c1["fx"] - c0["fx"], c1["fy"] - c0["fy"]) * 135.0 * c1["zoom"]
-        if dz > max_dz:
-            max_dz = dz
-            worst["dz"] = f
-        if dt > max_dt:
-            max_dt = dt
-            worst["dt"] = f
-        if pan_px > max_pan:
-            max_pan = pan_px
-            worst["pan"] = f
-        if dz > 0.08:
-            errors.append(f"CAMERA dZoom={dz:.3f} > 0.08 @ f{f} ({f/fps:.2f}s)")
-        if dt > 1.8:
-            errors.append(f"CAMERA dTilt={dt:.2f}deg > 1.8 @ f{f} ({f/fps:.2f}s)")
-        if pan_px > 32.0:
-            errors.append(f"CAMERA panPx={pan_px:.1f} > 32.0 @ f{f} ({f/fps:.2f}s)")
+        w = find_win(f)
+        if w is None:
+            if dz > norm_max_dz:
+                norm_max_dz = dz
+                worst["dz"] = f
+            if dt > norm_max_dt:
+                norm_max_dt = dt
+                worst["dt"] = f
+            if pan_px > norm_max_pan:
+                norm_max_pan = pan_px
+                worst["pan"] = f
+            if dz > 0.08:
+                errors.append(f"CAMERA NORMAL dZoom={dz:.3f} > 0.08 @ f{f} ({f/fps:.2f}s)")
+            if dt > 1.8:
+                errors.append(f"CAMERA NORMAL dTilt={dt:.2f}deg > 1.8 @ f{f} ({f/fps:.2f}s)")
+            if pan_px > 32.0:
+                errors.append(f"CAMERA NORMAL panPx={pan_px:.1f} > 32.0 @ f{f} ({f/fps:.2f}s)")
+        else:
+            lbl = w.get("label", f"{w['fStart']}-{w['fEnd']}")
+            ws = win_stats[lbl]
+            ws["max_dz"] = max(ws["max_dz"], dz)
+            ws["max_dt"] = max(ws["max_dt"], dt)
+            pump_max_dz = max(pump_max_dz, dz)
+            pump_max_dt = max(pump_max_dt, dt)
+            pump_max_pan = max(pump_max_pan, pan_px)
+            if dz > 0.55:
+                errors.append(f"CAMERA PUMP({lbl}) dZoom={dz:.3f} > 0.55 @ f{f}")
+            if dt > 14.0:
+                errors.append(f"CAMERA PUMP({lbl}) dTilt={dt:.2f}deg > 14.0 @ f{f}")
+            if pan_px > 135.0:
+                errors.append(f"CAMERA PUMP({lbl}) panPx={pan_px:.1f} > 135.0 @ f{f}")
+
+    for lbl, ws in win_stats.items():
+        w = ws["w"]
+        for f in range(int(w["fStart"]), int(w["fEnd"]) + 1):
+            if blur_frames.get(str(f), {}).get("lengthPx", 0) >= 15:
+                ws["blur_cnt"] += 1
+        min_dz = float(w.get("minDz", 0.18))
+        min_dt = float(w.get("minDt", 3.0))
+        if ws["max_dz"] < min_dz:
+            errors.append(f"PUMP ENERGY FAIL ({lbl}): max|dZoom|={ws['max_dz']:.3f} < {min_dz:.2f}")
+        if ws["max_dt"] < min_dt:
+            errors.append(f"PUMP ENERGY FAIL ({lbl}): max|dTilt|={ws['max_dt']:.2f} < {min_dt:.1f}")
+        if lbl == "brilliant_pump" and ws["blur_cnt"] < 12:
+            errors.append(f"PUMP BLUR FAIL ({lbl}): activeBlurFrames={ws['blur_cnt']} < 12")
+        print(
+            f"[PUMP:{lbl}] f{w['fStart']}..f{w['fEnd']} max|dZoom|={ws['max_dz']:.3f} "
+            f"max|dTilt|={ws['max_dt']:.2f}deg blurFrames>=15px={ws['blur_cnt']}"
+        )
+
     print(
-        f"[CAMERA] frames={len(cams)} max|dZoom|={max_dz:.4f}(@f{worst.get('dz',0)}) "
-        f"max|dTilt|={max_dt:.2f}deg(@f{worst.get('dt',0)}) maxPan={max_pan:.1f}px/f(@f{worst.get('pan',0)})"
+        f"[CAMERA NORMAL] frames={len(cams)} max|dZoom|={norm_max_dz:.4f}(@f{worst.get('dz',0)}) "
+        f"max|dTilt|={norm_max_dt:.2f}deg(@f{worst.get('dt',0)}) maxPan={norm_max_pan:.1f}px/f(@f{worst.get('pan',0)})"
     )
+    if pump_windows:
+        print(
+            f"[CAMERA PUMP] max|dZoom|={pump_max_dz:.4f} max|dTilt|={pump_max_dt:.2f}deg maxPan={pump_max_pan:.1f}px/f"
+        )
     return errors
 
 
@@ -284,7 +340,9 @@ def main():
     fps = float(script["meta"].get("fps", 30))
 
     errs = []
-    errs.extend(audit_camera(script["cameraFrames"], fps))
+    pump_windows = ((script["exactClone"].get("fxPack") or {}).get("beatPumpWindows") or [])
+    blur_frames = script["exactClone"].get("blurFrames") or {}
+    errs.extend(audit_camera(script["cameraFrames"], fps, pump_windows, blur_frames))
     errs.extend(audit_pieces(script, fps))
     errs.extend(audit_pacing_and_beats(script, audio_meta, fps))
     if args.mp4:

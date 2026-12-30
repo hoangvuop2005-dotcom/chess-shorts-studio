@@ -214,7 +214,7 @@ function makeWindupEvaluator(p0, p1, fStart, fEnd) {
   };
 }
 
-function buildSmoothRetargetCamera(numFrames, schedule, puzzle, flipped, kicks) {
+function buildSmoothRetargetCamera(numFrames, schedule, puzzle, flipped, kicks, pumpBeats = []) {
   const {
     preSlots, srcPreMvs, missFS, missFE, miss, windupFS, dropF, br, evalWindup,
     finSlots, srcFinMvs, coilFS, mateF, outroStart,
@@ -345,27 +345,92 @@ function buildSmoothRetargetCamera(numFrames, schedule, puzzle, flipped, kicks) 
   let smZ = gaussianSmooth1D(gaussianSmooth1D(rawZ, 7, 3.2), 5, 2.4);
   let smT = gaussianSmooth1D(gaussianSmooth1D(rawT, 7, 3.2), 5, 2.4);
 
-  // Subtle critically-damped beat/impact micro-punches (smooth ramp so max |dZ| <= 0.05)
-  const punchZ = new Array(numFrames).fill(0);
-  const punchT = new Array(numFrames).fill(0);
-  const addPunch = (fHit, ampZ, ampT, decay = 10) => {
-    for (let d = -1; d <= decay; d++) {
-      const ff = fHit + d;
-      if (ff < 0 || ff >= outroStart) continue;
-      const env = d < 0 ? 0.45 : Math.exp(-d / (decay * 0.42)) * (d === 0 ? 1.0 : 1.0);
-      punchZ[ff] += ampZ * env;
-      punchT[ff] += ampT * Math.sin((Math.max(0, d) / Math.max(1, decay)) * Math.PI * 1.5) * Math.exp(-Math.max(0, d) / (decay * 0.5));
+  // Deliberate Velocity-Edit Beat-Pump (NOT Gaussian-blurred so beat snaps stay razor-crisp!)
+  const pumpZ = new Array(numFrames).fill(0);
+  const pumpT = new Array(numFrames).fill(0);
+  const usePump = Array.isArray(pumpBeats) && pumpBeats.length > 0;
+
+  if (usePump) {
+    for (let bi = 0; bi < pumpBeats.length; bi++) {
+      const b = pumpBeats[bi];
+      const dir = bi % 2 === 0 ? 1 : -1;
+      const bNext = bi + 1 < pumpBeats.length ? pumpBeats[bi + 1] : null;
+      const prevDir = bi > 0 ? ((bi - 1) % 2 === 0 ? 1 : -1) : 0;
+
+      // Pre-beat anticipation zoom ramp (d = -7 .. -1)
+      for (let d = -7; d <= -1; d++) {
+        const ff = b + d;
+        if (ff < 0 || ff >= outroStart) continue;
+        const rp = (d + 8) / 7;
+        pumpZ[ff] = Math.max(pumpZ[ff], 0.42 * Math.pow(rp, 2.1));
+        if (bi > 0) {
+          // Hold tail tilt cleanly and ease toward 0 on last 3 pre-beat frames for explosive reversal
+          if (d <= -4) {
+            pumpT[ff] = prevDir * 2.2;
+          } else {
+            const ep = (d + 4) / 3; // 0.33, 0.67, 1.0
+            pumpT[ff] = lerp(prevDir * 2.2, 0.0, ep);
+          }
+        }
+      }
+
+      // On-beat snap-back (d = 0 .. 10)
+      const holdMax = bNext !== null ? Math.min(10, bNext - b - 7) : 10;
+      for (let d = 0; d <= holdMax; d++) {
+        const ff = b + d;
+        if (ff < 0 || ff >= outroStart) continue;
+        pumpZ[ff] = d === 0 ? 0.0 : -0.04 * Math.sin((Math.min(d, 8) / 8) * Math.PI);
+        if (d <= 4) {
+          pumpT[ff] = dir * lerp(6.2, 6.8, Math.sin((d / 4) * Math.PI * 0.5));
+        } else {
+          const tp = (d - 4) / 6;
+          pumpT[ff] = dir * lerp(6.8, 2.2, easeInOutSine(Math.min(1, tp)));
+        }
+      }
+
+      // After final beat, smoothly return tilt to 0 before next move starts
+      if (bi === pumpBeats.length - 1) {
+        const easeEnd = Math.min(outroStart - 2, b + 16);
+        const startF = b + holdMax + 1;
+        for (let ff = startF; ff <= easeEnd; ff++) {
+          const ep = clamp((ff - startF + 1) / Math.max(1, easeEnd - startF + 1), 0, 1);
+          pumpT[ff] = dir * lerp(2.2, 0.0, easeInOutSine(ep));
+        }
+      }
     }
-  };
-  addPunch(dropF, 0.052, 1.4, 10);
-  addPunch(mateF, 0.055, -1.6, 11);
-  for (const kf of kicks) {
-    if (kf > dropF + 10 && kf < outroStart - 4 && kf !== mateF) {
-      addPunch(kf, 0.022, (kf % 2 === 0 ? 0.6 : -0.6), 8);
+  } else {
+    // Fallback gentle micro-punches when fxPack is off
+    const addPunch = (fHit, ampZ, ampT, decay = 10) => {
+      for (let d = -1; d <= decay; d++) {
+        const ff = fHit + d;
+        if (ff < 0 || ff >= outroStart) continue;
+        const env = d < 0 ? 0.45 : Math.exp(-d / (decay * 0.42));
+        pumpZ[ff] += ampZ * env;
+        pumpT[ff] += ampT * Math.sin((Math.max(0, d) / Math.max(1, decay)) * Math.PI * 1.5) * Math.exp(-Math.max(0, d) / (decay * 0.5));
+      }
+    };
+    addPunch(dropF, 0.052, 1.4, 10);
+    addPunch(mateF, 0.055, -1.6, 11);
+  }
+
+  // Checkmate Velocity-Slam on mateF
+  if (usePump && mateF > 10 && mateF < outroStart) {
+    for (let d = -8; d <= -1; d++) {
+      const ff = mateF + d;
+      if (ff >= 0 && ff < outroStart) {
+        pumpZ[ff] += 0.24 * Math.pow((d + 9) / 8, 1.8);
+      }
+    }
+    for (let d = 0; d <= 16; d++) {
+      const ff = mateF + d;
+      if (ff >= 0 && ff < outroStart) {
+        if (d <= 12) pumpZ[ff] = -0.06 * Math.exp(-d / 4.5);
+        pumpT[ff] = d <= 2
+          ? lerp(4.8, 5.1, d / 2)
+          : lerp(5.1, 0.0, easeInOutSine((d - 2) / 14));
+      }
     }
   }
-  const spZ = gaussianSmooth1D(punchZ, 2, 1.1);
-  const spT = gaussianSmooth1D(punchT, 2, 1.1);
 
   const cameraFrames = [];
   for (let f = 0; f < numFrames; f++) {
@@ -376,15 +441,15 @@ function buildSmoothRetargetCamera(numFrames, schedule, puzzle, flipped, kicks) 
       const aOut = clamp((282 - f) / 8, 0, 1);
       mLock = easeInOutSine(Math.min(aIn, aOut));
     }
-    const zBase = lerp(smZ[f], 0.98, mLock) + spZ[f] * (1 - mLock);
-    const z = clamp(zBase, 0.96, 1.78);
+    const zBase = lerp(smZ[f], 0.98, mLock) + pumpZ[f] * (1 - mLock);
+    const z = clamp(zBase, 0.96, 1.84);
     const zCl = Math.max(1.0, z);
     const margin = Math.max(0, 4.0 - 4.0 / zCl);
     const rawFx = lerp(smX[f], 4.0, mLock);
     const rawFy = lerp(smY[f], 4.0, mLock);
     const fx = margin <= 1e-4 ? 4.0 : 4.0 + margin * Math.tanh((rawFx - 4.0) / (margin * 0.78));
     const fy = margin <= 1e-4 ? 4.0 : 4.0 + margin * Math.tanh((rawFy - 4.0) / (margin * 0.78));
-    const tiltDeg = lerp(smT[f], 0.0, mLock) + spT[f] * (1 - mLock);
+    const tiltDeg = lerp(smT[f], 0.0, mLock) + pumpT[f] * (1 - mLock);
 
     cameraFrames.push({
       f,
@@ -393,7 +458,7 @@ function buildSmoothRetargetCamera(numFrames, schedule, puzzle, flipped, kicks) 
       fx: Number(fx.toFixed(5)),
       fy: Number(fy.toFixed(5)),
       score: 1.0,
-      src: 'retarget_procedural_v2',
+      src: 'retarget_procedural_v3',
     });
   }
   return cameraFrames;
@@ -461,8 +526,8 @@ function buildRetargetLightingFrames(numFrames, cameraFrames, spotTargets, flash
         if (s) {
           const fx = (xs[rx] - flash.sx) * 1.4;
           const fy = (ys[ry] - flash.sy) * (H > W ? 2.1 : 1.4);
-          const sv = flash.peak * Math.exp(-(fx * fx + fy * fy) / 0.30) * outroMul;
-          s.push(Number(clamp(sv, 0, 0.24).toFixed(3)));
+          const sv = flash.peak * Math.exp(-(fx * fx + fy * fy) / 0.34) * outroMul;
+          s.push(Number(clamp(sv, 0, 0.45).toFixed(3)));
         }
       }
     }
@@ -593,6 +658,25 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
 
   const toppleStart = snapNearest(mateF + 9, kicks.filter((k) => k > mateF + 4));
   const finStartF = finSlots[0]?.fS ?? 392;
+  const pumpBeats = fxPackName === 'electric_cinema'
+    ? [0, 17, 35, 53].map((d) => dropF + d).filter((bf) => bf <= finStartF - 12)
+    : [];
+  const beatPumpWindows = fxPackName === 'electric_cinema' ? [
+    ...(pumpBeats.length > 0 ? [{
+      label: 'brilliant_pump',
+      fStart: Math.max(windupFS, dropF - 7),
+      fEnd: Math.min(finStartF - 1, pumpBeats[pumpBeats.length - 1] + 12),
+      minDz: 0.22,
+      minDt: 4.0,
+    }] : []),
+    {
+      label: 'mate_slam',
+      fStart: Math.max(finStartF, mateF - 2),
+      fEnd: Math.min(outroStart - 1, mateF + 8),
+      minDz: 0.18,
+      minDt: 3.0,
+    },
+  ] : [];
 
   const fenByFrame = {};
   const squareFxFrames = {};
@@ -830,12 +914,13 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
       type: 'giantWindup', tStart: fToT(windupFS), tEnd: fToT(dropF),
       from: br.from, to: br.to, piece: br.piece, color: br.color, corridorSquares: corr, fen: br.fenBefore,
     });
+    const brBeats = pumpBeats.length > 0 ? pumpBeats : [dropF];
     events.push({
       type: 'brilliantDrop', t: fToT(dropF), tEnd: fToT(finStartF),
       san: br.san, from: br.from, to: br.to, piece: br.piece, color: br.color,
       captured: br.captured || null, inCheck: Boolean(br.inCheck), kingInCheckSq: br.kingInCheckSq || null,
       corridorSquares: corr, fenBefore: br.fenBefore, fenAfter: br.fenAfter,
-      pulseBeats: [335, 357, 375].map(fToT),
+      pulseBeats: brBeats.slice(1).map(fToT),
     });
     cues.push({ t: fToT(dropF), label: `brilliant_${br.san}` });
 
@@ -857,7 +942,9 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
     }
     fxCharges.push({ fStart: windupFS + 2, fEnd: dropF - 4, points: chargePts, color: '#00F0FF' });
     spotTargets.push({ fStart: windupFS + 2, fEnd: dropF - 2, points: chargePts });
-    flashFrames.push({ f: dropF, dur: 3, x: pBr1.x, y: pBr1.y, peak: 0.14 });
+    brBeats.forEach((bf, bi) => {
+      flashFrames.push({ f: bf, dur: 4, x: pBr1.x, y: pBr1.y, peak: bi === 0 ? 0.42 : 0.34 });
+    });
 
     // Smooth landing settle f322..f327
     for (let f = dropF; f < dropF + 5; f++) {
@@ -883,13 +970,20 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
       color: '#00F0FF', colorA: 'rgba(255,255,255,0.82)', colorB: 'rgba(0,224,255,0.48)',
       maxR: 265, starR: 340, lineW: 10, alpha: 0.72,
     });
-    // Beat-pulse ring right on kick f357 so hold stays electric!
-    fxImpacts.push({ f: 357, dur: 12, sq: br.to, color: '#00E5FF', maxR: 215, lineW: 7 });
+    // Beat-pump cyan ripples on Beats 1..3 so every kick pops!
+    brBeats.slice(1).forEach((bf) => {
+      fxImpacts.push({ f: bf, dur: 11, sq: br.to, color: '#00E5FF', maxR: 235, lineW: 8 });
+    });
     fxAuras.push({ fStart: windupFS + 10, fEnd: dropF - 1, from: br.from, to: br.to, color: '#00F0FF', radiusTile: 0.54, alpha: 0.88 });
     fxAuras.push({ fStart: dropF, fEnd: finStartF - 2, sq: br.to, color: '#00F0FF', radiusTile: 0.48, alpha: 0.84 });
     fxBolts.push({ fStart: dropF - 1, fEnd: dropF + 14, from: 'SKY', to: br.to, color: '#00F0FF', seed: 19, segments: 15, jitterTile: 0.48 });
+    if (brBeats.length >= 3) {
+      fxBolts.push({ fStart: brBeats[2], fEnd: brBeats[2] + 9, from: 'SKY', to: br.to, color: '#00E5FF', seed: 53, segments: 13, jitterTile: 0.40 });
+    }
     fxSlashes.push({ fStart: dropF - 1, fEnd: dropF + 11, sq: br.to, color: '#00F0FF', angleDeg: -42, spanTile: 2.0, width: 17 });
-    fxRgbPulses.push({ f: dropF, dur: 7, shiftPx: 12 });
+    brBeats.forEach((bf, bi) => {
+      fxRgbPulses.push({ f: bf, dur: bi === 0 ? 6 : 5, shiftPx: bi === 0 ? 16 : 13 });
+    });
   }
 
   // --- 5. Post-Drop Finish Moves (EXACT collision VFX + coil/leap mate + smother cage) ---
@@ -998,7 +1092,7 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
     }
 
     if (isMate) {
-      flashFrames.push({ f: fE, dur: 3, x: p1.x, y: p1.y, peak: 0.14 });
+      flashFrames.push({ f: fE, dur: 4, x: p1.x, y: p1.y, peak: 0.36 });
       for (let f = fE; f < fE + 5; f++) {
         const sp = (f - fE) / 5;
         addHide(f, fm.to);
@@ -1016,7 +1110,7 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
         color: '#FFD84A', colorA: 'rgba(255,248,200,0.88)', colorB: 'rgba(62,245,155,0.48)',
         maxR: 280, starR: 360, lineW: 10, alpha: 0.76,
       });
-      fxRgbPulses.push({ f: fE, dur: 8, shiftPx: 14 });
+      fxRgbPulses.push({ f: fE, dur: 7, shiftPx: 16 });
 
       if (fm.kingInCheckSq) {
         const kSq = fm.kingInCheckSq;
@@ -1065,7 +1159,7 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
   const cameraFrames = buildSmoothRetargetCamera(numFrames, {
     preSlots, srcPreMvs, missFS, missFE, miss, windupFS, dropF, br, evalWindup,
     finSlots, srcFinMvs, coilFS, mateF, outroStart,
-  }, puzzle, flipped, kicks);
+  }, puzzle, flipped, kicks, fxPackName === 'electric_cinema' ? pumpBeats : []);
 
   const lightingFrames = buildRetargetLightingFrames(numFrames, cameraFrames, spotTargets, flashFrames, outroStart, W, H);
 
@@ -1082,13 +1176,24 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
     };
   }
 
-  // Ultra-crisp directional micro-slam blur strictly on dropF and mateF (<=16px, tearAmp=0)
-  const blurFrames = fxPackName === 'electric_cinema' ? {
-    [String(dropF)]: { lengthPx: 16, angleDeg: 14, tearAmp: 0 },
-    [String(dropF + 1)]: { lengthPx: 8, angleDeg: 14, tearAmp: 0 },
-    [String(mateF)]: { lengthPx: 16, angleDeg: -28, tearAmp: 0 },
-    [String(mateF + 1)]: { lengthPx: 8, angleDeg: -28, tearAmp: 0 },
-  } : {};
+  // Velocity-edit directional slam blur strictly on beat-pump kicks & checkmate (tearAmp=0)
+  const blurFrames = {};
+  if (fxPackName === 'electric_cinema') {
+    pumpBeats.forEach((bf, bi) => {
+      const ang = bi % 2 === 0 ? 14 : 166;
+      const lens = bi === 0 ? [110, 74, 42, 20, 9] : [92, 62, 42, 20, 9];
+      lens.forEach((len, d) => {
+        if (bf + d < outroStart) {
+          blurFrames[String(bf + d)] = { lengthPx: len, angleDeg: ang, tearAmp: 0 };
+        }
+      });
+    });
+    [78, 46, 22, 9].forEach((len, d) => {
+      if (mateF + d < outroStart) {
+        blurFrames[String(mateF + d)] = { lengthPx: len, angleDeg: -28, tearAmp: 0 };
+      }
+    });
+  }
 
   let fxPack = null;
   if (fxPackName === 'electric_cinema') {
@@ -1097,7 +1202,8 @@ export function buildRetargetExactClonePayload(puzzle, tel, fps, fxPackName = 'n
     fxPack = {
       preset: 'electric_cinema',
       phases: { missStart: missFS, windupStart: windupFS, dropFrame: dropF, finishStart: finStartF, mateFrame: mateF, outroStart },
-      beatPulses: [dropF, 335, 357, 375, finStartF, mateF, toppleStart],
+      beatPulses: [...pumpBeats, finStartF, mateF, toppleStart],
+      beatPumpWindows,
       windup: br ? {
         fStart: windupFS, fEnd: dropF, from: br.from, to: br.to,
         corridorSquares: br.corridorSquares || [br.from, br.to], color: '#00F0FF',
