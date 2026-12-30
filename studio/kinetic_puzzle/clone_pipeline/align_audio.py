@@ -173,12 +173,18 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
 
     drop_t = None
     mate_t = None
+    cap_impacts = []
+    fx_preset = ((script.get("exactClone") or {}).get("fxPack") or {}).get("preset")
+    land_frac = 0.96 if fx_preset == "electric_cinema" else 0.85
+
     for ev in script.get("events", []):
         etype = ev.get("type")
         if etype == "move":
-            t_land = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0)) * 0.85
+            t_land = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0)) * land_frac
             if ev.get("captured"):
                 add_sfx("wood_capture.wav", t_land, -10.5, f"cap_{ev.get('san', '')}")
+                if not ev.get("isCheckmate") and ev.get("phase") == "finish":
+                    cap_impacts.append(t_land)
             else:
                 add_sfx("wood_move.wav", t_land, -12.5, f"move_{ev.get('san', '')}")
             if ev.get("inCheck") and not ev.get("isCheckmate"):
@@ -190,7 +196,7 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
             if ev.get("isCheckmate"):
                 mate_t = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0))
         elif etype == "miss":
-            t_land = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0)) * 0.85
+            t_land = float(ev.get("t", 0.0)) + float(ev.get("tMoveDur", 0.0)) * land_frac
             add_sfx("wood_move.wav", t_land, -12.0, f"miss_{ev.get('san', '')}")
             if ev.get("inCheck"):
                 add_sfx("check_sting.wav", t_land, -13.0, f"miss_chk_{ev.get('san', '')}")
@@ -203,17 +209,44 @@ def mix_sfx_into(clip: np.ndarray, sr: int, script_path: str):
         elif etype == "kingTopple":
             add_sfx("king_topple.wav", float(ev.get("tStart", 0.0)), -13.5, "king_topple")
 
-    fx_preset = ((script.get("exactClone") or {}).get("fxPack") or {}).get("preset")
     if fx_preset == "electric_cinema":
         if drop_t is not None:
-            add_sfx("riser_850ms.wav", max(0.0, drop_t - 0.85), -16.0, "fx_drop_riser")
+            add_sfx("riser_850ms.wav", max(0.0, drop_t - 0.85), -15.5, "fx_drop_riser")
             add_sfx("lightning_strike.wav", drop_t, -12.5, "fx_drop_lightning")
+        for idx, ct in enumerate(cap_impacts):
+            add_sfx("katana_slash.wav", ct, -15.0, f"fx_cap_slash_{idx}")
         if mate_t is not None:
-            add_sfx("katana_slash.wav", max(0.0, mate_t - 0.45), -14.5, "fx_mate_slash")
-            add_sfx("glass_shatter.wav", mate_t, -13.0, "fx_mate_shatter")
-            add_sfx("lightning_strike.wav", mate_t, -14.0, "fx_mate_lightning")
+            add_sfx("riser_850ms.wav", max(0.0, mate_t - 0.85), -16.0, "fx_mate_riser")
+            add_sfx("katana_slash.wav", max(0.0, mate_t - 0.10), -14.0, "fx_mate_slash")
+            add_sfx("glass_shatter.wav", mate_t, -12.5, "fx_mate_shatter")
+            add_sfx("lightning_strike.wav", mate_t, -13.5, "fx_mate_lightning")
 
     return events_placed
+
+
+def extract_kick_peaks(clip_mono: np.ndarray, sr: int = 48000, fps: float = 30.0):
+    """Detect frame-exact sub-bass kick peaks (35-140Hz) and strongest drop frame."""
+    sos_kick = butter(4, [35.0, 140.0], btype="bandpass", fs=sr, output="sos")
+    kick = sosfiltfilt(sos_kick, clip_mono)
+    hop = max(1, int(round(sr / fps)))
+    n_f = len(clip_mono) // hop
+    if n_f < 6:
+        return [], 322
+    kick_rms = np.array([float(np.sqrt(np.mean(kick[i * hop:(i + 1) * hop] ** 2))) for i in range(n_f)])
+    kick_rise = np.maximum(0.0, np.diff(kick_rms, prepend=kick_rms[0]))
+    peaks = []
+    for f in range(2, n_f - 2):
+        if kick_rise[f] > 0.035 and kick_rise[f] == float(np.max(kick_rise[f - 2:f + 3])):
+            if not peaks or f - peaks[-1] >= 8:
+                peaks.append(int(f))
+    # Strongest kick rise inside expected Batida drop window [295..340]
+    drop_candidates = [f for f in range(min(295, n_f - 1), min(341, n_f))]
+    if drop_candidates:
+        best_f = max(drop_candidates, key=lambda f: float(kick_rise[f]))
+        drop_frame = int(best_f) if float(kick_rise[best_f]) > 0.08 else 322
+    else:
+        drop_frame = 322
+    return peaks, drop_frame
 
 
 def main():
@@ -263,8 +296,22 @@ def main():
         fo_curve = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, fo_n)))[:, None]
         clip[-fo_n:] *= fo_curve
 
+    # Compute kick peaks on pure music clip BEFORE SFX mixing
+    raw_mono = clip.mean(axis=1)
+    kick_frames, drop_frame = extract_kick_peaks(raw_mono, sr=sr, fps=args.fps)
+
     # Layer clean studio chess SFX if requested
     sfx_events = []
+    drop_sec = args.drop_sec
+    if args.script and os.path.exists(args.script):
+        try:
+            with open(args.script, "r", encoding="utf-8") as sfp:
+                sc_meta = json.load(sfp)
+            sc_drop = (sc_meta.get("music") or {}).get("dropTime")
+            if sc_drop is not None and args.drop_sec == 10.6667:
+                drop_sec = float(sc_drop)
+        except Exception:
+            pass
     if args.script and not args.no_sfx:
         sfx_events = mix_sfx_into(clip, sr, args.script)
 
@@ -295,10 +342,10 @@ def main():
 
         # Raw drop contrast (RMS + 35-110Hz sub-bass)
         mono = out.mean(axis=1)
-        pre_i0 = max(0, int(round((args.drop_sec - 2.5) * sr)))
-        pre_i1 = max(pre_i0 + 1, int(round((args.drop_sec - 0.10) * sr)))
-        post_i0 = max(0, int(round(args.drop_sec * sr)))
-        post_i1 = min(len(mono), int(round((args.drop_sec + 2.0) * sr)))
+        pre_i0 = max(0, int(round((drop_sec - 2.5) * sr)))
+        pre_i1 = max(pre_i0 + 1, int(round((drop_sec - 0.10) * sr)))
+        post_i0 = max(0, int(round(drop_sec * sr)))
+        post_i1 = min(len(mono), int(round((drop_sec + 2.0) * sr)))
         pre_rms = float(np.sqrt(np.mean(mono[pre_i0:pre_i1] ** 2)))
         post_rms = float(np.sqrt(np.mean(mono[post_i0:post_i1] ** 2)))
         rms_ratio = post_rms / max(1e-9, pre_rms)
@@ -318,7 +365,9 @@ def main():
             "sample_rate": sr,
             "fps": args.fps,
             "num_frames": args.num_frames,
-            "drop_sec": args.drop_sec,
+            "drop_sec": round(drop_sec, 4),
+            "drop_frame": int(drop_frame),
+            "kick_frames": kick_frames,
             "flat_dynamics": True,
             "lufs_raw": round(lufs_raw, 2) if lufs_raw is not None else None,
             "tp_raw_db": round(tp_raw, 2) if tp_raw is not None else None,
@@ -338,8 +387,8 @@ def main():
         print(
             f"[align_audio] Wrote {args.out_wav} ({meta['dur_sec']:.4f}s, start={start_sec:.6f}s, {wncc_str}) | "
             f"out={meta['lufs_out']} LUFS (TP={meta['tp_out_db']} dBTP) | "
-            f"drop@{args.drop_sec:.4f}s rms_ratio={rms_ratio:.3f} sub_bass_ratio={sub_bass_ratio:.2f}x | "
-            f"sfx={len(sfx_events)}"
+            f"drop@{drop_sec:.4f}s(peak=f{drop_frame}) rms_ratio={rms_ratio:.3f} sub_bass_ratio={sub_bass_ratio:.2f}x | "
+            f"kicks={len(kick_frames)} sfx={len(sfx_events)}"
         )
     finally:
         if os.path.exists(tmp_norm):

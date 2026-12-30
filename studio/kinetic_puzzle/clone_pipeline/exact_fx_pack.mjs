@@ -21,6 +21,11 @@ import {
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, u) => a + (b - a) * u;
 const easeOutCubic = (p) => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+const asymSmoothstep = (p, pow = 1.35) => {
+  const x = clamp(p, 0, 1);
+  const q = 1 - Math.pow(1 - x, pow);
+  return q * q * (3 - 2 * q);
+};
 
 function projectBoardToScreen(bx, by, W, H, cam, TILE) {
   const camRotRad = ((cam?.tiltDeg || 0) * Math.PI) / 180;
@@ -36,45 +41,132 @@ function projectBoardToScreen(bx, by, W, H, cam, TILE) {
 }
 
 /**
+ * Inward-streaking particle vortex + compressing magnetic rings for anticipation/coil charge-ups.
+ */
+function drawChargeVortex(ctx, cx, cy, TILE, prog, t, color = '#00F0FF') {
+  const p = clamp(prog, 0, 1);
+  const fadeIn = clamp(p * 4.5, 0, 1);
+  const fadeOut = p > 0.90 ? clamp((1 - p) / 0.10, 0, 1) : 1.0;
+  const env = fadeIn * fadeOut;
+  if (env <= 0.01) return;
+
+  ctx.save();
+  // Ambient charge core glow
+  const rGlow = TILE * (0.95 + 1.15 * p);
+  const gCore = ctx.createRadialGradient(cx, cy, TILE * 0.08, cx, cy, rGlow);
+  gCore.addColorStop(0, color);
+  gCore.addColorStop(0.35, color === '#FFD84A' ? 'rgba(255, 200, 50, 0.36)' : 'rgba(0, 224, 255, 0.38)');
+  gCore.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.globalAlpha = (0.34 + 0.42 * p) * env;
+  ctx.fillStyle = gCore;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rGlow, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 16 deterministic inward-streaking energy particles accelerating into (cx, cy)
+  const N = 16;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < N; i++) {
+    const baseAng = (i / N) * Math.PI * 2 + p * 2.2 + t * (i % 2 === 0 ? 1.8 : -1.4);
+    const cyc = (t * (1.7 + 0.9 * p) + i * 0.37) % 1;
+    const rHead = lerp(2.35 * TILE, 0.20 * TILE, Math.pow(cyc, 1.35));
+    const rTail = Math.min(2.55 * TILE, rHead + TILE * (0.32 + 0.34 * p));
+    const pAlpha = Math.sin(cyc * Math.PI) * (0.55 + 0.45 * p) * env;
+    if (pAlpha <= 0.02) continue;
+
+    const x0 = cx + Math.cos(baseAng) * rTail;
+    const y0 = cy + Math.sin(baseAng) * rTail;
+    const x1 = cx + Math.cos(baseAng) * rHead;
+    const y1 = cy + Math.sin(baseAng) * rHead;
+
+    ctx.strokeStyle = i % 3 === 0 ? '#FFFFFF' : color;
+    ctx.globalAlpha = pAlpha * 0.85;
+    ctx.lineWidth = (2.2 + 2.6 * p) * (0.65 + 0.35 * cyc);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = pAlpha;
+    ctx.beginPath();
+    ctx.arc(x1, y1, 2.8 + 2.0 * p, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2 counter-rotating dashed magnetic rings compressing inward as charge completes
+  const rOuter = lerp(1.25 * TILE, 0.52 * TILE, Math.pow(p, 0.85));
+  const rInner = lerp(0.95 * TILE, 0.38 * TILE, Math.pow(p, 0.95));
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14 + 10 * p;
+  for (const [rad, dir, lw, col, dash] of [
+    [rOuter, 1, 3.6 + 2.2 * p, color, [20, 11]],
+    [rInner, -1.6, 2.4 + 1.4 * p, '#FFFFFF', [12, 10]],
+  ]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(dir * (t * 4.0 + p * 3.8));
+    ctx.globalAlpha = (0.58 + 0.38 * p) * env;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(8, rad), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
  * 1. Phase-reactive studio glow & subtle cyber-grid/light shafts in 9:16 void bands.
  */
 export function drawFxVoidBackdrop(ctx, W, H, fi, t, fx) {
   if (!fx) return;
-  const pulses = fx.beatPulses || [320, 338, 355, 373, 390, 555];
+  const ph = fx.phases || {};
+  const missS = ph.missStart ?? 149;
+  const windupS = ph.windupStart ?? 284;
+  const finS = ph.finishStart ?? 392;
+  const mateF = ph.mateFrame ?? 488;
+  const pulses = fx.beatPulses || [322, 335, 357, 375, 392, mateF];
   let beatBoost = 0;
   for (const bp of pulses) {
     const d = fi - bp;
-    if (d >= 0 && d < 14) {
-      beatBoost = Math.max(beatBoost, Math.pow(1 - d / 14, 2.2));
+    if (d >= 0 && d < 12) {
+      beatBoost = Math.max(beatBoost, Math.pow(1 - d / 12, 2.0));
     }
   }
 
   let cInner = 'rgba(40, 95, 165, 0.16)';
   let cAccent = 'rgba(65, 140, 255, 0.10)';
   let gridCol = 'rgba(110, 175, 255, 0.08)';
-  if (fi >= 160 && fi < 286) {
+  let shaftCol = '#26e2ff';
+  if (fi >= missS && fi < windupS) {
     const p = 0.72 + 0.28 * Math.sin(t * 7.5);
     cInner = `rgba(220, 48, 68, ${(0.20 * p).toFixed(3)})`;
     cAccent = `rgba(255, 65, 85, ${(0.11 * p).toFixed(3)})`;
     gridCol = `rgba(255, 82, 102, ${(0.085 * p).toFixed(3)})`;
-  } else if (fi >= 286 && fi < 410) {
-    const a = clamp(0.24 + 0.18 * beatBoost, 0.18, 0.44);
+    shaftCol = '#ff4058';
+  } else if (fi >= windupS && fi < finS) {
+    const a = clamp(0.24 + 0.16 * beatBoost, 0.18, 0.42);
     cInner = `rgba(0, 224, 255, ${a.toFixed(3)})`;
     cAccent = `rgba(0, 175, 255, ${(0.12 + 0.10 * beatBoost).toFixed(3)})`;
     gridCol = `rgba(0, 232, 255, ${(0.085 + 0.06 * beatBoost).toFixed(3)})`;
-  } else if (fi >= 410 && fi < 555) {
+    shaftCol = '#26e2ff';
+  } else if (fi >= finS && fi < mateF) {
     cInner = `rgba(54, 235, 130, ${(0.22 + 0.10 * beatBoost).toFixed(3)})`;
     cAccent = 'rgba(0, 215, 195, 0.12)';
     gridCol = 'rgba(72, 240, 155, 0.085)';
-  } else if (fi >= 555) {
-    const a = clamp(0.26 + 0.18 * beatBoost, 0.20, 0.45);
+    shaftCol = '#4df59d';
+  } else if (fi >= mateF) {
+    const a = clamp(0.26 + 0.16 * beatBoost, 0.20, 0.44);
     cInner = `rgba(54, 235, 130, ${a.toFixed(3)})`;
     cAccent = `rgba(255, 214, 72, ${(0.14 + 0.12 * beatBoost).toFixed(3)})`;
     gridCol = `rgba(120, 245, 175, ${(0.09 + 0.05 * beatBoost).toFixed(3)})`;
+    shaftCol = '#ffd84a';
   }
 
   ctx.save();
-  // Ambient phase glow centered around top & bottom void bands
   const rMain = Math.max(W, H) * 0.62;
   const gCenter = ctx.createRadialGradient(W * 0.5, H * 0.5, rMain * 0.14, W * 0.5, H * 0.5, rMain);
   gCenter.addColorStop(0, cInner);
@@ -83,7 +175,6 @@ export function drawFxVoidBackdrop(ctx, W, H, fi, t, fx) {
   ctx.fillStyle = gCenter;
   ctx.fillRect(0, 0, W, H);
 
-  // Fine cyber-grid & diagonal light shafts strictly inside top/bottom 9:16 void bands
   if (H > W * 1.15) {
     const topH = Math.round(H * 0.24);
     const botY = Math.round(H * 0.76);
@@ -109,13 +200,12 @@ export function drawFxVoidBackdrop(ctx, W, H, fi, t, fx) {
       }
       ctx.stroke();
 
-      // Diagonal light shafts (subtle <= 0.10 alpha)
       ctx.globalAlpha = 0.085 + 0.05 * beatBoost;
       for (let i = 0; i < 3; i++) {
         const sx = W * (0.18 + i * 0.32) + Math.sin(t * 1.1 + i * 2.1) * 40;
         const sg = ctx.createLinearGradient(sx, y0, sx + 120, y0 + h);
         sg.addColorStop(0, 'rgba(255,255,255,0)');
-        sg.addColorStop(0.5, fi >= 160 && fi < 286 ? '#ff4058' : fi >= 410 ? '#4df59d' : '#26e2ff');
+        sg.addColorStop(0.5, shaftCol);
         sg.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = sg;
         ctx.beginPath();
@@ -127,7 +217,6 @@ export function drawFxVoidBackdrop(ctx, W, H, fi, t, fx) {
         ctx.fill();
       }
 
-      // Soft vertical fade into board edge
       const vg = ctx.createLinearGradient(0, isTop ? y0 : y0 + h, 0, isTop ? y0 + h : y0);
       vg.addColorStop(0, 'rgba(0,0,0,0)');
       vg.addColorStop(1, 'rgba(0,0,0,0.45)');
@@ -178,26 +267,86 @@ export function drawFxBoardUnderPieces(ctx, TILE, fi, t, fx, sqToBoardXY) {
     });
   }
 
-  // B. Piece Motion Comet Trails (straight or parabolic arc for Knights)
+  // A2. Anticipation / Coil Charge Vortexes (tracks square or precomputed path)
+  for (const ch of fx.charges || []) {
+    if (fi < ch.fStart || fi > ch.fEnd) continue;
+    const prog = (fi - ch.fStart) / Math.max(1, ch.fEnd - ch.fStart);
+    let cx, cy;
+    if (Array.isArray(ch.points) && ch.points.length > 0) {
+      const idx = clamp(fi - ch.fStart, 0, ch.points.length - 1);
+      cx = ch.points[idx][0] * TILE;
+      cy = ch.points[idx][1] * TILE;
+    } else if (ch.from && ch.to && ch.from !== ch.to) {
+      const p0 = sqToBoardXY(ch.from);
+      const p1 = sqToBoardXY(ch.to);
+      const u = asymSmoothstep(prog, 1.35);
+      cx = lerp(p0.cx, p1.cx, u);
+      cy = lerp(p0.cy, p1.cy, u);
+    } else {
+      const sp = sqToBoardXY(ch.sq || ch.from);
+      cx = sp.cx;
+      cy = sp.cy;
+    }
+    drawChargeVortex(ctx, cx, cy, TILE, prog, t, ch.color || '#00F0FF');
+  }
+
+  // A3. Pulsing Cage Corner Brackets around trapped/smothered squares
+  for (const cg of fx.cageSquares || []) {
+    if (fi < cg.fStart || fi > cg.fEnd) continue;
+    const fadeIn = clamp((fi - cg.fStart + 1) / 5, 0, 1);
+    const fadeOut = clamp((cg.fEnd - fi + 1) / 6, 0, 1);
+    const pulse = 0.72 + 0.28 * Math.sin(t * 14);
+    const sp = sqToBoardXY(cg.sq);
+    const pad = TILE * 0.08;
+    const x0 = sp.bx * TILE + pad;
+    const y0 = sp.by * TILE + pad;
+    const x1 = (sp.bx + 1) * TILE - pad;
+    const y1 = (sp.by + 1) * TILE - pad;
+    const arm = TILE * 0.24;
+    ctx.save();
+    ctx.globalAlpha = Math.min(fadeIn, fadeOut) * 0.88 * pulse;
+    ctx.strokeStyle = cg.color || '#FF4058';
+    ctx.shadowColor = cg.color || '#FF4058';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + arm); ctx.lineTo(x0, y0); ctx.lineTo(x0 + arm, y0);
+    ctx.moveTo(x1 - arm, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + arm);
+    ctx.moveTo(x0, y1 - arm); ctx.lineTo(x0, y1); ctx.lineTo(x0 + arm, y1);
+    ctx.moveTo(x1 - arm, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - arm);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // B. Piece Motion Comet Trails (matches asymSmoothstep / parabolic Knight arc)
   for (const tr of fx.trails || []) {
     if (fi < tr.fStart || fi > tr.fEnd) continue;
     const rawP = clamp((fi - tr.fStart) / Math.max(1, tr.fEnd - tr.fStart), 0, 1);
-    const p = tr.ease === 'pow' ? Math.pow(rawP, 1.65) : easeOutCubic(rawP);
+    const p = tr.ease === 'pow'
+      ? Math.pow(rawP, 1.55)
+      : tr.ease === 'asym'
+        ? asymSmoothstep(rawP, tr.pow || 1.35)
+        : easeOutCubic(rawP);
     const p0 = sqToBoardXY(tr.from);
     const p1 = sqToBoardXY(tr.to);
     const color = tr.color || '#00E5FF';
     if (tr.isArc) {
-      const mx = (p0.cx + p1.cx) * 0.5;
-      const my = (p0.cy + p1.cy) * 0.5 - TILE * 0.55;
-      const steps = 14;
-      const tTail = Math.max(0, p - 0.58);
+      const steps = 16;
+      const tTail = Math.max(0, rawP - 0.50);
+      const liftTile = tr.liftTile ?? 0.30;
       ctx.save();
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
-        const u = lerp(tTail, p, i / steps);
-        const omt = 1 - u;
-        const x = omt * omt * p0.cx + 2 * omt * u * mx + u * u * p1.cx;
-        const y = omt * omt * p0.cy + 2 * omt * u * my + u * u * p1.cy;
+        const rp = lerp(tTail, rawP, i / steps);
+        const u = tr.ease === 'pow'
+          ? Math.pow(rp, 1.55)
+          : tr.ease === 'asym'
+            ? asymSmoothstep(rp, tr.pow || 1.35)
+            : easeOutCubic(rp);
+        const arc = Math.pow(Math.sin(Math.PI * rp), 2);
+        const x = lerp(p0.cx, p1.cx, u);
+        const y = lerp(p0.cy, p1.cy, u) - liftTile * TILE * arc;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -206,17 +355,17 @@ export function drawFxBoardUnderPieces(ctx, TILE, fi, t, fx, sqToBoardXY) {
       grad.addColorStop(0.55, color);
       grad.addColorStop(1, '#FFFFFF');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = tr.width || 18;
+      ctx.lineWidth = tr.width || 16;
       ctx.lineCap = 'round';
       ctx.shadowColor = color;
-      ctx.shadowBlur = 18;
-      ctx.globalAlpha = 0.88 * (1 - Math.max(0, rawP - 0.85) / 0.15);
+      ctx.shadowBlur = 14;
+      ctx.globalAlpha = 0.80 * (1 - Math.max(0, rawP - 0.82) / 0.18);
       ctx.stroke();
       ctx.restore();
     } else {
       ctx.save();
-      ctx.globalAlpha = 0.86 * (1 - Math.max(0, rawP - 0.85) / 0.15);
-      drawMotionTrail(ctx, p0.cx, p0.cy, p1.cx, p1.cy, p, color, { width: tr.width || 20 });
+      ctx.globalAlpha = 0.82 * (1 - Math.max(0, rawP - 0.82) / 0.18);
+      drawMotionTrail(ctx, p0.cx, p0.cy, p1.cx, p1.cy, p, color, { width: tr.width || 18 });
       ctx.restore();
     }
   }
@@ -269,21 +418,21 @@ export function drawFxBoardUnderPieces(ctx, TILE, fi, t, fx, sqToBoardXY) {
     drawRippleRing(ctx, p1.cx, p1.cy, rp, TILE * 1.45, '#00E5FF', 7);
   }
 
-  // E. Impact Shockwave Ripples & Comic Starburst Rays
+  // E. Crisp Short-Lived Impact Shockwave Ripples & Sleek Starburst Rays
   for (const imp of fx.impacts || []) {
     if (fi < imp.f || fi >= imp.f + imp.dur) continue;
     const prog = (fi - imp.f) / Math.max(1, imp.dur);
     const sp = sqToBoardXY(imp.sq);
     if (imp.starburst) {
       drawStarburstRays(ctx, sp.cx, sp.cy, prog, {
-        rays: imp.rays || 24,
-        maxR: imp.starR || TILE * 3.1,
-        colorA: imp.colorA || 'rgba(255, 255, 255, 0.90)',
-        colorB: imp.colorB || 'rgba(0, 230, 255, 0.55)',
-        alpha: imp.alpha ?? 0.88,
+        rays: imp.rays || 18,
+        maxR: imp.starR || TILE * 2.4,
+        colorA: imp.colorA || 'rgba(255, 255, 255, 0.78)',
+        colorB: imp.colorB || 'rgba(0, 230, 255, 0.46)',
+        alpha: imp.alpha ?? 0.72,
       });
     }
-    drawRippleRing(ctx, sp.cx, sp.cy, prog, imp.maxR || TILE * 1.85, imp.color || '#00F0FF', imp.lineW || 9);
+    drawRippleRing(ctx, sp.cx, sp.cy, prog, imp.maxR || TILE * 1.75, imp.color || '#00F0FF', imp.lineW || 8);
   }
 }
 
@@ -422,14 +571,18 @@ export function drawFxScreenPost(ctx, W, H, fi, t, fx, cam, BOARD_SIZE, TILE, sq
     break;
   }
 
-  // B. Checkmate Glass Shatter Web radiating from checkmated King
+  // B. Checkmate Glass Shatter Web radiating from checkmated King (dark shadow outline for light squares)
   const sh = fx.shatter;
   if (sh && fi >= sh.fStart && fi <= sh.fEnd) {
     const prog = clamp((fi - sh.fStart) / Math.max(1, sh.fEnd - sh.fStart), 0, 1);
     const kPt = sqToBoardXY(sh.sq);
     const scr = projectBoardToScreen(kPt.bx + 0.5, kPt.by + 0.5, W, H, cam, TILE);
     ctx.save();
-    ctx.globalAlpha = 0.82;
+    ctx.shadowColor = 'rgba(10, 12, 22, 0.72)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    ctx.globalAlpha = 0.90;
     drawGlassShatter(ctx, W, H, prog, scr.x, scr.y, sh.seed || 19, {
       rays: sh.rays || 18,
       rings: sh.rings || 3,
@@ -438,9 +591,18 @@ export function drawFxScreenPost(ctx, W, H, fi, t, fx, cam, BOARD_SIZE, TILE, sq
     ctx.restore();
   }
 
-  // C. Subtle neon glow halo behind top/bottom accent bars post-drop
-  if (fi >= 320 && fi < 589) {
-    const col = fi >= 410 ? 'rgba(56, 238, 138, 0.35)' : 'rgba(0, 226, 255, 0.38)';
+  // C. Subtle neon glow halo behind top/bottom accent bars post-drop (dynamic phase bounds)
+  const ph = fx.phases || {};
+  const dropF = ph.dropFrame ?? 322;
+  const finS = ph.finishStart ?? 392;
+  const mateF = ph.mateFrame ?? 488;
+  const outroS = ph.outroStart ?? 534;
+  if (fi >= dropF && fi < outroS) {
+    const col = fi >= mateF
+      ? 'rgba(255, 214, 72, 0.36)'
+      : fi >= finS
+        ? 'rgba(56, 238, 138, 0.35)'
+        : 'rgba(0, 226, 255, 0.38)';
     ctx.save();
     const gTop = ctx.createLinearGradient(0, 0, 0, 28);
     gTop.addColorStop(0, col);

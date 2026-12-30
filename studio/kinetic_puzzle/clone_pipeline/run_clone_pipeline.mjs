@@ -114,13 +114,18 @@ function main() {
   }
   run('node', buildArgs);
 
-  // Stage 1b: Re-master audio with studio chess SFX placed at exact event timestamps
+  // Stage 1b: Re-master audio with studio chess SFX placed at exact event timestamps & dynamic duration
   if (!args.noSfx) {
+    let targetFrames = 601;
+    try {
+      const sc = JSON.parse(fs.readFileSync(scriptJson, 'utf8'));
+      targetFrames = sc.meta?.numFrames || Math.max(1, Math.round((sc.meta?.duration || 20.0333) * (sc.meta?.fps || 30)));
+    } catch { /* fallback 601 */ }
     run('python3', [
       'studio/kinetic_puzzle/clone_pipeline/align_audio.py',
       '--master-audio', args.masterAudio,
       '--ref-audio', args.refAudio,
-      '--num-frames', '601',
+      '--num-frames', String(targetFrames),
       '--fps', '30',
       '--script', scriptJson,
       '--out-wav', audioWav,
