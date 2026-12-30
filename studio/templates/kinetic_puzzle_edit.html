@@ -984,90 +984,430 @@ import {
 
   function buildExactMistakeCanvases(mTrack) {
     const keyword = mTrack?.keyword || 'Mistake';
-    const cx = W * (mTrack?.cxFrac ?? 0.519);
-    const cy = H * (mTrack?.cyFrac ?? 0.493);
-    const boxW = W * (mTrack?.boxWFrac ?? 0.382);
-    const boxH = H * (mTrack?.boxHFrac ?? 0.117);
-    const yellowHex = mTrack?.yellowHex || '#d9d468';
+    const S = Math.min(W, H);
+    const kS = S / 1080.0;
+    const cx = W * (mTrack?.cxFrac ?? 0.5194);
+    const cy = H * (mTrack?.cyFrac ?? 0.4926);
+    const boxW = S * (mTrack?.boxWFrac ?? 0.3981);
+    const boxH = S * (mTrack?.boxHFrac ?? 0.1241);
+    const targetKwW = boxW * 0.888;
+    const yellowHex = mTrack?.yellowHex || '#fff638';
+    const isSingularAlpha = /^[a-z]+$/i.test(keyword) && !keyword.toLowerCase().endsWith('s');
 
+    // Deterministic seeded PRNG for paper creases & marker contours
+    const mulberry32 = (seed) => {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    };
+
+    const drawCrumpledPaper = (ctx, seed) => {
+      const rnd = mulberry32(seed * 9173 + 131);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      // Whisper-subtle faceted paper folds (keeps #FFFFFF tiles bright under multiply)
+      for (let k = 0; k < 5; k++) {
+        const ang = rnd() * Math.PI * 2;
+        const px = rnd() * W;
+        const py = rnd() * H;
+        const span = S * (0.28 + rnd() * 0.44);
+        const dx = Math.cos(ang) * span;
+        const dy = Math.sin(ang) * span;
+        const grad = ctx.createLinearGradient(px - dx, py - dy, px + dx, py + dy);
+        const aMid = 0.015 + rnd() * 0.017;
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.42, `rgba(196,193,186,${aMid.toFixed(3)})`);
+        grad.addColorStop(0.50, `rgba(176,173,165,${(aMid * 1.15).toFixed(3)})`);
+        grad.addColorStop(0.56, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+      // Subtle diagonal fold ridge lines
+      ctx.save();
+      for (let k = 0; k < 6; k++) {
+        const x0 = (rnd() - 0.15) * W * 1.3;
+        const y0 = (rnd() - 0.15) * H * 1.3;
+        const ang = (rnd() - 0.5) * Math.PI;
+        const len = S * (0.35 + rnd() * 0.65);
+        const x1 = x0 + Math.cos(ang) * len;
+        const y1 = y0 + Math.sin(ang) * len;
+        const alpha = 0.018 + rnd() * 0.018;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(
+          (x0 + x1) * 0.5 + (rnd() - 0.5) * 40 * kS,
+          (y0 + y1) * 0.5 + (rnd() - 0.5) * 40 * kS,
+          x1, y1
+        );
+        ctx.strokeStyle = `rgba(182,179,172,${alpha.toFixed(3)})`;
+        ctx.lineWidth = (1.5 + rnd() * 3.0) * kS;
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const mkCanvas = () => {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      return c;
+    };
+    const mkCv = mkCanvas();
+    const mkCtx = mkCv.getContext('2d');
+
+    const drawHighlighterMarker = (ctx, x0, y0, w, h, seed, hex) => {
+      const rnd = mulberry32(seed * 4219 + 77);
+      const skew = h * 0.095; // ~6 deg chisel tip
+      const topPts = [];
+      const botPts = [];
+      const segs = 12;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const waveT = (Math.sin(u * Math.PI * 2.7 + seed * 1.3) * 1.7 + (rnd() - 0.5) * 1.6) * kS;
+        const waveB = (Math.sin(u * Math.PI * 2.3 + seed * 2.1 + 1.2) * 1.8 + (rnd() - 0.5) * 1.6) * kS;
+        topPts.push([x0 + skew * 0.4 + u * w, y0 + waveT]);
+        botPts.push([x0 - skew * 0.4 + u * w, y0 + h + waveB]);
+      }
+
+      mkCtx.clearRect(0, 0, W, H);
+      mkCtx.save();
+      if ('filter' in mkCtx) mkCtx.filter = `blur(${(1.8 * kS).toFixed(2)}px)`;
+      mkCtx.beginPath();
+      mkCtx.moveTo(topPts[0][0], topPts[0][1]);
+      for (let i = 1; i < topPts.length; i++) mkCtx.lineTo(topPts[i][0], topPts[i][1]);
+      for (let i = botPts.length - 1; i >= 0; i--) mkCtx.lineTo(botPts[i][0], botPts[i][1]);
+      mkCtx.closePath();
+      mkCtx.fillStyle = hex;
+      mkCtx.globalAlpha = 0.74;
+      mkCtx.fill();
+      mkCtx.globalAlpha = 1.0;
+
+      // Subtle darker ink-pooling meniscus bands along top/bottom marker edges
+      mkCtx.clip();
+      const topMen = mkCtx.createLinearGradient(0, y0, 0, y0 + h * 0.22);
+      topMen.addColorStop(0, 'rgba(220,196,6,0.28)');
+      topMen.addColorStop(1, 'rgba(220,196,6,0)');
+      mkCtx.fillStyle = topMen;
+      mkCtx.fillRect(x0 - skew, y0 - 8 * kS, w + skew * 2, h * 0.26);
+
+      const botMen = mkCtx.createLinearGradient(0, y0 + h * 0.78, 0, y0 + h + 4 * kS);
+      botMen.addColorStop(0, 'rgba(220,196,6,0)');
+      botMen.addColorStop(1, 'rgba(220,196,6,0.28)');
+      mkCtx.fillStyle = botMen;
+      mkCtx.fillRect(x0 - skew, y0 + h * 0.74, w + skew * 2, h * 0.30);
+
+      // Faint fiber streaks inside the yellow body
+      for (let s = 0; s < 5; s++) {
+        const sy = y0 + h * (0.20 + rnd() * 0.60);
+        mkCtx.fillStyle = 'rgba(255,252,180,0.24)';
+        mkCtx.fillRect(x0 - skew, sy, w + skew * 2, (1.8 + rnd() * 3.0) * kS);
+      }
+      mkCtx.restore();
+
+      ctx.drawImage(mkCv, 0, 0);
+    };
+
+    // 10 distinct original-copy editorial / web / book layouts matching REF rhythm
     const templates = [
-      { l0: 'how confidence', pre: 'Show ', post: 's such', l2: 'negatively impact inv', l3: 'psychological facto', l4: 'and it can ruin', paper: '#efede7', serif: true },
-      { l0: 'Home / Tactics / Mind', pre: 'Common ', post: ' in Science', l2: 'to Avoid Them', l3: 'explores the frequent traps', l4: 'under pressure', paper: '#f2f0ea', serif: true },
-      { l0: 'Here / Home / Review', pre: 'Historical ', post: ' that', l2: 'explores a significant', l3: 'turning point in the line', l4: 'calculation', paper: '#f0eee8', serif: true },
-      { l0: 'Guide / Strategy / Notes', pre: 'Common ', post: 's', l2: 'can lead to', l3: 'reputation loss', l4: 'for many players', paper: '#f3f1ec', serif: false },
-      { l0: 'Events / Archive / Study', pre: 'Notable ', post: 's that', l2: 'se Mistakes provide', l3: 'king and foresight', l4: 'misjudgments', paper: '#eeece6', serif: true },
-      { l0: 'Review / Guides / Home', pre: 'ng the ', post: ' Acros', l2: 'explores a typical', l3: 'calculation blindspot', l4: 'in races', paper: '#f1efe9', serif: true },
-      { l0: 'Games / History / Chess', pre: 'ng the ', post: ' in His', l2: 'common Mistake', l3: 'and how to fix it', l4: 'before it costs', paper: '#f0eee8', serif: true },
-      { l0: 'Blog / Reports / Home', pre: 'Common ', post: ' in Sci', l2: 'to Avoid It', l3: 'explores the freq', l4: 'overconfidence error', paper: '#f2f0ea', serif: true },
+      {
+        // Page 0: Dense 6-line modern article (LocalInter bold)
+        kwFont: '"LocalInter", "Liberation Sans", sans-serif', kwWeight: 800,
+        bodyFont: '"LocalInter", "Liberation Sans", sans-serif', bodyWeight: 600,
+        tall: false, zoom: 1.0,
+        pre: 'how ', suffix: 's', post: ' such',
+        topLines: [
+          { txt: 'overconfidence in', dy: -168, sz: 0.78, wt: 700, a: 0.68, mode: 'center' },
+          { txt: 'tactical analysis', dy: -292, sz: 0.64, wt: 600, a: 0.32, mode: 'center' },
+        ],
+        botLines: [
+          { txt: 'negatively impact every', dy: 112, sz: 0.76, wt: 600, a: 0.70, mode: 'center' },
+          { txt: 'psychological decision', dy: 218, sz: 0.74, wt: 600, a: 0.56, mode: 'center' },
+          { txt: 'when timing and logic', dy: 324, sz: 0.72, wt: 500, a: 0.38, mode: 'center' },
+          { txt: 'collide under pressure', dy: 432, sz: 0.68, wt: 500, a: 0.26, mode: 'center' },
+        ],
+      },
+      {
+        // Page 1: Web guide breadcrumb + left-aligned 2-line H1
+        kwFont: '"Liberation Sans", "LocalInter", sans-serif', kwWeight: 700,
+        bodyFont: '"Liberation Sans", "LocalInter", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'Common ', suffix: 's', post: ' in Play',
+        topLines: [
+          { txt: 'Strategy / Guide / Home', dy: -305, sz: 0.56, wt: 400, a: 0.42, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'to Avoid Them', dy: 114, sz: 0.88, wt: 700, a: 0.80, mode: 'left' },
+          { txt: 'explores the frequent traps', dy: 310, sz: 0.66, wt: 400, a: 0.40, mode: 'left' },
+          { txt: 'that decide sharp endgames', dy: 420, sz: 0.64, wt: 400, a: 0.28, mode: 'left' },
+        ],
+      },
+      {
+        // Page 2: Tall condensed LocalOswald 186px highlighter!
+        kwFont: '"LocalOswald", sans-serif', kwWeight: 700,
+        bodyFont: '"LocalOswald", sans-serif', bodyWeight: 400,
+        tall: true, zoom: 1.0,
+        pre: 'Historical ', suffix: '', post: ' that',
+        topLines: [
+          { txt: 'Archive / Here / Home', dy: -355, sz: 0.46, wt: 400, a: 0.40, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'explores a significant turning', dy: 265, sz: 0.56, wt: 400, a: 0.44, mode: 'left' },
+          { txt: 'point across classic endgame play', dy: 410, sz: 0.52, wt: 400, a: 0.30, mode: 'left' },
+        ],
+      },
+      {
+        // Page 3: Airy minimalist article with clean right whitespace
+        kwFont: '"LocalInter", "Liberation Sans", sans-serif', kwWeight: 800,
+        bodyFont: '"LocalInter", "Liberation Sans", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'Common ', suffix: 's', post: '',
+        topLines: [],
+        botLines: [
+          { txt: 'can lead to', dy: 116, sz: 0.84, wt: 500, a: 0.78, mode: 'left' },
+          { txt: 'costly losses', dy: 245, sz: 0.72, wt: 400, a: 0.40, mode: 'left' },
+          { txt: 'for top players', dy: 375, sz: 0.68, wt: 400, a: 0.26, mode: 'left' },
+        ],
+      },
+      {
+        // Page 4: Dense 7-line classic serif book page (bold LocalInter keyword!)
+        kwFont: '"LocalInter", "Liberation Sans", sans-serif', kwWeight: 800,
+        bodyFont: '"Bitstream Charter", "Liberation Serif", Georgia, serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'notable ', suffix: 's', post: ' that',
+        topLines: [
+          { txt: 'Notable Endgames', dy: -504, sz: 0.68, wt: 700, a: 0.38, mode: 'left', fixedX: W * 0.14 },
+          { txt: 'Events', dy: -372, sz: 0.90, wt: 700, a: 0.46, mode: 'left', fixedX: W * 0.14 },
+          { txt: 'Throughout history, such', dy: -134, sz: 0.80, wt: 400, a: 0.74, mode: 'center' },
+        ],
+        botLines: [
+          { txt: 'These patterns provide', dy: 126, sz: 0.82, wt: 400, a: 0.72, mode: 'center' },
+          { txt: 'deep strategic foresight', dy: 250, sz: 0.80, wt: 400, a: 0.46, mode: 'center' },
+          { txt: 'beyond misjudgments', dy: 374, sz: 0.76, wt: 400, a: 0.36, mode: 'center' },
+          { txt: 'and hurried calculations', dy: 492, sz: 0.72, wt: 400, a: 0.26, mode: 'center' },
+        ],
+      },
+      {
+        // Page 5: Clean DejaVu Sans web layout
+        kwFont: '"DejaVu Sans", "Liberation Sans", sans-serif', kwWeight: 700,
+        bodyFont: '"DejaVu Sans", "Liberation Sans", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'Tracing the ', suffix: '', post: ' Across',
+        topLines: [
+          { txt: 'Review / Home', dy: -268, sz: 0.56, wt: 400, a: 0.42, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'examines a classic tactical', dy: 312, sz: 0.66, wt: 400, a: 0.42, mode: 'left' },
+          { txt: 'blindspot under pressure', dy: 425, sz: 0.64, wt: 400, a: 0.28, mode: 'left' },
+        ],
+      },
+      {
+        // Page 6: Tall condensed LocalOswald 186px highlighter!
+        kwFont: '"LocalOswald", sans-serif', kwWeight: 700,
+        bodyFont: '"LocalOswald", sans-serif', bodyWeight: 400,
+        tall: true, zoom: 1.0,
+        pre: 'Facing the ', suffix: '', post: ' in His',
+        topLines: [
+          { txt: 'Home', dy: -385, sz: 0.46, wt: 400, a: 0.38, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'the common blunders made', dy: 275, sz: 0.56, wt: 400, a: 0.44, mode: 'left' },
+          { txt: 'the importance of calculation', dy: 420, sz: 0.52, wt: 400, a: 0.30, mode: 'left' },
+        ],
+      },
+      {
+        // Page 7: Breadcrumb + bold H1 line 2 ('to Avoid It')
+        kwFont: '"Liberation Sans", "LocalInter", sans-serif', kwWeight: 700,
+        bodyFont: '"Liberation Sans", "LocalInter", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'Common ', suffix: '', post: ' in Play',
+        topLines: [
+          { txt: 'Reading / Here / Home', dy: -312, sz: 0.56, wt: 400, a: 0.42, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'to Avoid It', dy: 114, sz: 0.88, wt: 700, a: 0.80, mode: 'left' },
+          { txt: 'explores the frequent', dy: 316, sz: 0.66, wt: 400, a: 0.40, mode: 'left' },
+          { txt: 'tactical oversight in races', dy: 432, sz: 0.64, wt: 400, a: 0.28, mode: 'left' },
+        ],
+      },
+      {
+        // Page 8: LocalInter web article
+        kwFont: '"LocalInter", "Liberation Sans", sans-serif', kwWeight: 700,
+        bodyFont: '"LocalInter", "Liberation Sans", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.0,
+        pre: 'Seeing the ', suffix: '', post: ' in His',
+        topLines: [
+          { txt: 'Index / Home', dy: -310, sz: 0.56, wt: 400, a: 0.40, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'the common tactical', dy: 308, sz: 0.68, wt: 400, a: 0.40, mode: 'left' },
+          { txt: 'errors in winning endgames', dy: 432, sz: 0.64, wt: 400, a: 0.28, mode: 'left' },
+        ],
+      },
+      {
+        // Page 9: FreeSans slightly zoomed crop (1.07x)
+        kwFont: '"FreeSans", "Liberation Sans", sans-serif', kwWeight: 700,
+        bodyFont: '"FreeSans", "Liberation Sans", sans-serif', bodyWeight: 400,
+        tall: false, zoom: 1.07,
+        pre: 'the ', suffix: '', post: ' in Hi',
+        topLines: [
+          { txt: 'Home', dy: -320, sz: 0.58, wt: 400, a: 0.38, mode: 'left' },
+        ],
+        botLines: [
+          { txt: 'common oversights', dy: 308, sz: 0.70, wt: 400, a: 0.42, mode: 'left' },
+          { txt: 'behind the critical turn', dy: 432, sz: 0.66, wt: 400, a: 0.28, mode: 'left' },
+        ],
+      },
     ];
-    const dofCv = document.createElement('canvas');
-    dofCv.width = W; dofCv.height = H;
-    const dCtx = dofCv.getContext('2d');
-    const tinyCv = document.createElement('canvas');
-    tinyCv.width = Math.round(W / 5); tinyCv.height = Math.round(H / 5);
-    const tCtx = tinyCv.getContext('2d');
+
+    const sharpCv = mkCanvas();
+    const sCtx = sharpCv.getContext('2d');
+    const midCv = mkCanvas();
+    const mCtx = midCv.getContext('2d');
+    const farCv = mkCanvas();
+    const fCtx = farCv.getContext('2d');
+    const maskCv = mkCanvas();
+    const kCtx = maskCv.getContext('2d');
+
+    const drawEllipticalLayer = (dstCtx, srcCv, rx, ry, innerStop) => {
+      kCtx.clearRect(0, 0, W, H);
+      kCtx.drawImage(srcCv, 0, 0);
+      kCtx.save();
+      kCtx.globalCompositeOperation = 'destination-in';
+      kCtx.translate(cx, cy);
+      kCtx.scale(rx, ry);
+      const rg = kCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0.0, 'rgba(255,255,255,1)');
+      rg.addColorStop(innerStop, 'rgba(255,255,255,1)');
+      rg.addColorStop(1.0, 'rgba(255,255,255,0)');
+      kCtx.fillStyle = rg;
+      kCtx.fillRect(-2, -2, 4, 4);
+      kCtx.restore();
+      dstCtx.drawImage(maskCv, 0, 0);
+    };
 
     return templates.map((tpl, i) => {
-      const cv = document.createElement('canvas');
-      cv.width = W; cv.height = H;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = tpl.paper;
-      ctx.fillRect(0, 0, W, H);
+      // Auto-fit focal keyword width to targetKwW (~382px @ 1080p) with subtle 0.92 condense on standard pages
+      const kwSx = tpl.tall ? 1.0 : 0.92;
+      sCtx.save();
+      sCtx.font = `${tpl.kwWeight} 100px ${tpl.kwFont}`;
+      const w100 = Math.max(10, sCtx.measureText(keyword).width * kwSx);
+      const kwSize = clamp(
+        100 * (targetKwW / w100),
+        S * 0.055,
+        S * (tpl.tall ? 0.152 : 0.118)
+      ) * tpl.zoom;
+      sCtx.font = `${tpl.kwWeight} ${kwSize.toFixed(1)}px ${tpl.kwFont}`;
+      const kwW = sCtx.measureText(keyword).width * kwSx;
+      sCtx.restore();
 
-      const fontFam = tpl.serif ? '"Liberation Serif", "DejaVu Serif", Georgia, serif' : '"LocalOswald", "LocalInter", sans-serif';
-      const fontSize = Math.round(boxH * 0.90);
-      const sxCond = tpl.serif ? 0.86 : 0.92;
-      const syCond = tpl.serif ? 1.08 : 1.02;
+      const kwLeft = cx - kwW * 0.5;
+      const kwRight = cx + kwW * 0.5;
+      const bodyBaseSz = kwSize * (tpl.tall ? 0.88 : 0.90);
+      const spaceGap = bodyBaseSz * 0.24;
+      const mW = Math.max(boxW * 0.98, kwW + S * 0.044);
+      const mH = tpl.tall ? S * 0.172 : Math.max(boxH, kwSize * 1.24);
 
-      dCtx.clearRect(0, 0, W, H);
-      dCtx.fillStyle = tpl.paper;
-      dCtx.fillRect(0, 0, W, H);
-      dCtx.save();
-      if ('filter' in dCtx) dCtx.filter = 'blur(8px)';
-      dCtx.textAlign = 'center';
-      dCtx.textBaseline = 'middle';
-      const drawLine = (txt, y, sz, alpha, bold = false) => {
-        dCtx.save();
-        dCtx.translate(cx, y);
-        dCtx.scale(sxCond, syCond);
-        dCtx.font = `${bold ? '800' : '700'} ${Math.round(sz)}px ${fontFam}`;
-        dCtx.fillStyle = `rgba(38, 36, 32, ${alpha})`;
-        dCtx.fillText(txt, 0, 0);
-        dCtx.restore();
+      // 1. Build sharpCv: pure white crumpled paper + organic highlighter + full-page editorial text + sharp keyword
+      sCtx.clearRect(0, 0, W, H);
+      drawCrumpledPaper(sCtx, i + 1);
+      drawHighlighterMarker(sCtx, cx - mW * 0.5, cy - mH * 0.5, mW, mH, i + 1, yellowHex);
+
+      // Measure preWidth to anchor left-aligned H1 line 2 & breadcrumb cleanly
+      sCtx.save();
+      sCtx.font = `${tpl.bodyWeight} ${bodyBaseSz.toFixed(1)}px ${tpl.bodyFont}`;
+      const preTrim = tpl.pre.replace(/\s+$/, '');
+      const preWidth = preTrim ? sCtx.measureText(preTrim).width + spaceGap : 0;
+      const h1Left = clamp(kwLeft - preWidth, W * 0.03, W * 0.36);
+      sCtx.restore();
+
+      const drawRunLine = (ln) => {
+        const lSz = Math.round(kwSize * ln.sz);
+        const ly = cy + ln.dy * kS * tpl.zoom;
+        if (ly < -80 * kS || ly > H + 80 * kS) return;
+        sCtx.save();
+        sCtx.font = `${ln.wt} ${lSz}px ${tpl.bodyFont}`;
+        sCtx.textBaseline = 'middle';
+        sCtx.fillStyle = `rgba(22,22,22,${ln.a})`;
+        if (ln.mode === 'center') {
+          sCtx.textAlign = 'center';
+          sCtx.fillText(ln.txt, cx, ly);
+        } else {
+          sCtx.textAlign = 'left';
+          const lx = ln.fixedX != null ? ln.fixedX : h1Left;
+          sCtx.fillText(ln.txt, lx, ly);
+        }
+        sCtx.restore();
       };
-      drawLine(tpl.l0, cy - boxH * 1.85, fontSize * 0.84, 0.20, true);
-      drawLine(tpl.l2, cy + boxH * 1.18, fontSize * 0.88, 0.44, true);
-      drawLine(tpl.l3, cy + boxH * 2.12, fontSize * 0.78, 0.30, false);
-      drawLine(tpl.l4, cy + boxH * 3.00, fontSize * 0.72, 0.22, false);
-      dCtx.restore();
 
-      tCtx.drawImage(dofCv, 0, 0, tinyCv.width, tinyCv.height);
-      ctx.drawImage(dofCv, 0, 0);
-      ctx.save();
-      ctx.globalAlpha = 0.52;
-      ctx.drawImage(tinyCv, 0, 0, W, H);
-      ctx.restore();
+      for (const ln of tpl.topLines) drawRunLine(ln);
+      for (const ln of tpl.botLines) drawRunLine(ln);
 
-      // Exact measured yellow highlighter box locked cleanly to REF coordinates (zero horizontal jitter!)
-      ctx.save();
-      ctx.fillStyle = yellowHex;
-      ctx.fillRect(cx - boxW * 0.50, cy - boxH * 0.50, boxW, boxH);
-      ctx.translate(cx, cy);
-      ctx.scale(sxCond, syCond);
-      ctx.font = `800 ${fontSize}px ${fontFam}`;
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#181818';
-      ctx.textAlign = 'center';
-      ctx.fillText(keyword, 0, 1);
+      // Inline pre + optional suffix (placed cleanly right outside marker border) + post
+      sCtx.save();
+      sCtx.textBaseline = 'middle';
+      sCtx.font = `${tpl.bodyWeight} ${bodyBaseSz.toFixed(1)}px ${tpl.bodyFont}`;
+      sCtx.fillStyle = 'rgba(18,18,18,0.86)';
+      if (preTrim) {
+        sCtx.textAlign = 'right';
+        sCtx.fillText(preTrim, kwLeft - spaceGap, cy + 1 * kS);
+      }
+      sCtx.textAlign = 'left';
+      let postStart = cx + mW * 0.5 + S * 0.008;
+      if (tpl.suffix && isSingularAlpha) {
+        const sx = Math.max(kwRight + kwSize * 0.08, cx + mW * 0.5 + S * 0.004);
+        sCtx.fillText(tpl.suffix, sx, cy + 1 * kS);
+        postStart = sx + sCtx.measureText(tpl.suffix).width;
+      } else {
+        postStart = Math.max(kwRight + spaceGap * 0.9, cx + mW * 0.5 + S * 0.006);
+      }
+      if (tpl.post) {
+        sCtx.fillText(tpl.post, postStart, cy + 1 * kS);
+      }
+      sCtx.restore();
 
-      const kwW = ctx.measureText(keyword).width;
-      ctx.fillStyle = 'rgba(28, 28, 28, 0.72)';
-      if ('filter' in ctx) ctx.filter = 'blur(1.1px)';
-      ctx.textAlign = 'right';
-      ctx.fillText(tpl.pre, -kwW * 0.55 - 8, 1);
-      ctx.textAlign = 'left';
-      ctx.fillText(tpl.post, kwW * 0.55 + 8, 1);
-      ctx.restore();
+      const drawKeyword = (tCtx) => {
+        tCtx.save();
+        tCtx.translate(cx, cy + 1 * kS);
+        tCtx.scale(kwSx, 1.0);
+        tCtx.font = `${tpl.kwWeight} ${kwSize.toFixed(1)}px ${tpl.kwFont}`;
+        tCtx.textAlign = 'center';
+        tCtx.textBaseline = 'middle';
+        tCtx.fillStyle = '#050505';
+        tCtx.fillText(keyword, 0, 0);
+        tCtx.restore();
+      };
+
+      // Draw focal keyword onto sharpCv so mid/far blur carries natural ink bleed
+      drawKeyword(sCtx);
+
+      // 2. Build midCv (2.8px) and farCv (8.0px) on pure #ffffff base (zero darkened borders under multiply)
+      mCtx.clearRect(0, 0, W, H);
+      mCtx.fillStyle = '#ffffff';
+      mCtx.fillRect(0, 0, W, H);
+      mCtx.save();
+      if ('filter' in mCtx) mCtx.filter = `blur(${(2.8 * kS).toFixed(2)}px)`;
+      mCtx.drawImage(sharpCv, 0, 0);
+      mCtx.restore();
+
+      fCtx.clearRect(0, 0, W, H);
+      fCtx.fillStyle = '#ffffff';
+      fCtx.fillRect(0, 0, W, H);
+      fCtx.save();
+      if ('filter' in fCtx) fCtx.filter = `blur(${(8.0 * kS).toFixed(2)}px)`;
+      fCtx.drawImage(sharpCv, 0, 0);
+      fCtx.restore();
+
+      // 3. Composite 3-tier elliptical Depth-Of-Field + razor-sharp jet-black keyword redraw
+      const cv = mkCanvas();
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(farCv, 0, 0);
+      drawEllipticalLayer(ctx, midCv, 0.56 * S, 0.36 * S, 0.38);
+      drawEllipticalLayer(ctx, sharpCv, 0.285 * S, 0.125 * S, 0.55);
+      drawKeyword(ctx);
 
       return cv;
     });
@@ -1205,7 +1545,7 @@ import {
     }
     bCtx.restore();
 
-    // 6. Exact procedural Mistake editorial montage (locked to REF yellow bbox, zero horizontal jitter!)
+    // 6. Exact procedural Mistake Text Match Cut (pure-white multiply, 10-page cycle, elliptical DOF)
     const mt = ec.mistakeTrack;
     const mAlpha = mt?.alpha?.[fKey] ?? 0;
     if (mAlpha > 0.02 && MISTAKE_CANVASES.length > 0) {
@@ -1214,10 +1554,14 @@ import {
       for (let i = 0; i < cuts.length; i++) {
         if (fi >= cuts[i]) cutIdx = i;
       }
-      const cv = MISTAKE_CANVASES[cutIdx % MISTAKE_CANVASES.length];
+      const pageIdx = (Array.isArray(mt.pageIndices) && mt.pageIndices[cutIdx] != null)
+        ? mt.pageIndices[cutIdx]
+        : cutIdx;
+      const cv = MISTAKE_CANVASES[pageIdx % MISTAKE_CANVASES.length];
+      const baseA = mt.baseAlpha ?? 0.58;
       bCtx.save();
       bCtx.globalCompositeOperation = 'multiply';
-      bCtx.globalAlpha = clamp(0.62 * mAlpha, 0, 0.76);
+      bCtx.globalAlpha = clamp(baseA * mAlpha, 0, 0.94);
       bCtx.drawImage(cv, 0, 0, W, H);
       bCtx.restore();
     }
@@ -2273,8 +2617,18 @@ import {
     rgbCCv.width = W;
     rgbCCv.height = H;
 
-    if (document.fonts && document.fonts.ready) {
-      try { await document.fonts.ready; } catch {}
+    if (document.fonts) {
+      try {
+        await Promise.all([
+          document.fonts.load('400 72px "LocalInter"'),
+          document.fonts.load('600 72px "LocalInter"'),
+          document.fonts.load('700 96px "LocalInter"'),
+          document.fonts.load('800 96px "LocalInter"'),
+          document.fonts.load('400 72px "LocalOswald"'),
+          document.fonts.load('700 130px "LocalOswald"'),
+        ]);
+        await document.fonts.ready;
+      } catch {}
     }
 
     const codes = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK'];
